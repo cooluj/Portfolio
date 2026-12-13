@@ -244,6 +244,9 @@ export class Tunnel {
     if (this.dirty) { this.dirty = false; this.texture.needsUpdate = true; }
   }
 
+  /** Pause every loop (hero off screen or tab hidden). */
+  pauseMedia() { this.personal.update(0, false); }
+
   dispose() {
     this.disposed = true;
     this.mesh.dispose();

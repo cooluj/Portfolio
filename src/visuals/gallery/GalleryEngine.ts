@@ -4,13 +4,14 @@ import { CanvasGeometryRenderer } from './CanvasGeometryRenderer';
 import { Avatar, type Surface } from './RiggedAvatar';
 import { createSculpture, type Sculpture } from './Sculptures';
 import { Tunnel } from './Tunnel';
+import { PopWindows } from './PopWindows';
 import { actAt, type Act } from './acts';
 import { caseStudies } from '../../data/work';
 
 export type GalleryControls = { paused: boolean; wireframe: boolean; exploded: boolean };
 /** act and actLocal follow ACTS in ./acts (ring, tunnel, gallery); optional only until every caller passes them. */
 export type GalleryState = { progress: number; active: number; ready: boolean; renderer: 'webgl' | 'vector'; act?: Act; actLocal?: number };
-type Panel = { group: T.Group; html: CSS3DObject; base: T.Vector3; order: number; angle: number; video: HTMLVideoElement | null; wantPlay: boolean; playPending: boolean; retryAt: number; opacity: number; pointer: string };
+type Panel = { group: T.Group; html: CSS3DObject; base: T.Vector3; order: number; angle: number; project: number; video: HTMLVideoElement | null; film: string | null; playPending: boolean; retryAt: number; opacity: number; pointer: string };
 const clamp = T.MathUtils.clamp;
 const smooth = (a: number, b: number, x: number) => T.MathUtils.smoothstep(x, a, b);
 const mix = T.MathUtils.lerp;
@@ -73,11 +74,18 @@ export class GalleryEngine {
   private wasInRoom = false;
   private opaque = -1;
   private dpr = Math.min(devicePixelRatio, 1.75);
-  private fly = { pos: new T.Vector3(), look: new T.Vector3() };
+  private fly = { pos: new T.Vector3(), look: new T.Vector3(), roll: 0 };
   private veilWhite = new T.Color(0xe4ecff);
   private lastInput = 0;
+  /** The reel's pop-up: one framed case-study window per project, forward at each stop and at each tunnel stretch. */
+  private pops: PopWindows | null = null;
+  private pop = { pos: new T.Vector3(), quat: new T.Quaternion(), wallPos: new T.Vector3(), front: new T.Vector3(), right: new T.Vector3(), up: new T.Vector3(), fwd: new T.Vector3(), tilt: new T.Quaternion(), pose: { position: new T.Vector3(), quaternion: new T.Quaternion(), width: 1 }, active: -1, amount: 0 };
+  private ray = new T.Raycaster();
+  private dim = document.createElement('div');
+  private hover = false;
+  private roomPlay = { key: '', set: new Set<Panel>() };
 
-  constructor(private host: HTMLElement, private controls: () => GalleryControls, private state: (s: GalleryState) => void) {
+  constructor(private host: HTMLElement, private controls: () => GalleryControls, private state: (s: GalleryState) => void, private openCase: (slug: string) => void = () => undefined) {
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('webgl2', { antialias: true, alpha: true, powerPreference: 'low-power' });
     if (context) {
@@ -136,17 +144,19 @@ export class GalleryEngine {
       // A blue-white veil on the lens: the passage through the core into the room.
       this.flash = new T.Mesh(new T.PlaneGeometry(4, 4), new T.MeshBasicMaterial({ color: 0xdce8ff, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false, fog: false }));
       this.flash.position.z = -0.5; this.flash.renderOrder = 10; this.flash.visible = false; this.camera.add(this.flash);
+      this.pops = new PopWindows(import.meta.env.BASE_URL, this.motion.matches); this.scene.add(this.pops.group);
     }
+    this.dim.className = 'gallery-dim'; this.dim.setAttribute('aria-hidden', 'true'); this.css.domElement.after(this.dim);
     this.scene.add(this.camera);
     this.observer = new ResizeObserver(this.resize); this.observer.observe(host);
-    this.viewport = new IntersectionObserver(([e]) => { this.visible = e.isIntersecting; if (this.visible) this.wake(); }, { rootMargin: '100px' }); this.viewport.observe(host);
+    this.viewport = new IntersectionObserver(([e]) => { this.visible = e.isIntersecting; if (this.visible) this.wake(); else this.pauseMedia(); }, { rootMargin: '100px' }); this.viewport.observe(host);
     host.addEventListener('pointermove', this.pointerMove);
     host.addEventListener('pointerleave', this.pointerLeave);
     host.addEventListener('pointerdown', this.pointerDown);
     host.addEventListener('click', this.onClick, true);
     window.addEventListener('pointerup', this.pointerUp);
     window.addEventListener('scroll', this.wake, { passive: true });
-    document.addEventListener('visibilitychange', this.wake);
+    document.addEventListener('visibilitychange', this.onVisibility);
     this.motion.addEventListener('change', this.wake);
     this.resize();
     host.dataset.ready = 'true';
@@ -224,15 +234,15 @@ export class GalleryEngine {
       if (index === 4) image.style.objectPosition = '50% 0%';
       // Video loop over the static image; poster keeps the still as fallback
       // (reduced motion, low fps, or before the loop can play).
+      // Lazy: no source and nothing fetched until the loop is chosen to play (see playRoomLoops).
       let video: HTMLVideoElement | null = null;
       const loop = loops[index];
       if (loop && !this.motion.matches) {
         video = document.createElement('video');
-        video.src = `${import.meta.env.BASE_URL}videos/${loop}`;
         video.poster = image.src;
-        video.muted = true; video.defaultMuted = true; video.loop = true; video.playsInline = true; video.preload = 'auto';
-        // Attributes as well as properties: some browsers only honour muted/playsinline autoplay from attributes.
-        video.setAttribute('muted', ''); video.setAttribute('playsinline', ''); video.setAttribute('autoplay', ''); video.disableRemotePlayback = true;
+        video.muted = true; video.defaultMuted = true; video.loop = true; video.playsInline = true; video.preload = 'none';
+        // Attributes as well as properties: some browsers only honour muted/playsinline playback from attributes.
+        video.setAttribute('muted', ''); video.setAttribute('playsinline', ''); video.disableRemotePlayback = true;
         video.setAttribute('aria-hidden', 'true'); video.tabIndex = -1;
         // The still stays underneath; the loop fades in once it is really playing and keeps its last frame when paused, so nothing flashes.
         const v = video; v.addEventListener('playing', () => v.classList.add('is-live'));
@@ -242,7 +252,7 @@ export class GalleryEngine {
       anchor.append(image); if (video) anchor.append(video); anchor.append(title, detail);
       const html = new CSS3DObject(anchor); html.position.copy(group.position); html.rotation.copy(group.rotation); html.scale.setScalar(width / 960);
       this.media.add(html);
-      this.panels.push({ group, html, base: group.position.clone(), order: col / 12, angle, video, wantPlay: false, playPending: false, retryAt: 0, opacity: -1, pointer: '' });
+      this.panels.push({ group, html, base: group.position.clone(), order: col / 12, angle, project: index, video, film: loop ? `${import.meta.env.BASE_URL}videos/${loop}` : null, playPending: false, retryAt: 0, opacity: -1, pointer: '' });
     }
   }
 
@@ -253,14 +263,35 @@ export class GalleryEngine {
     this.camera.updateProjectionMatrix(); this.renderer.setSize(w, h); this.css.setSize(w, h); this.wake();
   };
   private pointerMove = (e: PointerEvent) => {
-    const b = this.host.getBoundingClientRect(); const q = (v: number) => Math.round(v * 40) / 40; this.pointer.set(q((e.clientX - b.left) / b.width - 0.5), q((e.clientY - b.top) / b.height - 0.5));
+    const b = this.host.getBoundingClientRect();
+    const over = e.pointerType !== 'touch' && !!this.popAt(e.clientX, e.clientY);
+    if (over !== this.hover) { this.hover = over; if (over) this.host.dataset.pop = 'true'; else delete this.host.dataset.pop; } const q = (v: number) => Math.round(v * 40) / 40; this.pointer.set(q((e.clientX - b.left) / b.width - 0.5), q((e.clientY - b.top) / b.height - 0.5));
     if (this.drag.down) { const delta = (e.clientX - this.drag.x) / Math.max(400, b.width); this.drag.target = clamp(this.drag.offset - delta * 1.6, -0.65, 0.65); if (Math.abs(delta) > 0.006) this.drag.moved = true; }
     this.wake();
   };
   private pointerLeave = () => { this.pointer.set(0, 0); };
   private pointerDown = (e: PointerEvent) => { if (e.pointerType === 'touch') return; this.drag = { x: e.clientX, down: true, offset: this.drag.target, target: this.drag.target, moved: false }; this.host.dataset.dragging = 'true'; this.wake(); };
   private pointerUp = () => { this.drag.down = false; delete this.host.dataset.dragging; };
-  private onClick = (e: MouseEvent) => { if (this.drag.moved) { e.preventDefault(); e.stopPropagation(); this.drag.moved = false; } };
+  private onClick = (e: MouseEvent) => {
+    if (this.drag.moved) { e.preventDefault(); e.stopPropagation(); this.drag.moved = false; return; }
+    // The window in front opens its case study (in-app navigation); keyboard users have the card links.
+    const slug = this.popAt(e.clientX, e.clientY);
+    if (slug) { e.preventDefault(); e.stopPropagation(); this.openCase(slug); }
+  };
+  private popAt(x: number, y: number) {
+    if (!this.pops || !this.webgl) return null;
+    const b = this.host.getBoundingClientRect();
+    this.ray.setFromCamera(new T.Vector2(((x - b.left) / b.width) * 2 - 1, -((y - b.top) / b.height) * 2 + 1), this.camera);
+    return this.pops.hit(this.ray);
+  }
+  private onVisibility = () => { if (document.hidden) this.pauseMedia(); else this.wake(); };
+  /** Stop every decoder (hero off screen or tab hidden); the draw loop restarts the right ones when it resumes. */
+  private pauseMedia() {
+    this.pops?.pauseAll();
+    this.tunnel?.pauseMedia();
+    for (const panel of this.panels) if (panel.video && !panel.video.paused) panel.video.pause();
+    this.roomPlay.key = '#';
+  }
   private contextLost = (e: Event) => { e.preventDefault(); this.switchToVector(); };
   private switchToVector() {
     if (!this.webgl) return;
@@ -269,6 +300,7 @@ export class GalleryEngine {
     this.webgl = false; this.host.dataset.renderer = 'vector';
     if (this.tunnel) this.tunnel.group.visible = false;
     if (this.flash) this.flash.visible = false;
+    this.pops?.hide();
     this.room.visible = true; this.resize();
   }
   /** Any outside reason to draw (scroll, pointer, resize, controls) counts as activity; the loop's own continuation does not. */
@@ -293,12 +325,12 @@ export class GalleryEngine {
     const flight = !!this.tunnel && this.webgl && !still;
     const inRoom = !flight || act === 'gallery';
     const g = act === 'gallery' ? local : 0;
-    const entered = still ? 0 : smooth(0.02, 0.16, g), leave = still ? 0 : smooth(0.93, 1, g);
+    const entered = still ? 0 : smooth(0, 0.1, g), leave = still ? 0 : smooth(0.93, 1, g);
     const chapter = clamp(g * 5, 0, 4.999);
     const index = Math.min(4, Math.floor(chapter));
     const a = mix(0, (clamp(chapter - 0.3, 0, 4) - 2) * Math.PI / 9, entered) + this.drag.target;
     const mobile = this.host.clientWidth < 600;
-    const distance = mix(mobile ? 18 : 14.5, mobile ? 9.5 : 7.2, entered);
+    const distance = mix(mobile ? 18 : 14.5, mobile ? 8 : 7.2, entered);
     this.cameraGoal.set(-Math.sin(a) * distance, mix(4.6, 3.0, entered) + leave * 6, Math.cos(a) * distance + leave * 2);
     if (!still) { this.cameraGoal.x += this.pointer.x * 0.55; this.cameraGoal.y -= this.pointer.y * 0.25; }
     this.target.set(Math.sin(a) * entered * 2.4, mix(1.8, 1.9, entered), -1.5 - entered * 1.8);
@@ -332,22 +364,9 @@ export class GalleryEngine {
       if (opacity !== panel.opacity) { panel.opacity = opacity; panel.html.element.style.opacity = String(opacity); }
       const pointer = facing > 0.35 ? 'auto' : facing < 0.05 ? 'none' : panel.pointer || 'none';
       if (pointer !== panel.pointer) { panel.pointer = pointer; panel.html.element.style.pointerEvents = pointer; }
-      if (panel.video) {
-        // Hysteresis: start well inside the zone, stop only well outside it, so the loop never toggles frame to frame.
-        const dist = panel.group.position.distanceTo(this.camera.position);
-        if (!panel.wantPlay && animated && inRoom && dist < 22 && facing > 0.2) panel.wantPlay = true;
-        else if (panel.wantPlay && (!animated || !inRoom || dist > 27 || facing < 0.05)) panel.wantPlay = false;
-      }
     }
-    // Sticky playing set: panels already playing keep their slot while scrolling, so the cap does not churn play/pause swaps (scroll flicker).
-    const wanted = this.panels.filter(p => p.video && p.wantPlay).sort((a, b) => Number(b.video!.paused === false) - Number(a.video!.paused === false) || a.group.position.distanceTo(this.camera.position) - b.group.position.distanceTo(this.camera.position));
-    const playing = new Set(wanted.slice(0, this.lowFps ? 3 : 6));
-    for (const panel of this.panels) {
-      if (!panel.video) continue;
-      if (playing.has(panel)) {
-        if (panel.video.paused && !panel.playPending && now >= panel.retryAt) { panel.playPending = true; panel.video.muted = true; panel.video.play().then(() => { panel.playPending = false; }).catch(() => { panel.playPending = false; panel.retryAt = now + 800; }); }
-      } else if (!panel.video.paused) panel.video.pause();
-    }
+    const popActive = this.updatePops(act, chapter, entered, leave, inRoom, flight, animated);
+    this.playRoomLoops(inRoom && animated && !mobile && !this.lowFps, index, popActive);
     const activeAngle = (index - 2) * Math.PI / 9;
     // The guide waits where the tunnel opens into the room, then turns and walks to the active stop.
     this.avatarGoal.set(mix(0, Math.sin(activeAngle) * 2.6 + 0.6, entered), 0.02, mix(4.4, -Math.cos(activeAngle) * 2.45, entered));
@@ -374,6 +393,7 @@ export class GalleryEngine {
     this.setVar(hero, '--act-local', local);
     this.setVar(hero, '--tunnel-p', act === 'ring' ? 0 : act === 'tunnel' ? local : 1);
     this.setVar(hero, '--veil', veil);
+    this.setVar(hero, '--pop', inRoom ? this.pop.amount : 0);
     this.css.render(this.media, this.camera);
     this.renderer.render(this.scene, this.camera);
     this.performanceFrames++;
@@ -419,11 +439,95 @@ export class GalleryEngine {
       fov = baseFov + 14 * smooth(0, 0.22, local);
       roll = local * 0.42;
     }
+    this.fly.roll = roll;
     pos.x += this.pointer.x * 0.35; pos.y -= this.pointer.y * 0.2;
     this.camera.position.copy(pos).add(this.tunnelOrigin);
     this.camera.lookAt(look.add(this.tunnelOrigin));
     if (roll) this.camera.rotateZ(roll);
     return fov;
+  }
+
+  /**
+   * Places the case-study windows. Gallery: the stop's window rises from its place on the wall to a framed
+   * window floating in the middle of the view, behind the guide and clear of the title card, then settles back.
+   * Tunnel: each project's window hangs ahead of the camera at its stretch and the camera flies past it.
+   * Returns the index of the window in front (or -1).
+   */
+  private updatePops(act: Act, chapter: number, entered: number, leave: number, inRoom: boolean, flight: boolean, animated: boolean) {
+    const pops = this.pops; if (!pops) return -1;
+    const { pose, right, up, fwd, wallPos, front, tilt } = this.pop, cam = this.camera;
+    const mobile = this.host.clientWidth < 600;
+    let best = -1, bestAmount = 0, top = 0;
+    const tanV = Math.tan(T.MathUtils.degToRad(cam.fov / 2)), tanH = tanV * cam.aspect;
+    cam.getWorldDirection(fwd); right.set(1, 0, 0).applyQuaternion(cam.quaternion); up.set(0, 1, 0).applyQuaternion(cam.quaternion);
+    const n = pops.count;
+    for (let i = 0; i < n; i++) {
+      let amount = 0, alpha = 0;
+      if (inRoom && this.webgl) {
+        const rise = i === 0 ? smooth(0.45, 1, entered) : smooth(i - 0.05, i + 0.22, chapter);
+        const fall = i === n - 1 ? 1 - smooth(0.2, 0.85, leave) : 1 - smooth(i + 0.84, i + 1.04, chapter);
+        amount = rise * fall;
+        if (amount > 0.002) {
+          const wall = this.panels.find(p => p.project === i && Math.abs(p.angle - (i - 2) * Math.PI / 9) < 0.01) ?? this.panels[i];
+          wallPos.set(0, 0, 1).applyQuaternion(wall.group.quaternion).multiplyScalar(0.12).add(wall.group.position);
+          const depth = cam.position.distanceTo(wallPos) * (mobile ? 0.7 : 0.74);
+          // Desktop: centred a little right of and above the middle, about 45% of the width, clear of the card (bottom left).
+          // Phone: across the top half, about 88% of the width, above the card.
+          const sx = mobile ? 0 : 0.25, sy = mobile ? 0.44 : 0.27, share = mobile ? 0.88 : 0.45;
+          front.copy(cam.position).addScaledVector(fwd, depth).addScaledVector(right, sx * depth * tanH).addScaledVector(up, sy * depth * tanV);
+          const t = amount * amount * (3 - 2 * amount);
+          pose.position.lerpVectors(wallPos, front, t).addScaledVector(up, Math.sin(t * Math.PI) * 0.35);
+          tilt.setFromEuler(new T.Euler(0.03, mobile ? -0.06 : -0.13, 0.012));
+          pose.quaternion.copy(wall.group.quaternion).slerp(this.pop.quat.copy(cam.quaternion).multiply(tilt), t);
+          pose.width = mix(2.54, share * 2 * depth * tanH, t);
+          alpha = smooth(0, 0.2, amount);
+          top = Math.max(top, amount);
+        }
+      } else if (flight && this.tunnel && act !== 'gallery') {
+        // Tunnel-local z of the window: just inside its project's stretch, so the walls around it are that project.
+        const zw = this.tunnel.stretches[i] - 1.1, d = cam.position.z - this.tunnelOrigin.z - zw;
+        amount = smooth(11.5, 7.5, d) * (1 - smooth(3.4, 2.1, d));
+        if (amount > 0.002) {
+          const pass = 1 - smooth(4.2, 2.1, d);
+          pose.position.set(0.18, 0.22 + pass * 0.9, zw).add(this.tunnelOrigin);
+          pose.quaternion.setFromEuler(new T.Euler(0.04, -0.1, this.fly.roll + 0.035));
+          pose.width = 3.2 * (0.72 + 0.28 * smooth(11.5, 7, d));
+          alpha = amount;
+        }
+      }
+      pops.place(i, pose, amount, alpha);
+      if (amount > bestAmount) { bestAmount = amount; best = i; }
+    }
+    this.pop.amount = top;
+    const active = bestAmount > 0.5 ? best : -1;
+    this.pop.active = active;
+    pops.play(animated && this.visible && !document.hidden ? active : -1);
+    return active;
+  }
+
+  /** Wall loops in the room: at most two neighbours of the stop, one panel per film, never the film already in the window; re-ranked only when the stop changes. */
+  private playRoomLoops(allowed: boolean, index: number, windowFilm: number) {
+    const key = allowed ? `${index}` : '';
+    if (key !== this.roomPlay.key) {
+      this.roomPlay.key = key;
+      const chosen = new Set<Panel>(), films = new Set<number>([windowFilm < 0 ? index : windowFilm]);
+      if (allowed) {
+        const ranked = this.panels.filter(p => p.film && p.video).map(p => {
+          const facing = new T.Vector3(0, 0, 1).applyQuaternion(p.group.quaternion).dot(this.cameraGoal.clone().sub(p.base).normalize());
+          return { p, score: facing / Math.max(1, p.base.distanceTo(this.cameraGoal)), facing };
+        }).filter(r => r.facing > 0.5).sort((a, b) => b.score - a.score);
+        for (const { p } of ranked) { if (chosen.size >= 2) break; if (!films.has(p.project)) { films.add(p.project); chosen.add(p); } }
+      }
+      this.roomPlay.set = chosen;
+    }
+    const now = performance.now();
+    for (const panel of this.panels) {
+      const v = panel.video; if (!v) continue;
+      if (this.roomPlay.set.has(panel)) {
+        if (!v.src && panel.film) { v.src = panel.film; v.preload = 'auto'; }
+        if (v.paused && !panel.playPending && now >= panel.retryAt) { panel.playPending = true; v.play().then(() => { panel.playPending = false; }).catch(() => { panel.playPending = false; panel.retryAt = performance.now() + 800; }); }
+      } else if (!v.paused) v.pause();
+    }
   }
 
   private setVar(hero: HTMLElement, name: string, value: number) {
@@ -435,9 +539,10 @@ export class GalleryEngine {
     this.disposed = true; cancelAnimationFrame(this.frame); this.observer.disconnect(); this.viewport.disconnect();
     this.avatar.dispose();
     this.tunnel?.dispose();
+    this.pops?.dispose(); this.dim.remove();
     for (const panel of this.panels) { panel.video?.pause(); panel.video?.removeAttribute('src'); panel.video?.load(); }
     this.host.removeEventListener('pointermove', this.pointerMove); this.host.removeEventListener('pointerleave', this.pointerLeave); this.host.removeEventListener('pointerdown', this.pointerDown); this.host.removeEventListener('click', this.onClick, true);
-    window.removeEventListener('pointerup', this.pointerUp); window.removeEventListener('scroll', this.wake); document.removeEventListener('visibilitychange', this.wake); this.motion.removeEventListener('change', this.wake);
+    window.removeEventListener('pointerup', this.pointerUp); window.removeEventListener('scroll', this.wake); document.removeEventListener('visibilitychange', this.onVisibility); this.motion.removeEventListener('change', this.wake);
     const geometries = new Set<T.BufferGeometry>(), materials = new Set<T.Material>();
     this.scene.traverse(o => { if (o instanceof T.Mesh || o instanceof T.Line || o instanceof T.Points) { geometries.add(o.geometry); (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => materials.add(m)); } });
     geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); this.environment?.dispose();

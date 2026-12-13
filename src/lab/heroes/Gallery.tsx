@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { caseStudies } from '../../data/work';
 import { portfolioFeatured } from '../../data/portfolio';
 import { ACTS, actAt, type Act } from '../../visuals/gallery/acts';
@@ -78,6 +78,11 @@ export default function Gallery() {
   const [reduced, setReduced] = useState(() => matchMedia(reduceQuery).matches);
   const [webgl] = useState(canUseWebGL);
   const [view, setView] = useState<{ act: Act; stop: number }>({ act: 'ring', stop: 0 });
+  // The stop a keyboard user asked for: its card is live (and next in the tab order) before the scroll arrives.
+  const [intent, setIntent] = useState<number | null>(null);
+  const navigate = useNavigate();
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
   settings.current = controls;
   const still = reduced || !webgl || failed;
 
@@ -93,7 +98,7 @@ export default function Gallery() {
     let cancelled = false;
     import('../../visuals/gallery/GalleryEngine').then(({ GalleryEngine }) => {
       if (cancelled || !host.current) return;
-      try { engine.current = new GalleryEngine(host.current, () => settings.current, next => { if (!cancelled) setState(next); }); }
+      try { engine.current = new GalleryEngine(host.current, () => settings.current, next => { if (!cancelled) setState(next); }, slug => navigateRef.current(`/work/${slug}`)); }
       catch (error) { console.error('Gallery could not initialize', error); setFailed(true); }
     }).catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; engine.current?.dispose(); engine.current = null; };
@@ -118,12 +123,17 @@ export default function Gallery() {
       s.setProperty('--dom-card', smooth(ACTS.gallery[0], ACTS.gallery[0] + 0.025, p).toFixed(3));
       const stop = act === 'gallery' ? Math.min(n - 1, Math.floor(local * n)) : 0;
       setView(v => (v.act === act && v.stop === stop ? v : { act, stop }));
+      setIntent(i => (i !== null && act === 'gallery' && stop === i ? null : i));
     };
+    // Scrolling by hand cancels a pending keyboard stop.
+    const cancel = () => setIntent(null);
+    addEventListener('wheel', cancel, { passive: true });
+    addEventListener('touchstart', cancel, { passive: true });
     const queue = () => { if (!frame) frame = requestAnimationFrame(update); };
     update();
     addEventListener('scroll', queue, { passive: true });
     addEventListener('resize', queue);
-    return () => { cancelAnimationFrame(frame); removeEventListener('scroll', queue); removeEventListener('resize', queue); };
+    return () => { cancelAnimationFrame(frame); removeEventListener('scroll', queue); removeEventListener('resize', queue); removeEventListener('wheel', cancel); removeEventListener('touchstart', cancel); };
   }, [still]);
 
   const toggle = (key: keyof GalleryControls) => {
@@ -135,8 +145,9 @@ export default function Gallery() {
     const top = scrollY + root.current.getBoundingClientRect().top + progress * (root.current.offsetHeight - innerHeight);
     window.scrollTo({ top, behavior: matchMedia(reduceQuery).matches ? 'auto' : 'smooth' });
   };
-  const inGallery = view.act === 'gallery';
-  const goTo = (i: number) => { if (!(inGallery && view.stop === i)) travel(stopAt(i)); };
+  const inGallery = view.act === 'gallery' || intent !== null;
+  const stop = intent ?? view.stop;
+  const goTo = (i: number) => { if (!(view.act === 'gallery' && view.stop === i)) { setIntent(i); travel(stopAt(i)); } };
   const navKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     const next = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : null;
     if (next === null) return;
@@ -164,15 +175,14 @@ export default function Gallery() {
     </section>;
   }
 
-  const tabStop = inGallery ? view.stop : 0;
-  return <section className="gallery-hero" data-mode="story" data-act={view.act} ref={root} aria-labelledby="gallery-name">
+  const tabStop = inGallery ? stop : 0;
+  return <section className="gallery-hero" data-mode="story" data-act={intent !== null ? 'gallery' : view.act} data-intent={intent !== null ? '' : undefined} ref={root} aria-labelledby="gallery-name">
     <div className="gallery-sticky">
       <div className="gallery-sky" aria-hidden="true" />
       <div className="gallery-scene" ref={host} role="img" aria-label={`A three-dimensional scroll sequence: a ring of Ujjawal’s project screens in a starfield, a tunnel through them, and a curved gallery with one stop for each of the ${n} projects.`} />
       <div className="gallery-vignette" aria-hidden="true" />
       <div className="gallery-scrim gallery-scrim-floor" aria-hidden="true" />
       <div className="gallery-scrim gallery-scrim-card" aria-hidden="true" />
-      <div className="gallery-scrim gallery-scrim-side" aria-hidden="true" />
 
       <a className="gallery-skip" href="#work">Skip to case studies</a>
       <div className="gallery-hud">
@@ -194,17 +204,17 @@ export default function Gallery() {
 
       <nav className="gallery-project-nav" aria-label="Project stops">
         {caseStudies.map((p, i) => <button type="button" key={p.slug} ref={el => { navRefs.current[i] = el; }} tabIndex={i === tabStop ? 0 : -1}
-          aria-current={inGallery && view.stop === i ? 'step' : undefined} aria-describedby="gallery-nav-hint"
-          onFocus={() => goTo(i)} onClick={() => travel(stopAt(i))} onKeyDown={e => navKey(e, i)}>
+          aria-current={inGallery && stop === i ? 'step' : undefined} aria-describedby="gallery-nav-hint"
+          onFocus={() => goTo(i)} onClick={() => { setIntent(i); travel(stopAt(i)); }} onKeyDown={e => navKey(e, i)}>
           <b>{pad(i + 1)}</b>{' '}<span>{p.title}</span><i aria-hidden="true" />
         </button>)}
         <span className="gallery-nav-hint" id="gallery-nav-hint">Left and right arrows move between projects</span>
       </nav>
 
       <div className="gallery-card gallery-card-story" aria-hidden={!inGallery} {...{ inert: inGallery ? undefined : '' }}>
-        <div key={caseStudies[view.stop].slug} className="gallery-card-copy"><CardBody index={view.stop} /></div>
+        <div key={caseStudies[stop].slug} className="gallery-card-copy"><CardBody index={stop} /></div>
       </div>
-      <p className="gallery-sr" aria-live="polite" aria-atomic="true">{inGallery ? `Stop ${view.stop + 1} of ${n}: ${caseStudies[view.stop].title}` : ''}</p>
+      <p className="gallery-sr" aria-live="polite" aria-atomic="true">{inGallery ? `Stop ${stop + 1} of ${n}: ${caseStudies[stop].title}` : ''}</p>
 
       <div className="gallery-progress" aria-hidden="true">
         <span />
