@@ -13,7 +13,7 @@ export const caseStudies: CaseStudy[] = [
     title: 'Eventully',
     cat: 'Founder · previously deployed at eventully.org',
     year: 'Since 2024',
-    sum: 'UW has 1,231 student organizations and students still said there was nothing to do. I built a platform to fix discovery, and testing told me it had two kinds of user, not one.',
+    sum: 'UW has 1,231 student organizations and students still struggled to find ones that fit. I built a platform to fix discovery, and found two kinds of student: those who know what they want and those still exploring.',
     thumb: { src: 'eventully-landing.webp', alt: 'Eventully landing page', pos: '0% 30%' },
   },
   {
@@ -21,7 +21,7 @@ export const caseStudies: CaseStudy[] = [
     title: 'Superpowr.ai',
     cat: 'Product Design & Development Intern',
     year: 'Summer 2026',
-    sum: 'People stalled at the front door and in the main room. I rebuilt the testing flow and landing page around where they got stuck, then shipped it with engineering.',
+    sum: 'People stalled at the front door of an AI career-discovery platform and in its main room, the testing flow. I redesigned both around where they got stuck, then built them with engineering until they shipped.',
     thumb: { src: 'superpowr-dark.webp', alt: 'The Superpowr landing page in dark mode', pos: '50% 30%' },
   },
   {
@@ -29,7 +29,7 @@ export const caseStudies: CaseStudy[] = [
     title: 'PainSights',
     cat: 'FigBuild · Speculative design',
     year: 'FigBuild 2026',
-    sum: 'A speculative clinical dashboard exploring how a clinician might interpret hypothetical pain signals when a patient cannot self-report. The sensing technology and clinical conclusions are unvalidated.',
+    sum: 'Some patients cannot say what hurts. At FigBuild 2026 our team of three imagined a sensor that could read it; I designed the clinical dashboard, the screens a doctor works in, and built the hi-fi Figma prototype. The sensing is speculative and unvalidated.',
     thumb: { src: 'painsights-scan.webp', alt: 'PainSights body map after a scan, with pain regions glowing', pos: '40% 20%' },
   },
   {
@@ -44,7 +44,7 @@ export const caseStudies: CaseStudy[] = [
     slug: 'artisancrafts',
     title: 'ArtisanCrafts',
     cat: 'IBM UX Design Capstone · Marketplace concept',
-    year: '2026',
+    year: 'Spring 2026',
     sum: 'A handmade marketplace concept that puts the maker, materials and purchase details in view. An end-to-end IBM UX Design Capstone in Figma, designed around a fictional buyer persona; its hypotheses have not been tested with shoppers.',
     thumb: { src: 'artisan-cover.webp', alt: 'ArtisanCrafts handmade marketplace with ceramic bowls, linen bags and maker stories', pos: '50% 0%' },
   },

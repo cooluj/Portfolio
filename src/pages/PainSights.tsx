@@ -1,4 +1,4 @@
-import { Block, CaseHeader, NextCase, Reflection } from '../components/CaseShell';
+import { AtAGlance, Block, CaseHeader, NextCase, Reflection } from '../components/CaseShell';
 import { useHead } from '../components/useHead';
 import Figure from '../components/Figure';
 import BodyMap, { Caseload } from '../visuals/BodyMap';
@@ -34,13 +34,21 @@ export default function PainSights() {
         <BodyMap />
       </div>
 
-      <Block n="01" title="The prompt, reframed">
+      <AtAGlance
+        items={[
+          { k: 'Problem', v: 'Pain is almost entirely self-reported, so patients who cannot communicate cannot report it.' },
+          { k: 'My role', v: 'On a team of three, I designed the clinical dashboard and built the high-fidelity Figma prototype, and presented it at FigBuild.' },
+          { k: 'What I did', v: 'Designed for the clinician: a body map showing where it hurts and how much, and a caseload showing who to see first.' },
+          { k: 'Result', v: 'An interactive intake-to-report prototype, a 3D-printed headset prop and a FigBuild presentation. A concept: the sensing is unvalidated.' },
+        ]}
+      />
+
+      <Block n="01" title="Some patients cannot say what hurts">
         <div className="prose">
           <p>
             FigBuild asked for speculative design rooted in human need, built around senses beyond the visible ones.
             We took <strong>the sense nobody can see</strong>. Pain has no external signal. It's one of the few things in
-            medicine that's almost entirely self-reported, which means a doctor isn't diagnosing pain, they're diagnosing a
-            description of pain.
+            medicine that's almost entirely self-reported, so a doctor depends on the patient's own description.
           </p>
           <p>
             That breaks completely when the patient can't communicate: unconscious trauma patients, sedated ICU
@@ -54,12 +62,12 @@ export default function PainSights() {
         </div>
       </Block>
 
-      <Block n="02" title="The speculative leap">
+      <Block n="02" title="Assume a sensor could read it">
         <div className="prose">
           <p>
-            We assumed a near-future EEG capable of reading pain directly from the patient. That one assumption
-            changes the problem: <strong>pain stops being a story a patient tells and becomes data a clinician can
-            see</strong>, whether or not the patient can tell it.
+            We assumed a near-future EEG, a brain-activity sensor, that could read pain directly from the
+            patient. That one assumption changes the problem: <strong>pain stops being a story a patient tells and
+            becomes data a clinician can see</strong>, whether or not the patient can tell it.
           </p>
           <p>
             To make that tangible in the demo, we 3D printed a mock EEG-style headset: what the patient would wear.
@@ -76,16 +84,38 @@ export default function PainSights() {
         </div>
       </Block>
 
-      <Block n="03" title="The design">
+      <Block n="03" title="Design for the clinician, not the patient">
         <div className="prose">
           <p>
-            PainSights renders that imagined signal on a body model, so a doctor could see where a patient hurts and
-            how much, instead of parsing "sharp", "dull" or a number out of ten. We explored several approaches
-            before landing on color-coded severity levels, because in triage the reading has to land at a glance.
+            A sensor like that raises a choice: who gets the interface? We designed for the clinician, not the
+            patient. The patient wears the sensor; the doctor gets the screens, because the patients this is for are
+            exactly the ones who can't say what hurts.
+          </p>
+        </div>
+        <div className="who">
+          <div>
+            <h3>Patient</h3>
+            <p>Wears the sensor. Doesn't need to describe anything, or be able to.</p>
+          </div>
+          <div className="arrow" aria-hidden="true">&rarr;</div>
+          <div className="focus">
+            <h3>Clinician · the user we designed for</h3>
+            <p>Sees where it hurts, how much, and who to see first.</p>
+          </div>
+        </div>
+      </Block>
+
+      <Block n="04" title="Where it hurts, and who comes first">
+        <div className="prose">
+          <p>
+            So the dashboard is built around two questions a clinician has to answer. For one patient: where does it
+            hurt, and how much? PainSights renders the imagined signal on a body model instead of asking anyone to
+            parse "sharp", "dull" or a number out of ten. We explored several approaches before landing on
+            color-coded severity levels, because in triage the reading has to land at a glance.
           </p>
           <p>
-            Across a caseload, it surfaces every patient's pain at once and turns that into prioritization:
-            <strong> who is suffering most, right now</strong>.
+            For the whole ward: who comes first? Across a caseload, it surfaces every patient's pain at once and turns
+            that into prioritization: <strong>who is suffering most, right now</strong>.
           </p>
         </div>
         <Caseload />
@@ -125,36 +155,19 @@ export default function PainSights() {
         </div>
       </Block>
 
-      <Block n="04" title="Who it's for">
+      <Block n="05" title="My part, and what came out of it">
         <div className="prose">
           <p>
-            We designed for the clinician, not the patient. The patient wears the sensor; the doctor gets the
-            interface, and it matters most when the patient can't say what hurts.
+            Built at FigBuild 2026 by Ian Simmons, Aryan Taywade and me. I designed the clinical dashboard, the
+            screens a doctor works in, and built the high-fidelity Figma prototype we presented at FigBuild. We
+            designed in Figma and Figma Make; the headset prop was modeled in Onshape and Blender.
           </p>
-        </div>
-        <div className="who">
-          <div>
-            <h3>Patient</h3>
-            <p>Wears the sensor. Doesn't need to describe anything, or be able to.</p>
-          </div>
-          <div className="arrow" aria-hidden="true">&rarr;</div>
-          <div className="focus">
-            <h3>Clinician · the user we designed for</h3>
-            <p>Sees where it hurts, how much, and who to see first.</p>
-          </div>
-        </div>
-      </Block>
-
-      <Block n="05" title="Team and tools">
-        <div className="prose">
           <p>
-            Built at FigBuild 2026 by Ian Simmons, Aryan Taywade and me. Designed in Figma and Figma Make; the
-            headset prop was modeled in Onshape and Blender. The full submission is on{' '}
+            What came out of it: an interactive prototype of the full workflow, from patient queue to clinical
+            report, a printed headset to show what the patient would wear, and a presentation at FigBuild. The full
+            submission is on{' '}
             <a href={DEVPOST} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}>Devpost</a>.
-          </p>
-          <p>
-            I designed the clinical dashboard, the screens a doctor works in, and built the high-fidelity Figma
-            prototype we presented at FigBuild.
+            It is a concept, not a product: whether a sensor could read pain this way is unproven.
           </p>
         </div>
         <div className="cs-figs">
@@ -170,7 +183,7 @@ export default function PainSights() {
 
       <Reflection>
         Speculative tech is easy to make magical for the person wearing it. The unmet need was on the{' '}
-        other side of the room.
+        other side of the room: the clinician who has to decide who to see first.
       </Reflection>
 
       <NextCase slug="painsights" />

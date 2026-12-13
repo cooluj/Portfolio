@@ -26,7 +26,7 @@ export default function Eventully() {
         slug="eventully"
         lede="Helping students find their community and stay involved."
         meta={[
-          { k: 'Role', v: 'Founder, product designer and developer. Designed and built end to end.' },
+          { k: 'Role', v: 'Founder, product designer and developer. Researched, designed and built it end to end.' },
           { k: 'Status', v: 'Previously deployed at eventully.org' },
           { k: 'Timeline', v: 'June 2024 to now' },
           { k: 'Built with', v: 'Flask and Tailwind CSS' },
@@ -44,8 +44,8 @@ export default function Eventully() {
 
       <AtAGlance
         items={[
-          { k: 'Problem', v: 'UW has 1,231 student organizations. Students still struggled to find the ones that fit them.' },
-          { k: 'My role', v: 'Founder. I designed, built and tested it end to end.' },
+          { k: 'Problem', v: 'UW has 1,231 student organizations. Students still struggled to find the ones that fit them, and the officers running clubs struggled with scheduling and coordination.' },
+          { k: 'My role', v: 'Founder. I researched, designed, built and tested it end to end.' },
           {
             k: 'What I did',
             v: 'Researched with a student survey, about 30 student interviews and outreach to about 30 club officers. Designed guided discovery with an explainable matcher, then built it in Flask and Tailwind CSS, with tools for club officers.',
@@ -65,23 +65,23 @@ export default function Eventully() {
       <Beat n={1} kicker="Context" title="When I got to UW, more choices did not mean better discovery.">
         <Lead>
           <p>I struggled to find a community. HuskyLink offered a directory of student organizations, but the number of options was overwhelming. I wanted clubs that fit my interests, my major and the time I had.</p>
-          <p>Once I joined clubs, a second problem appeared: finding meeting times that worked for everyone and coordinating with teammates. I built Eventully to help students find their community and stay involved.</p>
+          <p>Once I joined clubs, a second problem appeared: finding meeting times that worked for everyone and coordinating with teammates. I built Eventully to help students find their community and stay involved, which gave it two audiences: students looking for a club, and the officers who run one.</p>
         </Lead>
         <dl className="ev-needs">
           <div>
             <dt>Discovery</dt>
-            <dd>An occasional need.</dd>
+            <dd>Finding a club: an occasional need.</dd>
           </div>
           <div>
             <dt>Participation</dt>
-            <dd>An ongoing one.</dd>
+            <dd>Staying involved: an ongoing one.</dd>
           </div>
         </dl>
       </Beat>
 
       <Beat n={2} kicker="Research" title="Interest alone was not enough to choose a club.">
         <Lead>
-          <p>I started with a student survey on club satisfaction and discovery barriers, then interviewed about 30 students and reached out to about 30 club officers. Students felt overwhelmed by the directory. Leaders struggled with scheduling, attendance and coordination.</p>
+          <p>I started with a student survey on club satisfaction and discovery barriers, then interviewed about 30 students and reached out to about 30 club officers. Students felt overwhelmed by the directory. Leaders struggled with scheduling, attendance and coordination. Students also arrived at different starting points: some were still exploring, others already knew what fit their schedule.</p>
         </Lead>
         <dl className="ev-methods" aria-label="Research methods">
           <div><dt>Student survey</dt><dd>Discovery and satisfaction</dd></div>
@@ -97,8 +97,8 @@ export default function Eventully() {
         />
       </Beat>
 
-      <Beat n={3} kicker="The call" title="Testing showed two kinds of student, so discovery starts from structure, not a blank prompt.">
-        <Lead>I explored an AI-first search alongside structured discovery, and tested both approaches with students.</Lead>
+      <Beat n={3} kicker="The call" title="Students start from two different places, so discovery starts from structure, not a blank prompt.">
+        <Lead>To serve both starting points, I explored an AI-first search alongside structured discovery, and tested both approaches with students.</Lead>
         <Decision
           question="Should discovery start from a blank AI prompt, or from structure?"
           options={[
@@ -139,9 +139,9 @@ export default function Eventully() {
         </div>
       </Beat>
 
-      <Beat n={5} kicker="Build" title="Every recommendation explains its score.">
+      <Beat n={5} kicker="Build" title="The matcher turns a student’s answers into a ranked shortlist, with reasons.">
         <Lead>
-          <p>I built the application with Flask and Tailwind CSS. Onboarding captures interests, major and desired time commitment; the matcher ranks organizations against them and explains each recommendation.</p>
+          <p>I built the application with Flask and Tailwind CSS, carrying the prototype’s idea of an explained match into working code. Onboarding captures interests, major and desired time commitment; the matcher ranks organizations against them and explains each recommendation.</p>
         </Lead>
 
         <figure className="ev-matcher">
@@ -162,8 +162,8 @@ export default function Eventully() {
 
       <Beat n={6} kicker="Beyond discovery" title="Finding a club is only the beginning, so I built for the people who run clubs.">
         <Lead>
-          <p>I designed the officer experience around maintaining club information and communicating opportunities, while students could save clubs, join organizations and discover events.</p>
-          <p>Scheduling and coordination drove this direction. Memberships, events, RSVPs and messaging took the product beyond a static directory.</p>
+          <p>Discovery happens once; participation is ongoing. The officers I reached out to struggled with scheduling, attendance and coordination, so I designed the officer experience around maintaining club information and communicating opportunities.</p>
+          <p>Students could save clubs, join organizations and discover events. Memberships, events, RSVPs and messaging took the product beyond a static directory.</p>
         </Lead>
         <div className="ev-system">
           <span className="ev-sub">Implemented architecture</span>
@@ -175,13 +175,36 @@ export default function Eventully() {
           items={[
             { label: 'Ownership', title: 'Claim, review, manage', detail: 'An admin approves a club claim before an officer can manage its listing.' },
             { label: 'Access', title: 'Permissions on the server', detail: 'Officer routes check management rights. Private events require membership.' },
-            { label: 'Reliability', title: 'Handle the edge cases', detail: 'RSVP capacity and CSRF checks are enforced beyond the interface.' },
+            { label: 'Reliability', title: 'Handle the edge cases', detail: 'RSVP capacity limits and CSRF (form security) checks are enforced on the server, not only in the interface.' },
           ]}
         />
         <p className="ev-source"><Out href={CODE}>Explore the application and workflow tests</Out></p>
       </Beat>
 
-      <Beat n={7} kicker="Evidence" title="In testing, students stopped scrolling and started shortlisting.">
+      <Beat n={7} kicker="Outcome" title="It grew from a class prototype into a deployed product.">
+        <Lead>
+          <p>Eventully began as a class project to prototype software that would be useful to me: a preference survey, direct club search and a calendar of information sessions. Research and prototyping pushed it into a working application.</p>
+          <p>The production build brought together the full directory, preference-based recommendations, keyword search, category filters, memberships, saved clubs, events, RSVPs, messaging and officer tools.</p>
+        </Lead>
+        <div className="cs-figs two">
+          <Figure
+            src={img('eventully-earlier.webp')}
+            w={1440}
+            h={900}
+            alt="An earlier Eventully landing page in cream and gold: UW has 1,231 clubs, Eventully finds yours, with a three-step sample route explaining how clubs are scored"
+            caption="An earlier full rebuild of the interface."
+          />
+          <Figure
+            src={img('eventully-landing.webp')}
+            w={1440}
+            h={900}
+            alt="The current Eventully landing page: Find Your People, Run Your Club, with an AI search preview and a club match score"
+            caption="Production build: previously deployed at eventully.org."
+          />
+        </div>
+      </Beat>
+
+      <Beat n={8} kicker="Evidence" title="In testing, students stopped scrolling and started shortlisting.">
         <Lead>In usability testing with 20+ students, I observed how they looked for clubs in HuskyLink and in Eventully.</Lead>
         <div className="ev-compare" role="group" aria-label="How students looked for clubs in each product">
           <div>
@@ -205,31 +228,8 @@ export default function Eventully() {
         <Note>Qualitative: these are usability observations, and no precise time savings or controlled effect size is claimed. Directory data: 1,231 UW organizations across 18 categories describes directory coverage, not active club accounts.</Note>
       </Beat>
 
-      <Beat n={8} kicker="Outcome" title="It grew from a class prototype into a deployed product.">
-        <Lead>
-          <p>Eventully began as a class project to prototype software that would be useful to me: a preference survey, direct club search and a calendar of information sessions. Research and prototyping pushed it into a working application.</p>
-          <p>The production build brought together the full directory, preference-based recommendations, keyword search, category filters, memberships, saved clubs, events, RSVPs, messaging and officer tools.</p>
-        </Lead>
-        <div className="cs-figs two">
-          <Figure
-            src={img('eventully-earlier.webp')}
-            w={1440}
-            h={900}
-            alt="An earlier Eventully landing page in cream and gold: UW has 1,231 clubs, Eventully finds yours, with a three-step sample route explaining how clubs are scored"
-            caption="An earlier full rebuild of the interface."
-          />
-          <Figure
-            src={img('eventully-landing.webp')}
-            w={1440}
-            h={900}
-            alt="The current Eventully landing page: Find Your People, Run Your Club, with an AI search preview and a club match score"
-            caption="Production build: previously deployed at eventully.org."
-          />
-        </div>
-      </Beat>
-
       <Reflection>
-        Give students a starting point, then let them choose their path. Building Eventully taught me to connect interaction decisions with the system behind them. Next, I would measure discovery success and continued participation beyond the qualitative usability findings.
+        Give students a starting point, then let them choose their path. Building Eventully taught me to connect interaction decisions with the system behind them: a match can only explain itself if the matcher is built to. Next, I would measure discovery success and continued participation beyond the qualitative usability findings.
       </Reflection>
 
       <NextCase slug="eventully" />

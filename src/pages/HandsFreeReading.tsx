@@ -36,14 +36,34 @@ export default function HandsFreeReading() {
       </div>
 
       <nav className="ebook-nav" aria-label="Case study sections">
-        <a href="#section-01">The need</a><a href="#section-02">The prototype</a><a href="#section-03">The controls</a><a href="#section-04">What we learned</a><a href="#section-05">Next iteration</a>
+        <a href="#section-01">The need</a><a href="#section-02">The controls</a><a href="#section-03">The prototype</a><a href="#section-04">What we learned</a><a href="#section-05">Next iteration</a>
       </nav>
 
       <Block n="01" title="Reading in bed should feel restful">
         <div className="prose">
-          <p>Holding a tablet or repeatedly reaching for a screen can interrupt a comfortable reading position. We explored a simple question: could someone lie back, keep their hands free, and still feel in control of a book?</p>
-          <p>Our goals were to test whether the controls felt intuitive, whether people wanted the experience, and whether it improved their comfort.</p>
+          <p>This project was for people who like to read lying down. Holding a tablet or repeatedly reaching for a screen can interrupt that comfortable position. We explored a simple question: could someone lie back, keep their hands free, and still feel in control of a book?</p>
+          <p>We set out to answer three things: did the controls feel intuitive (usability), did people want the experience (desirability), and did it make reading more comfortable?</p>
         </div>
+      </Block>
+
+      <Block n="02" title="Two inputs, two different jobs">
+        <div className="ebook-modes">
+          <div><span className="mono-label">Voice</span><h3>Book actions</h3><p>Open a book, create a bookmark, or close the app.</p><span className="ebook-mode-note">A deliberate command at a specific moment.</span></div>
+          <div><span className="mono-label">Gesture</span><h3>Page navigation</h3><p>Turn pages and move through the reading content.</p><span className="ebook-mode-note">A physical motion that follows the reading flow.</span></div>
+        </div>
+        <div className="prose"><p>Each input got the job that matched how it is used: a motion for something that follows the reading, a spoken command for a deliberate action. That gave each input one clear purpose. The next question was whether people would find it comfortable, and want it.</p></div>
+      </Block>
+
+      <Block n="03" title="Test the behavior before building recognition">
+        <div className="prose">
+          <p>We used a Wizard of Oz setup, where a person secretly plays the part of the technology. A participant lay beneath the projected eBook interface and gave voice or gesture commands. A hidden teammate operated the iPad, simulating the system's response. A camera captured the session.</p>
+          <p>This let us test the interaction without implementing voice or gesture recognition, so the two weeks could go into the three questions we set out to answer. Across the team we covered facilitation, operating the simulation, and documenting observations.</p>
+        </div>
+        <ol className="ebook-flow" aria-label="How the Wizard of Oz prototype worked">
+          <li><span className="mono-label">Reader</span><h3>Speak or gesture</h3><p>Interact while lying down.</p></li>
+          <li><span className="mono-label">Hidden teammate</span><h3>Operate the iPad</h3><p>Simulate recognition and response.</p></li>
+          <li><span className="mono-label">Projection</span><h3>See the book respond</h3><p>Continue reading on the ceiling.</p></li>
+        </ol>
         <div className="ebook-setup">
           <Figure src={img('ebook-control-setup.webp')} w={1087} h={618}
             alt="The prototype control setup with a projector, laptop and iPad on a table"
@@ -52,34 +72,14 @@ export default function HandsFreeReading() {
             alt="A pillow on the floor beneath the ceiling projection, with the projector on a nearby table"
             caption="The simulated in-bed reading environment." />
         </div>
-      </Block>
-
-      <Block n="02" title="Test the behavior before building recognition">
-        <div className="prose">
-          <p>We used a Wizard of Oz setup. A participant lay beneath the projected eBook interface and gave voice or gesture commands. A hidden teammate operated the iPad, simulating the system's response. A camera captured the session.</p>
-          <p>This let us test the interaction without implementing voice or gesture recognition. Team responsibilities covered facilitation, operating the simulation, and documenting observations.</p>
-        </div>
-        <ol className="ebook-flow" aria-label="How the Wizard of Oz prototype worked">
-          <li><span className="mono-label">Reader</span><h3>Speak or gesture</h3><p>Interact while lying down.</p></li>
-          <li><span className="mono-label">Hidden teammate</span><h3>Operate the iPad</h3><p>Simulate recognition and response.</p></li>
-          <li><span className="mono-label">Projection</span><h3>See the book respond</h3><p>Continue reading on the ceiling.</p></li>
-        </ol>
         <div className="ebook-video">
           <iframe src="https://www.youtube-nocookie.com/embed/32cEmziZfrg" title="Hands-free reading: Wizard of Oz behavioral prototype video" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" />
         </div>
         <a className="ebook-read-link" href={VIDEO} target="_blank" rel="noopener noreferrer">Open the video on YouTube</a>
       </Block>
 
-      <Block n="03" title="Two inputs, two different jobs">
-        <div className="ebook-modes">
-          <div><span className="mono-label">Voice</span><h3>Book actions</h3><p>Open a book, create a bookmark, or close the app.</p><span className="ebook-mode-note">A deliberate command at a specific moment.</span></div>
-          <div><span className="mono-label">Gesture</span><h3>Page navigation</h3><p>Turn pages and move through the reading content.</p><span className="ebook-mode-note">A physical motion that follows the reading flow.</span></div>
-        </div>
-        <div className="prose"><p>The distinction gave each input a clear purpose. Testing also showed that an understandable gesture does not automatically make spoken commands discoverable.</p></div>
-      </Block>
-
       <Block n="04" title="Comfort was promising. Interest was mixed.">
-        <p className="ebook-evidence">Findings from three exploratory participant sessions. Recognition was simulated, so the study shows how the controls felt, not how well voice or gesture recognition would work, and it was not designed to assess accessibility needs.</p>
+        <p className="ebook-evidence">What the three questions turned up, from three exploratory participant sessions. Recognition was simulated, so the study shows how the controls felt, not how well voice or gesture recognition would work, and it was not designed to assess accessibility needs.</p>
         <div className="ebook-findings">
           <div><span className="mono-label">Usability</span><h3>Gestures felt intuitive</h3><p>Participants understood the page-turning motion. Voice commands required more experimentation and clearer instructions.</p></div>
           <div><span className="mono-label">Desirability</span><h3>Comfort did not guarantee adoption</h3><p>The hands-free concept felt comfortable, but some participants preferred holding a tablet. Interest in using it varied.</p></div>
@@ -99,14 +99,14 @@ export default function HandsFreeReading() {
             <tbody>
               <tr><td>Voice commands required experimentation.</td><td>Provide onboarding with clear command examples.</td></tr>
               <tr><td>Users needed to know whether an input was recognized.</td><td>Add visual and audio system feedback.</td></tr>
-              <tr><td>The gesture set needed refinement.</td><td>Explore a downward swipe in place of clapping.</td></tr>
+              <tr><td>The gesture set, which included clapping, needed refinement.</td><td>Explore a downward swipe in place of clapping.</td></tr>
               <tr><td>Projection introduced practical concerns.</td><td>Test a single-page view and alternative hardware arrangements.</td></tr>
             </tbody>
           </table>
         </div>
       </Block>
 
-      <Reflection>A convincing simulation can expose the right questions before the technology exists. This project taught me to test comfort, desirability and feedback alongside the interaction itself.</Reflection>
+      <Reflection>A convincing simulation can expose the right questions before the technology exists. Here participants understood the page-turn gesture, and still one said it was not for them: comfort did not guarantee adoption. This project taught me to test comfort, desirability and feedback alongside the interaction itself.</Reflection>
       <p className="ebook-original"><a href="https://ujjawal-agrawal-portfolio.figma.site/#hands-free-ebook-project" target="_blank" rel="noopener noreferrer">Original project page</a><Link to="/#work">All projects</Link></p>
       <NextCase slug="hands-free-reading" />
     </article>

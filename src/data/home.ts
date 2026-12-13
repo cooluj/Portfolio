@@ -9,7 +9,7 @@ export const featured: Featured[] = [
     slug: 'eventully',
     title: 'Eventully',
     kicker: 'Founder · previously deployed at eventully.org · since 2024',
-    problem: 'UW has 1,231 student organizations and students still said there was nothing to do. Supply was never the problem. Discovery was.',
+    problem: 'UW has 1,231 student organizations, and students still struggled to find the ones that fit them. Supply was never the problem. Discovery was.',
     call: 'User testing shaped two discovery paths: search and filters for students with a goal, guided preferences for students still exploring, and explainable recommendations from the same campus directory.',
     image: { src: 'eventully-landing.webp', alt: 'Eventully landing page: Find Your People, Run Your Club, with an AI search preview and a club match score', pos: '0% 35%' },
   },
@@ -18,7 +18,7 @@ export const featured: Featured[] = [
     title: 'Superpowr.ai',
     kicker: 'Product Design & Development Intern · summer 2026 · shipped to production',
     problem: 'People stalled at the front door and in the main room: a landing page that did not explain the product, and a testing flow they could not get through.',
-    call: 'Not a visual refresh. I rebuilt the flows around where people got stuck, owned the IA, wireframes and hi-fi, then built it with engineering until it shipped, with light and dark modes and WCAG in.',
+    call: 'Not a visual refresh. I rebuilt the flows around where people got stuck, owned the IA, wireframes and hi-fi, then built it with engineering until it shipped. Light and dark modes, worked to WCAG guidelines.',
     image: { src: 'superpowr-dark.webp', alt: 'The Superpowr landing page in dark mode: Hire the right people faster, with a fingerprint match card', pos: '50% 30%' },
   },
   {
@@ -34,12 +34,12 @@ export const featured: Featured[] = [
     title: 'Hands-free reading',
     kicker: 'HCDE studio · two-week prototype · team of three',
     problem: 'Holding a tablet in bed can interrupt a comfortable reading position. Could someone lie back, keep their hands free, and still feel in control of a book?',
-    call: 'Test the behavior before building recognition. In a Wizard of Oz study, a hidden teammate played the system for three participants: voice for book actions, gestures for page turns, the book on the ceiling. Comfort was promising; interest was mixed.',
+    call: 'Voice for book actions, gestures for page turns, the book projected on the ceiling. To test the behavior before building recognition, a hidden teammate played the system for three participants in a Wizard of Oz study. Comfort was promising; interest was mixed.',
     image: { src: 'ebook-ceiling-projection.webp', alt: 'An eBook library projected onto the ceiling of a darkened room during a Wizard of Oz test', pos: '52% 40%' },
   },
   {
     slug: 'artisancrafts', title: 'ArtisanCrafts',
-    kicker: 'IBM UX Design Capstone · marketplace concept · 2026',
+    kicker: 'IBM UX Design Capstone · marketplace concept · spring 2026',
     problem: 'Buying handmade online can hide the maker, material and process behind an object.',
     call: 'Use the course brief and a fictional buyer persona to connect discovery, maker stories and checkout. The prototype makes a design hypothesis tangible; it has not been validated in a shopper study.',
     image: { src: 'artisan-cover.webp', alt: 'ArtisanCrafts handmade marketplace Figma concept', pos: '50% 0%' },
@@ -48,8 +48,8 @@ export const featured: Featured[] = [
 
 export const timeline = [
   { when: '2026', what: 'Superpowr.ai, Product Design & Development Intern', note: 'June to September. Led the end-to-end redesign of an AI career-discovery platform and shipped it as production front-end.' },
-  { when: '2026', what: 'FigBuild, PainSights', note: 'Designed the clinical dashboard and built the hi-fi Figma prototype. Presented at FigBuild.' },
-  { when: '2026', what: 'IBM UX Design Capstone, ArtisanCrafts', note: 'Course brief analysis, a fictional buyer persona, information architecture and an interactive marketplace prototype. Research hypotheses await validation.' },
+  { when: '2026', what: 'FigBuild, PainSights', note: 'March. Designed the clinical dashboard and built the hi-fi Figma prototype. Presented at FigBuild.' },
+  { when: '2026', what: 'IBM UX Design Capstone, ArtisanCrafts', note: 'Spring. Course brief analysis, a fictional buyer persona, competitive analysis, journey mapping, information architecture and an interactive marketplace prototype. Research hypotheses await validation.' },
   { when: '2025', what: 'University of Washington, UX Research Assistant', note: 'March to August. Synthesized 100+ studies on resilience in aviation into visualizations for a peer-reviewed publication.' },
   { when: '2024', what: 'Eventully, Founder', note: 'June onward. Research, design and a Flask and Tailwind CSS build. Previously deployed at eventully.org; the public service is currently offline.' },
   { when: '2024', what: 'Pathways Bloodworks, Data & UX Research Intern', note: 'June to September. Mapped the donor journey, built retention dashboards, ran segmentation in Python and SQL for campaigns tied to a 35% rise in donor turnout.' },
