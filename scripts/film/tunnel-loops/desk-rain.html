@@ -1,0 +1,106 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Rain</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c" width="960" height="600"></canvas>
+<script src="lib.js"></script>
+<script>
+// A window at night: out-of-focus city lights beyond the glass, beaded drops that refract the city upside down,
+// drops that run down on a loop-length cycle, and a warm desk lamp glowing up from the bottom edge.
+const { T, TAU, rng, clamp, smooth, mix, canvas, rgba, bloom, vignette } = L;
+const W = 960, H = 600;
+const ctx = document.getElementById('c').getContext('2d');
+const R = rng(11);
+const city = canvas(W, H);
+{
+  const g = city.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, '#060a1c'); gr.addColorStop(0.55, '#0d1636'); gr.addColorStop(1, '#141a36');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  for (let x = -20; x < W; x += 30 + R() * 50) {
+    const w = 40 + R() * 70, top = H * (0.18 + R() * 0.35);
+    g.fillStyle = `rgb(${8 + R() * 6},${12 + R() * 8},${30 + R() * 14})`; g.fillRect(x, top, w, H - top);
+    for (let y = top + 8; y < H; y += 11) for (let wx = x + 5; wx < x + w - 6; wx += 9)
+      if (R() < 0.3) { g.fillStyle = R() < 0.55 ? 'rgba(255,196,130,0.8)' : 'rgba(150,190,255,0.75)'; g.fillRect(wx, y, 5, 6); }
+  }
+  g.filter = 'blur(9px)'; g.drawImage(city, 0, 0); g.filter = 'none';
+}
+const BOKEH = [[255, 186, 110], [255, 170, 90], [120, 170, 255], [90, 210, 230], [255, 110, 160], [230, 236, 255]];
+const bokeh = Array.from({ length: 64 }, () => ({ x: R() * W, y: H * (0.1 + R() * 0.75), r: 14 + Math.pow(R(), 2) * 44, c: BOKEH[Math.floor(Math.pow(R(), 1.3) * BOKEH.length)], a: 0.12 + R() * 0.3, k: 1 + Math.floor(R() * 2), p: R() * TAU }));
+const scene = canvas(W, H), sx = scene.getContext('2d');
+// Beaded drops (static) and running drops.
+const beads = Array.from({ length: 420 }, () => { const r = 0.9 + Math.pow(R(), 3) * 5.5; return { x: R() * W, y: R() * H, r }; });
+const runs = Array.from({ length: 16 }, () => ({ x: 20 + R() * (W - 40), r: 3.6 + R() * 3, k: R() < 0.25 ? 2 : 1, off: R(), sway: R() * TAU, m: 2 + Math.floor(R() * 3), trail: Array.from({ length: 10 }, () => ({ ph: R(), r: 0.8 + R() * 1.6, dx: (R() - 0.5) * 3 })) }));
+const runY = (ph, m) => -60 + (H + 120) * (ph - (0.6 * Math.sin(TAU * m * ph)) / (TAU * m));
+const runX = (d, ph) => d.x + 6 * Math.sin(TAU * ph * 2 + d.sway) + 3 * Math.sin(TAU * ph * 5 + d.sway);
+
+function drop(x, y, r, ry) {
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(x, y, r, ry, 0, 0, TAU); ctx.clip();
+  ctx.translate(x, y); ctx.scale(1, -1);
+  const s = 5;
+  ctx.drawImage(scene, x - r * s, y - ry * s, 2 * r * s, 2 * ry * s, -r, -ry, 2 * r, 2 * ry);
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = Math.max(0.6, r * 0.22);
+  ctx.beginPath(); ctx.ellipse(x, y, r * 0.92, ry * 0.92, 0, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.beginPath(); ctx.arc(x - r * 0.35, y - ry * 0.4, Math.max(0.5, r * 0.22), 0, TAU); ctx.fill();
+}
+
+window.__render = (t) => {
+  sx.globalCompositeOperation = 'source-over';
+  sx.drawImage(city, 0, 0);
+  sx.globalCompositeOperation = 'lighter';
+  for (const b of bokeh) {
+    const a = b.a * (0.75 + 0.25 * Math.sin(TAU * b.k * t / T + b.p));
+    const x = b.x + 2 * Math.cos(TAU * t / T + b.p), y = b.y + 2 * Math.sin(TAU * t / T + b.p);
+    const g = sx.createRadialGradient(x, y, 0, x, y, b.r);
+    g.addColorStop(0, rgba(b.c, a * 0.75)); g.addColorStop(0.78, rgba(b.c, a * 0.9)); g.addColorStop(0.9, rgba(b.c, a)); g.addColorStop(1, rgba(b.c, 0));
+    sx.fillStyle = g; sx.beginPath(); sx.arc(x, y, b.r, 0, TAU); sx.fill();
+  }
+  // Lamp light inside the room, reflected faintly in the glass, and its glow from below.
+  const lamp = sx.createRadialGradient(W * 0.8, H + 70, 0, W * 0.8, H + 70, 520);
+  lamp.addColorStop(0, 'rgba(255,170,80,0.85)'); lamp.addColorStop(0.35, 'rgba(255,140,60,0.32)'); lamp.addColorStop(1, 'rgba(255,120,40,0)');
+  sx.fillStyle = lamp; sx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(scene, 0, 0);
+  // Misted glass.
+  const mist = ctx.createLinearGradient(0, 0, 0, H);
+  mist.addColorStop(0, 'rgba(150,170,220,0.05)'); mist.addColorStop(1, 'rgba(180,170,200,0.1)');
+  ctx.fillStyle = mist; ctx.fillRect(0, 0, W, H);
+  for (const b of beads) drop(b.x, b.y, b.r, b.r * 1.08);
+  for (const d of runs) {
+    const ph = (d.off + (d.k * t) / T) % 1;
+    for (const tr of d.trail) {
+      const age = (((ph - tr.ph) % 1) + 1) % 1;
+      const a = Math.exp(-age * 5);
+      if (a < 0.03) continue;
+      ctx.globalAlpha = a;
+      drop(runX(d, tr.ph) + tr.dx, runY(tr.ph, d.m), tr.r, tr.r * 1.1);
+      ctx.globalAlpha = 1;
+    }
+    const x = runX(d, ph), y = runY(ph, d.m);
+    const wet = ctx.createLinearGradient(0, y - 140, 0, y);
+    wet.addColorStop(0, 'rgba(190,210,255,0)'); wet.addColorStop(1, 'rgba(190,210,255,0.07)');
+    ctx.strokeStyle = wet; ctx.lineWidth = d.r * 1.1; ctx.beginPath();
+    for (let s = 0; s <= 1; s += 0.1) { const p2 = ph - s * 0.2; const xx = runX(d, p2), yy = runY(p2, d.m); s ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); }
+    ctx.stroke();
+    drop(x, y, d.r, d.r * 1.3);
+  }
+  // Window frame: a mullion and the sill, lit warm by the lamp.
+  ctx.fillStyle = '#05060c'; ctx.fillRect(W * 0.64, 0, 16, H);
+  const rim = ctx.createLinearGradient(0, H * 0.3, 0, H);
+  rim.addColorStop(0, 'rgba(255,160,80,0)'); rim.addColorStop(1, 'rgba(255,160,80,0.55)');
+  ctx.fillStyle = rim; ctx.fillRect(W * 0.64 + 13, 0, 3, H);
+  const sill = ctx.createLinearGradient(0, H - 40, 0, H);
+  sill.addColorStop(0, '#2a1a12'); sill.addColorStop(0.08, '#6a4024'); sill.addColorStop(0.2, '#2b1a10'); sill.addColorStop(1, '#120a06');
+  ctx.fillStyle = sill; ctx.fillRect(0, H - 34, W, 34);
+  ctx.globalCompositeOperation = 'lighter';
+  const pool = ctx.createRadialGradient(W * 0.8, H + 30, 0, W * 0.8, H + 30, 420);
+  pool.addColorStop(0, 'rgba(255,170,90,0.55)'); pool.addColorStop(0.5, 'rgba(255,140,60,0.12)'); pool.addColorStop(1, 'rgba(255,120,40,0)');
+  ctx.fillStyle = pool; ctx.fillRect(0, H - 220, W, 220);
+  ctx.globalCompositeOperation = 'source-over';
+  bloom(ctx, 0.45, 6);
+  vignette(ctx, 0.5, 0.55);
+};
+</script>
