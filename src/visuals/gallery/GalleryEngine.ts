@@ -5,13 +5,22 @@ import { Avatar, type Surface } from './RiggedAvatar';
 import { createSculpture, type Sculpture } from './Sculptures';
 import { Tunnel } from './Tunnel';
 import { PopWindows } from './PopWindows';
+import { gifList } from './GifWalls';
 import { actAt, type Act } from './acts';
 import { caseStudies } from '../../data/work';
 
 export type GalleryControls = { paused: boolean; wireframe: boolean; exploded: boolean };
 /** act and actLocal follow ACTS in ./acts (ring, tunnel, gallery); optional only until every caller passes them. */
-export type GalleryState = { progress: number; active: number; ready: boolean; renderer: 'webgl' | 'vector'; act?: Act; actLocal?: number };
-type Panel = { group: T.Group; html: CSS3DObject; base: T.Vector3; order: number; angle: number; project: number; video: HTMLVideoElement | null; film: string | null; playPending: boolean; retryAt: number; opacity: number; pointer: string };
+/** window: the project whose preview window is in front (-1 for none), so the DOM can name it during the tunnel. */
+export type GalleryState = { progress: number; active: number; ready: boolean; renderer: 'webgl' | 'vector'; act?: Act; actLocal?: number; window?: number };
+/**
+ * A room wall screen. The screen in the active stop's column shows that project's capture (the "main middle" one the
+ * window rises from); every other screen shows one of Ujjawal's GIF loops (poster first, the nearest few play).
+ */
+type Panel = {
+  group: T.Group; html: CSS3DObject; base: T.Vector3; order: number; angle: number; project: number; col: number;
+  opacity: number; pointer: string; gif: boolean; gifSrc: string | null; gifPoster: string | null; gifImg: HTMLImageElement; video: HTMLVideoElement | null; playPending: boolean;
+};
 const clamp = T.MathUtils.clamp;
 const smooth = (a: number, b: number, x: number) => T.MathUtils.smoothstep(x, a, b);
 const mix = T.MathUtils.lerp;
@@ -23,8 +32,8 @@ const images = [
   ['artisan-cover.webp', 'artisan-product.webp', 'artisan-checkout.webp'],
 ];
 const colors = [0x3f7dff, 0x5b93ff, 0x2f6bff, 0x6fa2ff, 0x4a86ff];
-// Seamless 10 s case-study loops (public/videos, src/data/films.ts). ArtisanCrafts has no film: static.
-const loops: (string | null)[] = ['eventully-loop-960.mp4', 'superpowr-loop-960.mp4', 'painsights-loop-960.mp4', 'hands-free-reading-loop-960.mp4', null];
+/** The wall column each project's stop faces (the panel its window rises from). */
+const stopCol = (i: number) => i + 4;
 
 /** One scene, one camera script, one character clock. CSS3D surfaces are actual image planes in the same world. */
 export class GalleryEngine {
@@ -84,11 +93,13 @@ export class GalleryEngine {
   private lastInput = 0;
   /** The reel's pop-up: one framed case-study window per project, forward at each stop and at each tunnel stretch. */
   private pops: PopWindows | null = null;
-  private pop = { pos: new T.Vector3(), quat: new T.Quaternion(), wallPos: new T.Vector3(), front: new T.Vector3(), right: new T.Vector3(), up: new T.Vector3(), fwd: new T.Vector3(), tilt: new T.Quaternion(), pose: { position: new T.Vector3(), quaternion: new T.Quaternion(), width: 1 }, active: -1, amount: 0 };
+  private pop = { pos: new T.Vector3(), quat: new T.Quaternion(), wallPos: new T.Vector3(), front: new T.Vector3(), right: new T.Vector3(), up: new T.Vector3(), fwd: new T.Vector3(), tilt: new T.Quaternion(), pose: { position: new T.Vector3(), quaternion: new T.Quaternion(), width: 1 }, active: -1, amount: 0, wallDim: 0, wallZ: 0 };
   private ray = new T.Raycaster();
   private dim = document.createElement('div');
   private hover: string | null = null;
   private roomPlay = { key: '', set: new Set<Panel>() };
+  private idleTimer = 0;
+  private reported = -1;
 
   constructor(private host: HTMLElement, private controls: () => GalleryControls, private state: (s: GalleryState) => void, private openCase: (slug: string) => void = () => undefined) {
     const canvas = document.createElement('canvas');
@@ -241,29 +252,24 @@ export class GalleryEngine {
 
       const anchor = document.createElement('a'); anchor.href = `${import.meta.env.BASE_URL}work/${project.slug}`;
       anchor.className = 'gallery-screen'; anchor.tabIndex = -1; anchor.setAttribute('aria-hidden', 'true'); anchor.dataset.project = project.slug;
-      const image = document.createElement('img'); image.src = `${import.meta.env.BASE_URL}images/gallery/${images[index][row ? (col % 2 ? 1 : 2) : 0]}`; image.alt = ''; image.draggable = false;
+      const image = document.createElement('img'); image.className = 'gallery-screen-shot'; image.alt = ''; image.draggable = false;
+      // Captures only ever show in the stop columns, so only those are fetched.
+      const own = col === stopCol(index);
+      if (own) image.src = `${import.meta.env.BASE_URL}images/gallery/${images[index][row ? 1 : 0]}`;
       if (index === 4) image.style.objectPosition = '50% 0%';
-      // Video loop over the static image; poster keeps the still as fallback
-      // (reduced motion, low fps, or before the loop can play).
-      // Lazy: no source and nothing fetched until the loop is chosen to play (see playRoomLoops).
-      let video: HTMLVideoElement | null = null;
-      const loop = loops[index];
-      if (loop && !this.motion.matches) {
-        video = document.createElement('video');
-        video.poster = image.src;
-        video.muted = true; video.defaultMuted = true; video.loop = true; video.playsInline = true; video.preload = 'none';
-        // Attributes as well as properties: some browsers only honour muted/playsinline playback from attributes.
-        video.setAttribute('muted', ''); video.setAttribute('playsinline', ''); video.disableRemotePlayback = true;
-        video.setAttribute('aria-hidden', 'true'); video.tabIndex = -1;
-        // The still stays underneath; the loop fades in once it is really playing and keeps its last frame when paused, so nothing flashes.
-        const v = video; v.addEventListener('playing', () => v.classList.add('is-live'));
-      }
+      // The GIF layer: poster image (fetched when the screen first shows its GIF) and a lazy muted loop over it.
+      const list = gifList(), pick = list.length ? list[(Math.floor(list.length / 2) + row * 13 + col) % list.length] : null;
+      const url = (s: string | null) => (!s ? null : /^https?:/.test(s) ? s : `${import.meta.env.BASE_URL}${s.replace(/^\//, '')}`);
+      const layer = document.createElement('span'); layer.className = 'gallery-screen-gif';
+      const gifImg = document.createElement('img'); gifImg.alt = ''; gifImg.draggable = false; gifImg.decoding = 'async';
+      layer.append(gifImg);
       const title = document.createElement('span'); title.className = 'gallery-screen-label'; title.textContent = project.title;
       const detail = document.createElement('span'); detail.className = 'gallery-screen-detail'; detail.textContent = row ? 'Process & prototype' : project.cat;
-      anchor.append(image); if (video) anchor.append(video); anchor.append(title, detail);
+      anchor.append(image, layer, title, detail);
       const html = new CSS3DObject(anchor); html.position.copy(group.position); html.rotation.copy(group.rotation); html.scale.setScalar(width / 960);
       this.media.add(html);
-      this.panels.push({ group, html, base: group.position.clone(), order: col / 12, angle, project: index, video, film: loop ? `${import.meta.env.BASE_URL}videos/${loop}` : null, playPending: false, retryAt: 0, opacity: -1, pointer: '' });
+      this.panels.push({ group, html, base: group.position.clone(), order: col / 12, angle, project: index, col, opacity: -1, pointer: '', gif: false,
+        gifSrc: pick && !this.motion.matches ? url(pick.src) : null, gifPoster: url(pick?.poster ?? null), gifImg, video: null, playPending: false });
     }
   }
 
@@ -287,7 +293,13 @@ export class GalleryEngine {
     if (this.drag.moved) { e.preventDefault(); e.stopPropagation(); this.drag.moved = false; return; }
     // The window in front opens its case study (in-app navigation); keyboard users have the card links.
     const slug = this.popAt(e.clientX, e.clientY);
-    if (slug) { e.preventDefault(); e.stopPropagation(); this.openCase(slug); }
+    if (slug) { e.preventDefault(); e.stopPropagation(); this.openCase(slug); return; }
+    // Wall screens: a capture opens its case study in the app (no full page load); a GIF screen does nothing.
+    const screen = (e.target as Element | null)?.closest?.<HTMLElement>('.gallery-screen');
+    if (screen && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
+      e.preventDefault();
+      if (!screen.classList.contains('is-gif') && screen.dataset.project) this.openCase(screen.dataset.project);
+    }
   };
   private popAt(x: number, y: number) {
     if (!this.pops || !this.webgl) return null;
@@ -315,14 +327,23 @@ export class GalleryEngine {
     this.room.visible = true; this.resize();
   }
   /** Any outside reason to draw (scroll, pointer, resize, controls) counts as activity; the loop's own continuation does not. */
-  wake = () => { this.lastInput = performance.now(); this.schedule(); };
-  private schedule() { if (!this.frame && !this.disposed && this.visible && !document.hidden) this.frame = requestAnimationFrame(this.draw); }
+  wake = () => {
+    this.lastInput = performance.now();
+    if (this.idleTimer) { clearTimeout(this.idleTimer); this.idleTimer = 0; }
+    this.schedule();
+  };
+  /** Next frame. After 15 s without input the ambient motion runs at about 20 fps from a timer, so rAF sleeps in between. */
+  private schedule() {
+    if (this.frame || this.idleTimer || this.disposed || !this.visible || document.hidden) return;
+    if (performance.now() - this.lastInput > 15000) this.idleTimer = window.setTimeout(() => { this.idleTimer = 0; if (!this.frame && !this.disposed) this.frame = requestAnimationFrame(this.draw); }, 50);
+    else this.frame = requestAnimationFrame(this.draw);
+  }
   private draw = (now: number) => {
     this.frame = 0;
     if (this.disposed || !this.visible || document.hidden) { this.last = 0; return; }
     // Vector fallback runs at about 30 fps; after 15 s without input the ambient motion eases to about 20 fps.
-    const idle = now - this.lastInput > 15000;
-    if (this.last && now - this.last < (idle ? 48 : !this.webgl ? 32 : 0)) { this.schedule(); return; }
+    // Vector fallback: about 30 fps.
+    if (this.last && !this.webgl && now - this.last < 32) { this.schedule(); return; }
     const dt = this.last ? Math.min((now - this.last) / 1000, 0.08) : 0.016; this.last = now;
     const still = this.motion.matches, control = this.controls();
     const animated = !still && !control.paused;
@@ -367,7 +388,8 @@ export class GalleryEngine {
       const flying = animated && flight && !inRoom && this.visible && !document.hidden;
       if (flying) this.tuneGifBudget(dt, small);
       const gifCap = !flying ? 0 : this.lowFps ? Math.min(this.gifBudget, small ? 3 : 6) : this.gifBudget;
-      this.tunnel.update(this.time, this.camera.position.z - this.tunnelOrigin.z, gifCap);
+      // The walls around a case-study window step back while it is up (amount and z from the last placement).
+      this.tunnel.update(this.time, this.camera.position.z - this.tunnelOrigin.z, gifCap, inRoom ? 0 : this.pop.wallDim, this.pop.wallZ);
       const gifs = String(this.tunnel.playing); if (this.host.dataset.gifs !== gifs) this.host.dataset.gifs = gifs;
     }
     const veil = !flight ? 0 : act === 'tunnel' ? smooth(0.915, 0.995, local) : act === 'gallery' ? 1 - smooth(0, 0.03, g) : 0;
@@ -394,8 +416,9 @@ export class GalleryEngine {
       const pointer = facing > 0.35 ? 'auto' : facing < 0.05 ? 'none' : panel.pointer || 'none';
       if (pointer !== panel.pointer) { panel.pointer = pointer; panel.html.element.style.pointerEvents = pointer; }
     }
-    const popActive = this.updatePops(act, chapter, entered, leave, inRoom, flight, animated);
-    this.playRoomLoops(inRoom && animated && !mobile && !this.lowFps, index, popActive);
+    this.updatePops(act, chapter, entered, leave, inRoom, flight, animated);
+    // Room GIFs: three on a laptop, one on a phone or slow frames, beside the one window film (at most four decoders).
+    this.roomWalls(inRoom, index, inRoom && animated && this.visible && !document.hidden ? (mobile || this.lowFps ? 1 : 3) : 0);
     const activeAngle = (index - 2) * Math.PI / 9;
     // The guide waits where the tunnel opens into the room, then turns and walks to the active stop.
     // At a stop he stands to the right of the window, on the floor in front of the wall: beside it, never over it, and clear of the card.
@@ -430,7 +453,7 @@ export class GalleryEngine {
     this.performanceFrames++;
     if (!this.performanceStart) this.performanceStart = now;
     if (now - this.performanceStart > 1500) { this.host.dataset.fps = (this.performanceFrames * 1000 / (now - this.performanceStart)).toFixed(1); this.performanceFrames = 0; this.performanceStart = now; }
-    if (this.active !== index || this.act !== act || now - this.lastState > 250) { this.active = index; this.act = act; this.lastState = now; this.state({ progress: p, active: index, ready: true, renderer: this.webgl ? 'webgl' : 'vector', act, actLocal: local }); }
+    if (this.active !== index || this.act !== act || this.reported !== this.pop.active || now - this.lastState > 250) { this.active = index; this.act = act; this.reported = this.pop.active; this.lastState = now; this.state({ progress: p, active: index, ready: true, renderer: this.webgl ? 'webgl' : 'vector', act, actLocal: local, window: this.pop.active }); }
     // Adaptive quality: step the pixel ratio down 0.25 at a time while slow, then drop shadows, then pause extra film loops.
     if (animated && !this.adaptive) {
       this.frames++; this.elapsed += dt;
@@ -502,7 +525,7 @@ export class GalleryEngine {
     const pops = this.pops; if (!pops) return -1;
     const { pose, right, up, fwd, wallPos, front, tilt } = this.pop, cam = this.camera;
     const mobile = this.host.clientWidth < 600;
-    let best = -1, bestAmount = 0, top = 0;
+    let best = -1, bestAmount = 0, top = 0, wallDim = 0, wallZ = this.pop.wallZ;
     const tanV = Math.tan(T.MathUtils.degToRad(cam.fov / 2)), tanH = tanV * cam.aspect;
     cam.getWorldDirection(fwd); right.set(1, 0, 0).applyQuaternion(cam.quaternion); up.set(0, 1, 0).applyQuaternion(cam.quaternion);
     const n = pops.count;
@@ -516,9 +539,9 @@ export class GalleryEngine {
           const wall = this.panels.find(p => p.project === i && Math.abs(p.angle - (i - 2) * Math.PI / 9) < 0.01) ?? this.panels[i];
           wallPos.set(0, 0, 1).applyQuaternion(wall.group.quaternion).multiplyScalar(0.12).add(wall.group.position);
           const depth = cam.position.distanceTo(wallPos) * (mobile ? 0.7 : 0.74);
-          // Desktop: centred a little right of and above the middle, about 45% of the width, clear of the card (bottom left).
-          // Phone: across the top half, about 88% of the width, above the card.
-          const sx = mobile ? 0 : 0.21, sy = mobile ? 0.37 : 0.21, share = mobile ? 0.88 : 0.46;
+          // Desktop: right of the middle and a little above it, 45% of the width: clear of the card (bottom left),
+          // below the HUD and sound row (top right), above the guide. Phone: across the top half, above the card.
+          const sx = mobile ? 0 : 0.255, sy = mobile ? 0.37 : 0.13, share = mobile ? 0.88 : 0.45;
           front.copy(cam.position).addScaledVector(fwd, depth).addScaledVector(right, sx * depth * tanH).addScaledVector(up, sy * depth * tanV);
           const t = amount * amount * (3 - 2 * amount);
           pose.position.lerpVectors(wallPos, front, t).addScaledVector(up, Math.sin(t * Math.PI) * 0.35);
@@ -532,21 +555,24 @@ export class GalleryEngine {
         // Tunnel-local z of the window: just inside its project's stretch, so the walls around it are that project.
         const zw = this.tunnel.stretches[i] - 0.6, d = cam.position.z - this.tunnelOrigin.z - zw;
         // (smooth needs a rising range, so the fades are written as 1 - smooth.)
-        // It pops up small far ahead, grows to fill about half the view, then the camera flies under it:
-        // the window lifts out of the top of the frame while still opaque, and only fades once it is out of sight.
+        // It pops up small far ahead and grows to fill about half the view; as the camera comes under it, it lifts a
+        // little and fades out, so it never hangs over the HUD as a blurred slab.
         amount = (1 - smooth(7, 9.8, d)) * smooth(1.5, 2.1, d);
         if (amount > 0.002) {
           const pass = 1 - smooth(2.1, 5.2, d);
-          pose.position.set(0.18 * (1 - pass), 0.22 + pass * pass * 2.9, zw).add(this.tunnelOrigin);
-          pose.quaternion.setFromEuler(new T.Euler(0.04 + pass * 0.35, -0.1, this.fly.roll + 0.035));
-          pose.width = 3.2 * (0.5 + 0.5 * (1 - smooth(6.5, 9.8, d)));
-          alpha = smooth(0, 0.35, amount);
+          pose.position.set(mobile ? 0 : 0.18 * (1 - pass), 0.22 + pass * pass * 1.4, zw).add(this.tunnelOrigin);
+          pose.quaternion.setFromEuler(new T.Euler(0.04 + pass * 0.14, mobile ? 0 : -0.1, this.fly.roll + 0.035));
+          // Never wider than the view: half of it on a laptop, 86% on a phone (measured where the window is fullest).
+          const fit = (mobile ? 0.86 : 0.55) * 2 * Math.max(d, 3.6) * tanH;
+          pose.width = Math.min(3.2, fit) * (0.5 + 0.5 * (1 - smooth(6.5, 9.8, d)));
+          alpha = smooth(0, 0.35, amount) * smooth(2.3, 3.6, d);
+          if (amount * alpha > wallDim) { wallDim = amount * alpha; wallZ = zw; }
         }
       }
       pops.place(i, pose, amount, alpha);
-      if (amount > bestAmount) { bestAmount = amount; best = i; }
+      if (amount * alpha > bestAmount) { bestAmount = amount * alpha; best = i; }
     }
-    this.pop.amount = top;
+    this.pop.amount = top; this.pop.wallDim = wallDim; this.pop.wallZ = wallZ;
     const active = bestAmount > 0.5 ? best : -1;
     if (active !== this.pop.active) this.host.dataset.window = active < 0 ? '' : caseStudies[active]?.slug ?? '';
     this.pop.active = active;
@@ -568,29 +594,53 @@ export class GalleryEngine {
     return this.spot;
   }
 
-  /** Wall loops in the room: at most two neighbours of the stop, one panel per film, never the film already in the window; re-ranked only when the stop changes. */
-  private playRoomLoops(allowed: boolean, index: number, windowFilm: number) {
-    const key = allowed ? `${index}` : '';
+  /**
+   * Room walls: the active stop's column shows its project's captures, every other screen one of Ujjawal's GIF loops.
+   * Posters load as a screen first shows its GIF and faces the camera; the `cap` GIF screens nearest the camera play,
+   * re-ranked only when the stop changes. A screen that stops playing is released back to its poster.
+   */
+  private roomWalls(inRoom: boolean, index: number, cap: number) {
+    const col = stopCol(index);
+    for (const panel of this.panels) {
+      const gif = !!panel.gifPoster && panel.col !== col;
+      if (gif !== panel.gif) { panel.gif = gif; panel.html.element.classList.toggle('is-gif', gif); }
+      if (gif && inRoom && panel.opacity > 0 && !panel.gifImg.src && panel.gifPoster) panel.gifImg.src = panel.gifPoster;
+    }
+    const key = inRoom && cap > 0 ? `${index}:${cap}` : '';
     if (key !== this.roomPlay.key) {
       this.roomPlay.key = key;
-      const chosen = new Set<Panel>(), films = new Set<number>([windowFilm < 0 ? index : windowFilm]);
-      if (allowed) {
-        const ranked = this.panels.filter(p => p.film && p.video).map(p => {
+      const chosen = new Set<Panel>();
+      if (key) {
+        const ranked = this.panels.filter(p => p.gif && p.gifSrc).map(p => {
           const facing = new T.Vector3(0, 0, 1).applyQuaternion(p.group.quaternion).dot(this.cameraGoal.clone().sub(p.base).normalize());
           return { p, score: facing / Math.max(1, p.base.distanceTo(this.cameraGoal)), facing };
         }).filter(r => r.facing > 0.5).sort((a, b) => b.score - a.score);
-        for (const { p } of ranked) { if (chosen.size >= 2) break; if (!films.has(p.project)) { films.add(p.project); chosen.add(p); } }
+        for (const { p } of ranked.slice(0, cap)) chosen.add(p);
       }
       this.roomPlay.set = chosen;
+      for (const panel of this.panels) if (panel.video && !chosen.has(panel)) this.releaseRoomVideo(panel);
     }
-    const now = performance.now();
-    for (const panel of this.panels) {
-      const v = panel.video; if (!v) continue;
-      if (this.roomPlay.set.has(panel)) {
-        if (!v.src && panel.film) { v.src = panel.film; v.preload = 'auto'; }
-        if (v.paused && !panel.playPending && now >= panel.retryAt) { panel.playPending = true; v.play().then(() => { panel.playPending = false; }).catch(() => { panel.playPending = false; panel.retryAt = performance.now() + 800; }); }
-      } else if (!v.paused) v.pause();
+    for (const panel of this.roomPlay.set) {
+      let v = panel.video;
+      if (!v) {
+        v = document.createElement('video');
+        v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
+        // Attributes as well as properties: some browsers only honour muted/playsinline playback from attributes.
+        v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.disableRemotePlayback = true;
+        v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1;
+        // The poster stays underneath; the loop fades in once it is really playing, so nothing flashes.
+        const live = v; live.addEventListener('playing', () => live.classList.add('is-live'));
+        v.src = panel.gifSrc!;
+        panel.gifImg.after(v); panel.video = v;
+      }
+      if (v.paused && !panel.playPending) { panel.playPending = true; v.play().then(() => { panel.playPending = false; }).catch(() => { panel.playPending = false; }); }
     }
+  }
+
+  private releaseRoomVideo(panel: Panel) {
+    const v = panel.video; if (!v) return;
+    v.pause(); v.removeAttribute('src'); v.load(); v.remove();
+    panel.video = null; panel.playPending = false;
   }
 
   private setVar(hero: HTMLElement, name: string, value: number) {
@@ -599,17 +649,17 @@ export class GalleryEngine {
   }
 
   dispose() {
-    this.disposed = true; cancelAnimationFrame(this.frame); this.observer.disconnect(); this.viewport.disconnect();
+    this.disposed = true; cancelAnimationFrame(this.frame); clearTimeout(this.idleTimer); this.observer.disconnect(); this.viewport.disconnect();
     this.avatar.dispose();
     this.tunnel?.dispose();
     this.pops?.dispose(); this.dim.remove(); this.flash?.material.map?.dispose();
-    for (const panel of this.panels) { panel.video?.pause(); panel.video?.removeAttribute('src'); panel.video?.load(); }
+    for (const panel of this.panels) this.releaseRoomVideo(panel);
     this.host.removeEventListener('pointermove', this.pointerMove); this.host.removeEventListener('pointerleave', this.pointerLeave); this.host.removeEventListener('pointerdown', this.pointerDown); this.host.removeEventListener('click', this.onClick, true);
     window.removeEventListener('pointerup', this.pointerUp); window.removeEventListener('scroll', this.wake); document.removeEventListener('visibilitychange', this.onVisibility); this.motion.removeEventListener('change', this.wake);
     const geometries = new Set<T.BufferGeometry>(), materials = new Set<T.Material>();
     this.scene.traverse(o => { if (o instanceof T.Mesh || o instanceof T.Line || o instanceof T.Points) { geometries.add(o.geometry); (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => materials.add(m)); } });
     geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); this.environment?.dispose();
-    if (this.webgl) { this.renderer.domElement.removeEventListener('webglcontextlost', this.contextLost); (this.renderer as T.WebGLRenderer).dispose(); }
+    if (this.webgl) { this.renderer.domElement.removeEventListener('webglcontextlost', this.contextLost); const r = this.renderer as T.WebGLRenderer; r.dispose(); r.forceContextLoss(); }
     this.renderer.domElement.remove(); this.css.domElement.remove(); delete this.host.dataset.ready;
   }
 }

@@ -185,7 +185,8 @@ export default function Gallery() {
       <div className="gallery-scrim gallery-scrim-floor" aria-hidden="true" />
       <div className="gallery-scrim gallery-scrim-card" aria-hidden="true" />
 
-      <a className="gallery-skip" href="#work">Skip to case studies</a>
+      {/* Lands on the first stop and moves focus to its nav button, so the next Tab reaches the card links (href is the no-JS fallback). */}
+      <a className="gallery-skip" href="#work" onClick={e => { e.preventDefault(); setIntent(0); travel(stopAt(0)); navRefs.current[0]?.focus({ preventScroll: true }); }}>Skip to case studies</a>
       <div className="gallery-hud">
         <Topline />
         <div className="gallery-controls" role="group" aria-label="Gallery controls">
@@ -206,6 +207,7 @@ export default function Gallery() {
       <nav className="gallery-project-nav" aria-label="Project stops">
         {caseStudies.map((p, i) => <button type="button" key={p.slug} ref={el => { navRefs.current[i] = el; }} tabIndex={i === tabStop ? 0 : -1}
           aria-current={inGallery && stop === i ? 'step' : undefined} aria-describedby="gallery-nav-hint"
+          data-window={!inGallery && state.window === i ? '' : undefined}
           onFocus={() => goTo(i)} onClick={() => { setIntent(i); travel(stopAt(i)); }} onKeyDown={e => navKey(e, i)}>
           <b>{pad(i + 1)}</b>{' '}<span>{p.title}</span><i aria-hidden="true" />
         </button>)}

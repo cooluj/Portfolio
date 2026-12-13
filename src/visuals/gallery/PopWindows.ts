@@ -1,14 +1,26 @@
 import * as T from 'three';
 import { caseStudies } from '../../data/work';
 
-/** Film loop per project (public/videos/<slug>-loop-960.mp4 and -loop-poster.webp). ArtisanCrafts has no film: its cover. */
-const stills: Record<string, string> = { artisancrafts: 'images/gallery/artisan-cover.webp' };
+/**
+ * Film loop per project: public/videos/<slug>-loop-960.mp4 with <slug>-loop-poster.webp, unless listed here.
+ * Superpowr's window plays its own cut of the loop without the grey "before" stage and the dimmed stretch
+ * (superpowr-pop-960.mp4: 0 to 2.95 s, 4.55 to 7.2 s and 9.45 to 10 s of superpowr-loop-960.mp4).
+ * stills: a project shown as an image instead of a film (none at the moment).
+ */
+const films: Record<string, string> = { superpowr: 'videos/superpowr-pop-960.mp4' };
+const stills: Record<string, string> = {};
 const ASPECT = 1.6;
 /** The part of each film frame that holds the product (left, top, right, bottom as shares): the films sit on a dark stage. */
 const content: Record<string, [number, number, number, number]> = {
   eventully: [0.07, 0.047, 0.93, 0.952],
   superpowr: [0.049, 0.1, 0.951, 0.9],
   painsights: [0.069, 0.034, 0.931, 0.966],
+  artisancrafts: [0.042, 0.02, 0.958, 0.98],
+};
+/** Per-film grade: shadows lifted toward navy (dark grey photos read as part of the blue scene) and a contrast lift. */
+const grades: Record<string, [number, number]> = {
+  'hands-free-reading': [1, 1.05],
+  painsights: [0.35, 1.18],
 };
 /** Cover-fit a content rect of a source with aspect a into the window, anchored to the top. Returns uv offset and size. */
 function crop(a: number, [x0, y0, x1, y1]: [number, number, number, number], out: T.Vector4) {
@@ -29,12 +41,17 @@ uniform float uAlpha;
 uniform vec4 uCrop;
 uniform vec2 uSize;
 uniform vec3 uFrame;
+uniform vec2 uGrade;
 varying vec2 vUv;
 void main() {
   vec2 e = min(vUv, 1.0 - vUv) * uSize;
   float edge = min(e.x, e.y);
   float w = fwidth(edge) * 0.75;
   vec3 tex = texture2D(uMap, uCrop.xy + vUv * uCrop.zw).rgb;
+  tex = pow(tex, vec3(uGrade.y));
+  float luma = dot(tex, vec3(0.299, 0.587, 0.114));
+  vec3 navy = vec3(0.3, 0.52, 1.0) * luma * 1.15 + vec3(0.008, 0.02, 0.06);
+  tex = mix(tex, navy, uGrade.x * (1.0 - smoothstep(0.3, 0.85, luma)));
   vec3 col = mix(vec3(0.025, 0.035, 0.06), tex, uReady);
   // A thin bright frame, a dark hairline inside it, then the live preview.
   float gap = 1.0 - smoothstep(0.019 - w, 0.019 + w, edge);
@@ -83,7 +100,7 @@ export class PopWindows {
     caseStudies.forEach(c => {
       const material = new T.ShaderMaterial({
         vertexShader: vertex, fragmentShader: fragment, transparent: true, toneMapped: false,
-        uniforms: { uMap: { value: null }, uReady: { value: 0 }, uAlpha: { value: 1 }, uCrop: { value: new T.Vector4(0, 0, 1, 1) }, uSize: { value: new T.Vector2(ASPECT, 1) }, uFrame: { value: FRAME } },
+        uniforms: { uMap: { value: null }, uReady: { value: 0 }, uAlpha: { value: 1 }, uCrop: { value: new T.Vector4(0, 0, 1, 1) }, uSize: { value: new T.Vector2(ASPECT, 1) }, uFrame: { value: FRAME }, uGrade: { value: new T.Vector2(...(grades[c.slug] ?? [0, 1])) } },
       });
       const root = new T.Group(); root.visible = false;
       const window = new T.Mesh(this.plane, material); window.renderOrder = 3; window.name = `pop-${c.slug}`; window.userData.slug = c.slug;
@@ -95,7 +112,7 @@ export class PopWindows {
       this.group.add(root);
       const image = stills[c.slug];
       const poster = image ?? `videos/${c.slug}-loop-poster.webp`;
-      const item: Item = { slug: c.slug, root, material, shadow, glow, poster: null, film: image || still ? null : `videos/${c.slug}-loop-960.mp4`, video: null, live: null, pending: false, amount: 0 };
+      const item: Item = { slug: c.slug, root, material, shadow, glow, poster: null, film: image || still ? null : films[c.slug] ?? `videos/${c.slug}-loop-960.mp4`, video: null, live: null, pending: false, amount: 0 };
       item.poster = loader.load(this.base + poster, t => {
         const img = t.image as { width: number; height: number };
         // Cover fit, anchored to the top (the head of the page is what reads at a glance).
@@ -135,11 +152,14 @@ export class PopWindows {
           v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; v.crossOrigin = 'anonymous';
           v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.disableRemotePlayback = true;
           v.src = this.base + item.film;
-          v.addEventListener('playing', () => {
-            if (item.live) return;
+          // The poster stays until a decoded frame is ready ('playing' can come before the first frame).
+          const swap = () => {
+            if (item.live || !v.videoWidth) return;
             item.live = new T.VideoTexture(v); item.live.colorSpace = T.SRGBColorSpace;
             item.material.uniforms.uMap.value = item.live; item.material.uniforms.uReady.value = 1;
-          });
+          };
+          const rvfc = (v as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number }).requestVideoFrameCallback;
+          v.addEventListener('playing', () => { if (!item.live) { if (rvfc) rvfc.call(v, swap); else swap(); } });
           item.video = v;
         }
         const v = item.video;

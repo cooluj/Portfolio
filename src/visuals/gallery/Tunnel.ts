@@ -54,6 +54,8 @@ uniform float uCoreZ;
 uniform vec2 uPanel;
 uniform float uFade;
 uniform float uNear;
+uniform float uDim;
+uniform float uDimZ;
 varying vec2 vUv;
 varying vec2 vAtlas;
 varying float vShade;
@@ -73,6 +75,13 @@ void main() {
   // Full brightness near the camera (white captures stay white), dimmer with depth, and depth fogs to blue, not grey.
   col *= mix(1.0, 0.62, smoothstep(uNear + 6.0, uNear + 36.0, vDepth)) * (1.0 + 0.15 * near);
   col += uCore * near * near * 0.35;
+  // Far rings settle into deep navy tiles before they shrink to slivers, so depth reads as rings, not pinstripes.
+  float deep = smoothstep(uNear + 12.0, uNear + 30.0, vDepth);
+  col = mix(col, vec3(0.02, 0.04, 0.1), deep * 0.82);
+  // While a case-study window is up, the walls around it step back a little and lean blue, so the window leads.
+  float dim = uDim * (1.0 - smoothstep(4.0, 9.0, abs(vZ - uDimZ)));
+  float peak = max(max(col.r, col.g), col.b);
+  col = mix(col, mix(col * 0.76, vec3(0.165, 0.31, 0.816) * peak, 0.2), dim);
   // The outside of the tube stays close to black (no core glow), so gaps between the flared rings read as space.
   if (gl_FrontFacing) col = vec3(0.0015, 0.002, 0.0035) + vec3(0.01, 0.018, 0.045) * (1.0 - smoothstep(0.0, 0.04, edge));
   float fog = exp(-max(vDepth - uNear, 0.0) * uFade);
@@ -90,10 +99,11 @@ function glowTexture(stops: [number, string][]) {
 }
 
 /**
- * The entrance: a ring of real project screens in a starfield that becomes a tunnel.
- * One shared panel geometry; every case-study screen is an instance that reads its capture from a single atlas,
- * and about two in three wall screens are Ujjawal's GIF loops (GifWalls), mixed into every ring.
- * Everything turns with its ring in the vertex shader.
+ * The entrance: a ring of screens in a starfield that becomes a tunnel.
+ * Most wall screens are Ujjawal's GIF loops (GifWalls): every slot of the flared mouth, and three in four slots of
+ * each project stretch. The fourth slot of a stretch is one of that project's own captures (instances that read
+ * from a single atlas), so each stretch still reads as its project; the project itself pops up in the middle
+ * (PopWindows, placed by the engine). One shared panel geometry; everything turns with its ring in the vertex shader.
  * Local axis: the mouth is at z = 0 and the tunnel runs toward -z, ending at a blue core.
  */
 export class Tunnel {
@@ -115,6 +125,9 @@ export class Tunnel {
   private shared: Record<string, T.IUniform>;
   /** How many GIF loops are decoding right now. */
   playing = 0;
+  /** Captures load per project as the camera comes near its stretch. */
+  private loadCells: ((p: number) => void) | null = null;
+  private cellsLoaded = new Set<number>();
 
   constructor(maxTexture: number, small: boolean, base: string, still = false) {
     this.group.name = 'Project tunnel';
@@ -138,8 +151,7 @@ export class Tunnel {
     this.texture.colorSpace = T.SRGBColorSpace;
     this.texture.anisotropy = 4;
     this.texture.minFilter = T.LinearMipmapLinearFilter;
-    // With GIFs on every wall slot the case-study atlas is unused, so its captures are not fetched.
-    if (gifCount() === 0) cells.forEach((src, i) => {
+    const draw = (src: string, i: number) => {
       const img = new Image(); img.decoding = 'async';
       img.onload = () => {
         if (this.disposed) return;
@@ -150,12 +162,13 @@ export class Tunnel {
         this.dirty = true;
       };
       img.src = src;
-    });
+    };
     const rect = (i: number) => {
       const inset = 2;
       return [((i % cols) * cw + inset) / this.atlas.width, 1 - (Math.floor(i / cols) * ch + ch - inset) / this.atlas.height, (cw - inset * 2) / this.atlas.width, (ch - inset * 2) / this.atlas.height];
     };
     const offsets: number[] = []; let o = 0; for (const l of lists) { offsets.push(o); o += l.length; }
+    this.loadCells = (p: number) => { if (this.cellsLoaded.has(p) || !lists[p]) return; this.cellsLoaded.add(p); lists[p].forEach((src, n) => draw(src, offsets[p] + n)); };
     const cellFor = (project: number, n: number) => { const l = lists[project].length || 1; return offsets[project] + (((n % l) + l) % l); };
 
     // Ring layout: a flared mouth of mixed projects, then five stretches, one per project.
@@ -175,23 +188,29 @@ export class Tunnel {
     geometry.rotateX(-Math.PI / 2);
     // Uniforms shared by the case-study screens and every GIF mesh (one clock, one fog).
     this.shared = {
-      uTime: { value: 0 }, uCoreZ: { value: this.coreZ }, uFade: { value: 0.048 }, uNear: { value: 4 },
+      uTime: { value: 0 }, uCoreZ: { value: this.coreZ }, uFade: { value: 0.056 }, uNear: { value: 4 }, uDim: { value: 0 }, uDimZ: { value: 0 },
       uCore: { value: new T.Color(0x3d7bff) }, uPanel: { value: new T.Vector2(R * ARC, H) },
     };
     const makeMaterial = (map: T.Texture) => new T.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, side: T.DoubleSide, toneMapped: false, uniforms: { ...this.shared, uMap: { value: map } } });
     this.material = makeMaterial(this.texture);
 
-    // Which wall slots are GIFs (Ujjawal: replace a lot of the side panels, keep the case studies in the middle):
-    // five in six everywhere (the opening zoom and every project stretch), in a pattern that turns from ring to ring. The case studies themselves pop up front and center. GIFs are dealt in order,
-    // so neighbours never repeat.
+    // Which wall slots are GIFs (Ujjawal: "replace a lot of the side panels, and we can keep the main middle ones"):
+    // every slot of the mouth and three in four of each stretch, the fourth turning from ring to ring; with no GIFs
+    // listed, every slot is a capture.
     const gifTotal = gifCount();
-    // Every wall slot is a GIF (Ujjawal: the GIFs look cooler and the case studies are in the middle anyway).
-    // The case-study atlas below stays only as the fallback when no GIF loops are listed.
-    const isGif = (_ri: number, _k: number) => gifTotal > 0;
+    const isGif = (ri: number, k: number) => gifTotal > 0 && (rings[ri].project < 0 || (k + ri) % 4 !== 0);
+    // GIFs are dealt per segment of two rings, four GIFs to a segment and the next four for the next segment, so the
+    // walls in view hold only a few distinct loops (all of which can play) and every listed GIF appears down the tunnel.
+    // Within a segment (k + 3 * ring) % 4 never puts the same GIF side by side, along a ring or across to the next.
+    const PER = Math.min(4, gifTotal), SEG = 2;
+    const gifFor = (ri: number, k: number) => {
+      if (gifTotal < 8) return (k + 3 * ri) % Math.max(1, gifTotal);
+      return (Math.floor(ri / SEG) * PER + ((k + 3 * ri) % PER)) % gifTotal;
+    };
     const m = new T.Matrix4(), turn = new T.Matrix4(), tilt = new T.Matrix4(), scale = new T.Matrix4(), q = new T.Quaternion(), axis = new T.Vector3(0, 0, 1);
     const screens: { matrix: T.Matrix4; cell: number; spin: number; shade: number }[] = [];
     const gifSlots: GifSlot[] = [];
-    let dealt = 0, mouth = 0;
+    let mouth = 0;
     const seen = caseStudies.map(() => 0);
     rings.forEach((ring, ri) => {
       const offset = (ri % 2) * (Math.PI / K);
@@ -204,7 +223,7 @@ export class Tunnel {
         const spin = (ri % 2 ? -1 : 1) * (0.035 + (ri % 3) * 0.008);
         const h = Math.sin((ri * K + k) * 12.9898) * 43758.5453;
         const shade = 0.72 + (h - Math.floor(h)) * 0.12;
-        if (isGif(ri, k)) { gifSlots.push({ matrix: m.clone(), spin, shade: 1.02, z: ring.z, gif: dealt++ % gifTotal }); continue; }
+        if (isGif(ri, k)) { gifSlots.push({ matrix: m.clone(), spin, shade: 1, z: ring.z, gif: gifFor(ri, k) }); continue; }
         // Case-study screens: the mouth deals every project in turn; a stretch walks through its own captures, so no two neighbours match.
         const cell = ring.project < 0 ? cellFor(mouth % lists.length, Math.floor(mouth++ / lists.length)) : cellFor(ring.project, seen[ring.project]++);
         screens.push({ matrix: m.clone(), cell, spin, shade });
@@ -264,10 +283,14 @@ export class Tunnel {
 
   /**
    * cameraZ is the camera's tunnel-local z. gifCap is how many GIF loops may play near the camera
-   * (0 pauses them all: reduced motion, paused, off screen, or in the room).
+   * (0 pauses them all: reduced motion, paused, off screen, or in the room). dim (0 to 1) steps the walls back
+   * around tunnel-local z dimZ while a case-study window is up there.
    */
-  update(time: number, cameraZ = 0, gifCap = 0) {
+  update(time: number, cameraZ = 0, gifCap = 0, dim = 0, dimZ = 0) {
     this.shared.uTime.value = time;
+    this.shared.uDim.value = dim; this.shared.uDimZ.value = dimZ;
+    // Each project's captures load once the camera is within reach of its stretch.
+    for (let p = 0; p < this.stretches.length - 1; p++) if (cameraZ - this.stretches[p] < 40) this.loadCells?.(p);
     // Outside the mouth the whole ring is lit (no fog until the far rings); inside, the falloff starts just ahead.
     this.shared.uNear.value = Math.max(4, cameraZ + 1);
     this.playing = this.gifs.update(cameraZ, gifCap, cameraZ > 2 ? cameraZ + 12 : 18);

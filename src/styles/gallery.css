@@ -271,3 +271,24 @@ body:has(.gallery-hero) .ft-progress { --ember: #5b9dff; }
 /* Room captures at full strength (white screens stay white); the wall dims only a little behind the window. */
 .gallery-screen img { opacity: 1; filter: none; }
 .gallery-dim { opacity: calc(var(--pop, 0) * 0.3); }
+
+/* Room walls (Ujjawal, Dec 13: "replace a lot of the side panels and we can keep the main middle ones"):
+   the active stop's column keeps its captures; every other screen shows one of his GIF loops, poster first. */
+.gallery-screen-gif { position: absolute; left: 12px; top: 12px; width: calc(100% - 24px); height: calc(100% - 24px); border-radius: 3px; overflow: hidden; background: #0b1530; opacity: 0; transition: opacity 450ms ease; pointer-events: none; }
+.gallery-screen-gif img, .gallery-screen-gif video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 3px; }
+.gallery-screen-gif video { opacity: 0; transition: opacity 400ms ease; }
+.gallery-screen-gif video.is-live { opacity: 1; }
+.gallery-screen-gif img:not([src]) { visibility: hidden; }
+.gallery-screen.is-gif { cursor: inherit; }
+.gallery-screen.is-gif .gallery-screen-gif { opacity: 1; }
+.gallery-screen :is(.gallery-screen-shot, .gallery-screen-label, .gallery-screen-detail) { transition: opacity 450ms ease; }
+.gallery-screen.is-gif :is(.gallery-screen-shot, .gallery-screen-label, .gallery-screen-detail) { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .gallery-screen-gif, .gallery-screen-gif video, .gallery-screen :is(.gallery-screen-shot, .gallery-screen-label, .gallery-screen-detail) { transition: none; }
+}
+/* In the tunnel, the bottom nav names the project whose window is up (no extra caption: the one-caption rule holds). */
+.gallery-project-nav button[data-window] { color: var(--hero-ink); }
+.gallery-project-nav button[data-window] b { color: var(--hero-accent-hi); }
+.gallery-project-nav button[data-window] i { transform: scaleX(1); opacity: 0.6; }
+/* The name fades before its letters lift into the clip line, so it never reads as a sliced caption. */
+.gallery-hero[data-mode='story'] .gallery-introduction { opacity: clamp(0, 1 - var(--dom-intro) * 2.2, 1); }

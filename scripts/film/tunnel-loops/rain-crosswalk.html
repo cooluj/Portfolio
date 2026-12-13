@@ -1,0 +1,280 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Rain crosswalk</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c" width="960" height="600"></canvas>
+<script src="lib.js"></script>
+<script>
+// A wet crosswalk at night seen from high above. Umbrellas cross in both directions on wrapped paths that take
+// exactly one loop, puddles hold wobbling neon reflections (a seamless noise blend), ripple rings repeat on a
+// fixed schedule and the rain streaks scroll a whole tile per loop, so frame 150 equals frame 0.
+const { T, TAU, rng, fbm, noise3, clamp, smooth, mix, mixc, loopW, canvas, rgba, bloom, vignette } = L;
+const W = 960, H = 600, LW = 480, LH = 300;
+const ANG = -0.2, CA = Math.cos(ANG), SA = Math.sin(ANG);
+const ctx = document.getElementById('c').getContext('2d');
+const R = rng(2024);
+const toWorld = (sx, sy) => { const x = sx - W / 2, y = sy - H / 2; return [x * CA + y * SA, -x * SA + y * CA]; };
+const toScreen = (u, v) => [W / 2 + u * CA - v * SA, H / 2 + u * SA + v * CA];
+
+// World layout: the road runs along u, the crosswalk band is |u| < CW, the curbs are at |v| = CURB.
+const CW = 165, CURB = 300, BAR = 30, BGAP = 26;
+const TEAL = [41, 224, 208], MAG = [255, 63, 166], AMB = [255, 176, 74];
+
+// Static maps at half resolution: puddle mask and the neon light field (what the puddles reflect).
+const puddle = new Float32Array(LW * LH), lf = new Float32Array(LW * LH * 3);
+const glows = [
+  [-330, -390, 200, TEAL, 1.5], [180, -400, 170, TEAL, 1.2], [-40, -420, 140, [120, 160, 255], 0.6],
+  [340, 380, 210, MAG, 1.5], [-160, 410, 160, MAG, 1.0], [-470, 320, 150, AMB, 1.5], [520, -200, 140, AMB, 0.6],
+];
+for (let j = 0; j < LH; j++) for (let i = 0; i < LW; i++) {
+  const [u, v] = toWorld((i + 0.5) * 2, (j + 0.5) * 2);
+  const k = j * LW + i;
+  const gutter = smooth(CURB - 90, CURB - 10, Math.abs(v)) * (1 - smooth(CURB - 4, CURB + 2, Math.abs(v)));
+  const n = fbm(u / 120 + 3.3, v / 95, 1.1, 4) + 0.3 * fbm(u / 38, v / 38, 6.2, 3);
+  puddle[k] = clamp(smooth(0.12, 0.26, n + 0.22 * gutter) * (Math.abs(v) < CURB ? 1 : 0.5));
+  let r = 0, g = 0, b = 0;
+  for (const [gu, gv, s, c, a] of glows) {
+    const e = a * Math.exp(-((u - gu) ** 2 + (v - gv) ** 2) / (s * s));
+    r += c[0] * e; g += c[1] * e; b += c[2] * e;
+  }
+  // reflections of neon tubes: a teal bar, a magenta ring, an amber strip (shapes only, no lettering)
+  const tube = (d, w) => Math.exp(-((d / w) ** 2));
+  const bar = tube(u + 250, 7) * smooth(-300, -250, v) * smooth(-120, -150, v);
+  const ring = 0;
+  const strip = tube(v - 250, 6) * smooth(-380, -330, u) * smooth(-220, -250, u);
+  const bar2 = tube(u - 300, 6) * smooth(-260, -220, v) * smooth(-60, -90, v);
+  r += 255 * (TEAL[0] / 255) * bar * 1.4 + MAG[0] * ring * 1.3 + AMB[0] * strip * 1.3 + MAG[0] * bar2 * 1.1;
+  g += TEAL[1] * bar * 1.4 + MAG[1] * ring * 1.3 + AMB[1] * strip * 1.3 + MAG[1] * bar2 * 1.1;
+  b += TEAL[2] * bar * 1.4 + MAG[2] * ring * 1.3 + AMB[2] * strip * 1.3 + MAG[2] * bar2 * 1.1;
+  // light leaking from the storefronts in long soft bars across the wet road
+  const leak = (c0, sgn, w) => smooth(CURB, CURB - 260, sgn * v) * (0.5 + 0.5 * Math.cos(u / w + c0)) ** 6;
+  const lt = leak(0.5, -1, 38) * smooth(-700, -200, u) * 0.55, lm = leak(2.1, 1, 44) * smooth(600, 100, -u) * 0.5;
+  r += TEAL[0] * lt + MAG[0] * lm; g += TEAL[1] * lt + MAG[1] * lm; b += TEAL[2] * lt + MAG[2] * lm;
+  const sheen = 0.7 + 0.6 * fbm(u / 260, v / 260, 7.7, 3);
+  r *= sheen; g *= sheen; b *= sheen;
+  // overcast city sky
+  r += 7; g += 9; b += 18;
+  lf[k * 3] = r; lf[k * 3 + 1] = g; lf[k * 3 + 2] = b;
+}
+
+// Static base at full resolution: asphalt, sidewalks, worn paint, a manhole.
+const base = canvas(W, H);
+{
+  const g = base.getContext('2d');
+  const im = g.createImageData(W, H), d = im.data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const [u, v] = toWorld(x + 0.5, y + 0.5);
+    const p = puddle[Math.min(LH - 1, y >> 1) * LW + Math.min(LW - 1, x >> 1)];
+    const grain = noise3(x * 0.9, y * 0.9, 0.3) * 0.6 + noise3(x * 0.25, y * 0.25, 4.1) * 0.4;
+    let c = [7 + grain * 6, 8 + grain * 6, 14 + grain * 8];
+    if (Math.abs(v) > CURB) {
+      // sidewalk: pavers
+      const pu = ((u % 60) + 60) % 60, pv = ((Math.abs(v) - CURB - 14) % 60 + 60) % 60;
+      const seam = Math.min(pu, 60 - pu, pv, 60 - pv) < 1.2 ? 0.55 : 1;
+      c = [26 * seam + grain * 8, 27 * seam + grain * 8, 36 * seam + grain * 10];
+      if (Math.abs(v) < CURB + 14) c = [44 + grain * 8, 46 + grain * 8, 56 + grain * 10];
+    }
+    c = mixc(c, [4, 5, 9], p * 0.85);
+    const o = (y * W + x) * 4;
+    d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+  g.save();
+  g.translate(W / 2, H / 2); g.rotate(ANG);
+  // curb shadow line
+  g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(-900, CURB - 3, 1800, 3); g.fillRect(-900, -CURB, 1800, 3);
+  // paint: crosswalk bars, stop lines, lane dashes; worn by a noise mask drawn afterwards
+  const paint = canvas(W, H), pg = paint.getContext('2d');
+  pg.translate(W / 2, H / 2); pg.rotate(ANG);
+  pg.fillStyle = '#d8dde8';
+  for (let v = -CURB + 18; v + BAR < CURB - 10; v += BAR + BGAP) pg.fillRect(-CW, v, CW * 2, BAR);
+  pg.fillRect(-CW - 46, 0, 12, CURB - 8); pg.fillRect(CW + 34, -CURB + 8, 12, CURB - 8);
+  for (const s of [-1, 1]) for (let u = CW + 80; u < 900; u += 90) pg.fillRect(s > 0 ? u : -u - 44, -3, 44, 6);
+  pg.fillStyle = 'rgba(255,190,90,1)'; pg.fillRect(-900, -CURB + 26, 900 - CW - 60, 4); pg.fillRect(CW + 60, CURB - 30, 900, 4);
+  pg.setTransform(1, 0, 0, 1, 0, 0);
+  const wear = pg.createImageData(W, H);
+  const pd = pg.getImageData(0, 0, W, H).data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const o = (y * W + x) * 4;
+    if (pd[o + 3] === 0) continue;
+    const p = puddle[Math.min(LH - 1, y >> 1) * LW + Math.min(LW - 1, x >> 1)];
+    const n = fbm(x / 60, y / 60, 9.4, 5) + 0.12 * noise3(x * 0.5, y * 0.5, 2);
+    const a = (pd[o + 3] / 255) * (0.18 + 0.2 * smooth(-0.3, 0.2, n)) * (1 - 0.45 * p);
+    wear.data[o] = pd[o]; wear.data[o + 1] = pd[o + 1]; wear.data[o + 2] = pd[o + 2]; wear.data[o + 3] = 255 * a;
+  }
+  pg.putImageData(wear, 0, 0);
+  g.restore();
+  g.drawImage(paint, 0, 0);
+  // manhole cover
+  g.save(); g.translate(...toScreen(330, 130)); g.rotate(ANG);
+  g.fillStyle = '#0b0c14'; g.beginPath(); g.arc(0, 0, 30, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(120,130,160,0.35)'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 30, 0, TAU); g.stroke();
+  g.lineWidth = 1; g.strokeStyle = 'rgba(120,130,160,0.18)';
+  for (let k = -24; k <= 24; k += 8) { g.beginPath(); g.moveTo(-Math.sqrt(26 * 26 - k * k), k); g.lineTo(Math.sqrt(26 * 26 - k * k), k); g.stroke(); }
+  g.restore();
+  // a storm drain at the curb
+  g.save(); g.translate(...toScreen(-240, CURB - 14)); g.rotate(ANG);
+  g.fillStyle = '#030306'; g.fillRect(-34, -10, 68, 18);
+  g.fillStyle = 'rgba(110,120,150,0.3)'; for (let k = -30; k < 32; k += 6) g.fillRect(k, -9, 2, 16);
+  g.restore();
+}
+
+// Reflection layer (half resolution, per frame).
+const refl = canvas(LW, LH), rx = refl.getContext('2d'), rimg = rx.createImageData(LW, LH);
+function lfAt(x, y, out) {
+  x = clamp(x, 0, LW - 1.001); y = clamp(y, 0, LH - 1.001);
+  const i0 = x | 0, j0 = y | 0, fx = x - i0, fy = y - j0;
+  for (let c = 0; c < 3; c++) {
+    const a = lf[(j0 * LW + i0) * 3 + c], b = lf[(j0 * LW + i0 + 1) * 3 + c], d = lf[((j0 + 1) * LW + i0) * 3 + c], e = lf[((j0 + 1) * LW + i0 + 1) * 3 + c];
+    out[c] = (a * (1 - fx) + b * fx) * (1 - fy) + (d * (1 - fx) + e * fx) * fy;
+  }
+}
+const tmpc = [0, 0, 0];
+
+// Ripples on a fixed schedule, mostly inside puddles.
+const ripples = [];
+while (ripples.length < 70) {
+  const x = 20 + R() * (W - 40), y = 20 + R() * (H - 40);
+  const p = puddle[(y >> 1) * LW + (x >> 1)];
+  if (R() > 0.15 + 0.85 * p) continue;
+  ripples.push({ x, y, t0: R() * T, life: 0.7 + R() * 0.5, r: (8 + R() * 16) * (0.5 + 0.5 * p), p });
+}
+// Rain streaks: positions wrap on the frame; each moves (1 W, 3 H) per loop.
+const rain = Array.from({ length: 240 }, () => ({ x: R() * W, y: R() * H, a: 0.05 + 0.16 * R(), l: 14 + R() * 22 }));
+const RVX = W / T, RVY = (3 * H) / T, RL = Math.hypot(RVX, RVY);
+
+// Umbrellas: walk along v on wrapped paths of length PATH per loop.
+const PATH = 860;
+const COLS = { red: [146, 60, 58], navy: [36, 52, 94], cream: [226, 216, 192], yellow: [226, 178, 56], clear: [200, 215, 235], plum: [92, 52, 78] };
+const umbrellas = [
+  { u: -66, dir: 1, ph: 0.02, r: 54, c: 'red', ribs: 8 },
+  { u: -78, dir: 1, ph: 0.38, r: 50, c: 'cream', ribs: 8 },
+  { u: -58, dir: 1, ph: 0.71, r: 56, c: 'navy', ribs: 8 },
+  { u: 64, dir: -1, ph: 0.15, r: 52, c: 'yellow', ribs: 8 },
+  { u: 74, dir: -1, ph: 0.5, r: 55, c: 'clear', ribs: 10 },
+  { u: 58, dir: -1, ph: 0.83, r: 50, c: 'navy', ribs: 8 },
+].map((m, i) => ({ ...m, rot0: R() * TAU, sp: R() * TAU, bead: Array.from({ length: 14 }, () => [R() * TAU, 0.3 + 0.65 * R(), 0.6 + R()]) }));
+
+function drawUmbrella(m, t) {
+  const ph = t / T;
+  let v = ((m.ph + ph) % 1) * PATH - PATH / 2;
+  v *= m.dir;
+  const sway = 5 * Math.sin(TAU * 5 * ph + m.sp);
+  const [x, y] = toScreen(m.u + sway, v);
+  const bob = 1 + 0.018 * Math.sin(TAU * 10 * ph + m.sp);
+  const rot = m.rot0 + 0.07 * Math.sin(TAU * 5 * ph + m.sp + 1);
+  const r = m.r * bob;
+  // soft shadow, offset away from the brightest light
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-over';
+  const sh = ctx.createRadialGradient(x + 10, y + 12, r * 0.4, x + 10, y + 12, r * 1.25);
+  sh.addColorStop(0, 'rgba(0,0,0,0.55)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = sh; ctx.fillRect(x - r * 1.5, y - r * 1.5, r * 3.2, r * 3.2);
+  ctx.translate(x, y); ctx.rotate(rot);
+  const n = m.ribs, col = COLS[m.c], clear = m.c === 'clear';
+  // canopy: n panels with slightly scalloped edges
+  for (let k = 0; k < n; k++) {
+    const a0 = (k / n) * TAU, a1 = ((k + 1) / n) * TAU, am = (a0 + a1) / 2;
+    const facet = 0.82 + 0.18 * Math.cos(am - rot - 2.2) + (k % 2 ? 0.04 : -0.04);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+    const cc = col.map((c) => c * facet);
+    if (clear) {
+      g.addColorStop(0, 'rgba(220,230,245,0.30)'); g.addColorStop(0.8, 'rgba(200,215,235,0.18)'); g.addColorStop(1, 'rgba(230,240,255,0.42)');
+    } else {
+      g.addColorStop(0, rgba(cc.map((c) => c * 1.18), 1)); g.addColorStop(0.75, rgba(cc, 1)); g.addColorStop(1, rgba(cc.map((c) => c * 0.72), 1));
+    }
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(a0) * r, Math.sin(a0) * r);
+    ctx.quadraticCurveTo(Math.cos(am) * r * 0.86, Math.sin(am) * r * 0.86, Math.cos(a1) * r, Math.sin(a1) * r);
+    ctx.closePath(); ctx.fill();
+  }
+  // ribs
+  ctx.strokeStyle = clear ? 'rgba(240,245,255,0.5)' : 'rgba(0,0,0,0.22)'; ctx.lineWidth = 1.2;
+  for (let k = 0; k < n; k++) { const a = (k / n) * TAU; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); ctx.stroke(); }
+  // neon sheen: teal from the top sidewalk, magenta from the bottom one (screen up/down)
+  ctx.rotate(-rot);
+  ctx.globalCompositeOperation = 'lighter';
+  let g = ctx.createLinearGradient(0, -r, 0, r);
+  g.addColorStop(0, rgba(TEAL, 0.22)); g.addColorStop(0.45, rgba(TEAL, 0)); g.addColorStop(0.6, rgba(MAG, 0)); g.addColorStop(1, rgba(MAG, 0.2));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+  // bright wet rim
+  ctx.strokeStyle = 'rgba(200,240,255,0.18)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.97, Math.PI * 1.1, Math.PI * 1.75); ctx.stroke();
+  ctx.strokeStyle = rgba(MAG, 0.25);
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.97, Math.PI * 0.2, Math.PI * 0.75); ctx.stroke();
+  // rain beads catching light
+  ctx.rotate(rot);
+  for (const [ba, br, bs] of m.bead) {
+    const bx = Math.cos(ba) * br * r, by = Math.sin(ba) * br * r;
+    ctx.fillStyle = `rgba(235,245,255,${0.25 + 0.2 * Math.sin(TAU * 2 * ph + ba * 3)})`;
+    ctx.fillRect(bx - bs / 2, by - bs / 2, bs, bs);
+  }
+  // ferrule
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillRect(-1.4, -1.6, 1.4, 1.4);
+  ctx.restore();
+}
+
+window.__render = (t) => {
+  const ph = t / T;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(base, 0, 0);
+
+  // reflections: the light field, displaced by a drifting, seamlessly blended noise, strong in puddles
+  const [wa, wb, wn] = loopW(t);
+  const d = rimg.data;
+  for (let j = 0; j < LH; j++) for (let i = 0; i < LW; i++) {
+    const k = j * LW + i, p = puddle[k];
+    const fx = (tt) => noise3(i / 26, j / 26 + 0.15 * tt, 0.25 * tt);
+    const fy = (tt) => noise3(i / 26 + 9.2, j / 26, 0.25 * tt + 4.4);
+    const dx = (wa * fx(t) + wb * fx(t - T)) * wn, dy = (wa * fy(t) + wb * fy(t - T)) * wn;
+    lfAt(i + dx * 7 * p, j + dy * 9 * p, tmpc);
+    const sh = 0.75 + 0.45 * dx * p;
+    const a = p * sh * 0.8 + (1 - p) * 0.17;
+    const o = k * 4;
+    d[o] = tmpc[0] * a; d[o + 1] = tmpc[1] * a; d[o + 2] = tmpc[2] * a; d[o + 3] = 255;
+  }
+  rx.putImageData(rimg, 0, 0);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(refl, 0, 0, W, H);
+
+  // ripple rings
+  for (const rp of ripples) {
+    let age = t - rp.t0; age -= Math.floor(age / T) * T;
+    if (age >= rp.life) continue;
+    const s = age / rp.life, rad = rp.r * (1 - (1 - s) ** 2);
+    lfAt(rp.x / 2, rp.y / 2, tmpc);
+    const a = (1 - s) ** 1.5 * (0.35 + 0.5 * rp.p);
+    ctx.strokeStyle = rgba(tmpc.map((c) => Math.min(255, c * 1.8 + 90)), a * 0.75);
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(rp.x, rp.y, rad, 0, TAU); ctx.stroke();
+    if (rad > 6) { ctx.strokeStyle = rgba(tmpc.map((c) => Math.min(255, c * 1.2 + 20)), a * 0.35); ctx.beginPath(); ctx.arc(rp.x, rp.y, rad * 0.6, 0, TAU); ctx.stroke(); }
+  }
+
+  // umbrellas, sorted so the larger ones sit on top
+  for (const m of umbrellas) drawUmbrella(m, t);
+
+  // rain streaks
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineWidth = 1;
+  for (const s of rain) {
+    let x = s.x + RVX * t, y = s.y + RVY * t;
+    x -= Math.floor(x / W) * W; y -= Math.floor(y / H) * H;
+    const ex = (RVX / RL) * s.l, ey = (RVY / RL) * s.l;
+    for (const [ox, oy] of [[0, 0], [W, 0], [0, H], [W, H]]) {
+      const x0 = x + ox, y0 = y + oy;
+      if (x0 - ex > W || y0 - ey > H) continue;
+      const g = ctx.createLinearGradient(x0 - ex, y0 - ey, x0, y0);
+      g.addColorStop(0, 'rgba(190,215,255,0)'); g.addColorStop(1, `rgba(200,225,255,${s.a})`);
+      ctx.strokeStyle = g; ctx.beginPath(); ctx.moveTo(x0 - ex, y0 - ey); ctx.lineTo(x0, y0); ctx.stroke();
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  bloom(ctx, 0.38, 6);
+  vignette(ctx, 0.5, 0.55);
+};
+</script>

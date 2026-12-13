@@ -485,6 +485,18 @@ def face_normals(ob, lm_yc, eye_z):
     print("face normals set on", int(sel.sum()), "verts")
 
 
+def smooth_normals(ob, iters):
+    """Cleaner cel shapes on cloth: shade with normals averaged over the neighbourhood, so the
+    shadow follows the garment's big forms rather than every bump of the body under it."""
+    co, nr, f = mesh_arrays(ob)
+    adj = geom.adjacency(len(co), f)
+    sm = nr.copy()
+    for _ in range(iters):
+        sm = np.array([0.5 * sm[k] + 0.5 * sm[a].mean(0) if len(a) else sm[k] for k, a in enumerate(adj)])
+        sm /= np.maximum(np.linalg.norm(sm, axis=1, keepdims=True), 1e-9)
+    ob.data.normals_split_custom_set_from_vertices([tuple(v) for v in sm])
+
+
 def join(obs, name):
     bpy.ops.object.select_all(action="DESELECT")
     for o in obs:
@@ -549,6 +561,9 @@ def build(out_glb, anim_module=None):
     fmask = (bco[:, 2] > lm["eye_z"] - 0.10) & (bco[:, 1] < lm["yc"] + 0.02) & (np.abs(bco[:, 0]) < 0.08)
     bake_ao(obs, body_ob, fmask, obs[-1])
     face_normals(body_ob, lm["yc"], lm["eye_z"])
+    for ob in obs:
+        if ob.name in ("Shirt", "Trousers"):
+            smooth_normals(ob, 14 if ob.name == "Shirt" else 8)
     figure = join(obs, "Figure")
     for ob in (figure, eye_ob):
         mh.add_armature_mod(ob, arm)

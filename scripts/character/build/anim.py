@@ -91,6 +91,71 @@ def set_rotation(arm, bone, R):
     pb.matrix = M
 
 
+def attached(arm, bone, p):
+    """Where a rest-pose armature-space point rides when it is carried by a bone's current pose."""
+    pb = arm.pose.bones[bone]
+    _update()
+    return (pb.matrix @ pb.bone.matrix_local.inverted()) @ Vector(p)
+
+
+def arm_ik(arm, side, wrist, pole):
+    """Aim the upper arm and forearm so the wrist lands on `wrist`, the elbow bending toward `pole`."""
+    b = arm.data.bones
+    l1 = (b[f"lowerarm_{side}"].head_local - b[f"upperarm_{side}"].head_local).length
+    l2 = (b[f"hand_{side}"].head_local - b[f"lowerarm_{side}"].head_local).length
+    _update()
+    sh = arm.pose.bones[f"upperarm_{side}"].head.copy()
+    d = Vector(wrist) - sh
+    dist = min(d.length, (l1 + l2) * 0.999)
+    dn = d.normalized()
+    cos_a = (l1 ** 2 + dist ** 2 - l2 ** 2) / (2 * l1 * dist)
+    a = math.acos(max(-1.0, min(1.0, cos_a)))
+    pv = Vector(pole)
+    pv = (pv - dn * pv.dot(dn)).normalized()
+    elbow = sh + (dn * math.cos(a) + pv * math.sin(a)) * l1
+    aim_at_child(arm, f"upperarm_{side}", f"lowerarm_{side}", elbow - sh)
+    aim_at_child(arm, f"lowerarm_{side}", f"hand_{side}", sh + dn * dist - elbow)
+
+
+def aim_palm(arm, bone, direction, palm):
+    """Point a hand along `direction` with its palm (the side the fingers curl toward, local +Z)
+    turned as close as it can get to `palm`."""
+    aim(arm, bone, direction)
+    pb = arm.pose.bones[bone]
+    _update()
+    d = Vector(direction).normalized()
+    cur = pb.matrix.col[2].to_3d()
+    want = Vector(palm)
+    cur = (cur - d * cur.dot(d)).normalized()
+    want = (want - d * want.dot(d)).normalized()
+    ang = cur.angle(want)
+    if cur.cross(want).dot(d) < 0:
+        ang = -ang
+    R = Quaternion(d, ang)
+    M = pb.matrix.to_quaternion()
+    pb.rotation_quaternion = pb.rotation_quaternion @ (M.inverted() @ R @ M)
+
+
+def vee_hand(arm, side, k=1.0):
+    """Index and middle fingers out and a little apart, ring and little finger folded, thumb over them."""
+    for n, f in enumerate(FINGERS):
+        for j in (1, 2, 3):
+            b = f"{f}_0{j}_{side}"
+            if b in arm.pose.bones:
+                pb = arm.pose.bones[b]
+                d = (4 + 3 * n) * k if f in ("index", "middle") else (64 if j == 1 else 78) * k
+                pb.rotation_quaternion = pb.rotation_quaternion @ Quaternion(X, math.radians(d))
+        b = f"{f}_01_{side}"
+        if b in arm.pose.bones and f in ("index", "middle"):
+            pb = arm.pose.bones[b]
+            pb.rotation_quaternion = pb.rotation_quaternion @ Quaternion(Z, math.radians((5 if f == "index" else -4) * k))
+    for j in (2, 3):
+        b = f"thumb_0{j}_{side}"
+        if b in arm.pose.bones:
+            pb = arm.pose.bones[b]
+            pb.rotation_quaternion = pb.rotation_quaternion @ Quaternion(X, math.radians(30 * k))
+
+
 def relax_hand(arm, side, k=1.0, fist=0.0):
     """A relaxed hand: fingers curl a little more toward the little finger, thumb soft and slightly in."""
     for n, f in enumerate(FINGERS):
@@ -223,12 +288,16 @@ def point_hand(arm, side):
             pb.rotation_quaternion = pb.rotation_quaternion @ Quaternion(X, math.radians(26))
 
 
+HIP_WRIST = (0.188, 0.004, 1.112)   # rest-pose spot for the wrist, carried by the pelvis
+
+
 def hand_on_hip(arm, side, sg):
-    """Hand resting on the hip, elbow out and a little back."""
-    aim(arm, f"upperarm_{side}", (sg * 0.62, 0.40, -0.68))
-    aim(arm, f"lowerarm_{side}", (-sg * 0.55, -0.36, -0.62))
-    aim(arm, f"hand_{side}", (-sg * 0.42, -0.12, -0.88))
-    relax_hand(arm, side, 1.3)
+    """Hand laid flat on the side of the hip, over the belt: the wrist stands clear of the trousers,
+    the fingers reach forward and down over the hip bone, the elbow is thrown out and back."""
+    wrist = attached(arm, "pelvis", (sg * HIP_WRIST[0], HIP_WRIST[1], HIP_WRIST[2]))
+    arm_ik(arm, side, wrist, (sg * 1.0, 0.55, 0.15))
+    aim_palm(arm, f"hand_{side}", (sg * 0.10, -0.62, -0.78), (-sg * 1.0, 0.15, 0.0))
+    relax_hand(arm, side, 0.7)
 
 
 def pose_idle(arm, legs, t):
@@ -240,30 +309,32 @@ def pose_idle(arm, legs, t):
     w = math.sin(2 * math.pi * t)
     br = math.sin(2 * math.pi * 2 * t)
     look = math.sin(2 * math.pi * t + 1.1)
-    move(arm, "pelvis", (0.05 + 0.008 * w, 0.0, -0.02 - 0.003 * w))
+    move(arm, "pelvis", (0.07 + 0.008 * w, 0.0, -0.022 - 0.003 * w))
     rot(arm, "pelvis", Z, 13 + 1.2 * w)
-    rot(arm, "pelvis", Y, -7 - 1.0 * w)
+    rot(arm, "pelvis", Y, -10 - 1.0 * w)
     legs.solve(arm, "l", legs.foot_points("l", (0.05, -0.01, 0.0), 0.0, "ankle", 16), 0.0, 16, knee_out=0.2)
     legs.solve(arm, "r", legs.foot_points("r", (0.03, -0.11, 0.0), 14, "ball", -26), 14, -26, toe=0.0, knee_out=-0.45)
     rot(arm, "spine_01", Z, -9)
     rot(arm, "spine_01", Y, 6 + 0.8 * w)
     rot(arm, "spine_02", Z, -11)
     rot(arm, "spine_02", X, -4 - 1.1 * br)
-    rot(arm, "spine_03", Z, -8)
+    rot(arm, "spine_03", Z, -14)
     rot(arm, "spine_03", X, -2 - 0.9 * br)
     rot(arm, "spine_03", Y, 4)
     rot(arm, "clavicle_l", Y, -1.5 * br)
     rot(arm, "clavicle_r", Y, 1.5 * br)
     rot(arm, "neck_01", Y, -5)
-    rot(arm, "head", Z, 15 + 2.5 * look)
+    rot(arm, "neck_01", Z, 6)
+    rot(arm, "head", Z, 12 + 2.5 * look)
     rot(arm, "head", Y, -9)
-    rot(arm, "head", X, 6 + 0.8 * br)
+    rot(arm, "head", X, 11 + 0.8 * br)
     hand_on_hip(arm, "l", 1)
-    # right arm: elbow down by the ribs, forearm rising across the chest, open hand beside the jaw
-    aim(arm, "upperarm_r", (-0.34, -0.3, -0.89))
-    aim(arm, "lowerarm_r", (0.5, -0.46, 0.73 + 0.02 * br))
-    aim(arm, "hand_r", (0.2, -0.36, 0.91), roll=-80)
-    fan_hand(arm, "r", 1.0 + 0.1 * look)
+    # right arm: the elbow lifted away from the ribs, the hand up beside his face in a V, palm to the
+    # front, so the arm frames the face with clear space between arm and body
+    wrist = attached(arm, "spine_03", (-0.150 + 0.004 * look, -0.170, 1.535 + 0.004 * br))
+    arm_ik(arm, "r", wrist, (-1.0, 0.25, -0.35))
+    aim_palm(arm, "hand_r", (0.32, -0.12, 0.94), (0.0, -1.0, 0.1))
+    vee_hand(arm, "r", 1.0 + 0.08 * look)
 
 
 def pose_back(arm, legs):
@@ -323,13 +394,13 @@ def pose_walk(arm, legs, ph):
     sw = math.cos(a)                                 # + : left leg forward (at its heel strike)
     move(arm, "pelvis", (0.016 * math.cos(2 * math.pi * (ph - 0.3)), 0.0,
                          -0.022 + 0.012 * math.cos(4 * math.pi * (ph - 0.3))))
-    rot(arm, "pelvis", Z, -5 * sw)
-    rot(arm, "pelvis", Y, -2.5 * math.cos(2 * math.pi * (ph - 0.3)))
+    rot(arm, "pelvis", Z, -8 * sw)
+    rot(arm, "pelvis", Y, -4.0 * math.cos(2 * math.pi * (ph - 0.3)))
     rot(arm, "pelvis", X, -2.0)
     for s, sg, off in (("l", 1, 0.0), ("r", -1, 0.5)):
         p = (ph - off) % 1.0
         shift, pitch, pivot, toe = foot_track(p)
-        shift = (sg * 0.012 + shift[0], shift[1], shift[2])
+        shift = (-sg * 0.008 + shift[0], shift[1], shift[2])   # feet land a touch toward the line
         if pivot == "swing":
             # carry the ankle from where toe-off left it to where the next heel strike wants it
             half = STRIDE * STANCE / 2
@@ -341,22 +412,24 @@ def pose_walk(arm, legs, ph):
             ankle = legs.foot_points(s, shift, pitch, pivot)
         legs.solve(arm, s, ankle, pitch, 0.0, toe=toe, knee_out=0.1)
     # chest counter-rotates, head stays level and forward
+    # the chest counter-rotates hard against the hips and rides lifted, the head stays level
     rot(arm, "spine_01", Z, 2.5 * sw)
-    rot(arm, "spine_02", Z, 3.0 * sw)
-    rot(arm, "spine_02", X, -2.0)
-    rot(arm, "spine_03", Z, 3.0 * sw)
-    rot(arm, "spine_03", Y, 1.5 * math.cos(2 * math.pi * (ph - 0.3)))
-    rot(arm, "neck_01", Z, -2.5 * sw)
-    rot(arm, "head", Z, -1.5 * sw)
-    rot(arm, "head", X, 2.0 + 1.0 * math.cos(4 * math.pi * (ph - 0.35)))
-    # arms swing opposite the legs, a beat behind, elbows bending more on the forward swing
+    rot(arm, "spine_02", Z, 7.0 * sw)
+    rot(arm, "spine_02", X, -2.5)
+    rot(arm, "spine_03", Z, 6.0 * sw)
+    rot(arm, "spine_03", X, -3.0)
+    rot(arm, "spine_03", Y, 2.0 * math.cos(2 * math.pi * (ph - 0.3)))
+    rot(arm, "neck_01", Z, -5.0 * sw)
+    rot(arm, "head", Z, -2.5 * sw)
+    rot(arm, "head", X, 5.0 + 1.0 * math.cos(4 * math.pi * (ph - 0.35)))
+    # arms swing wide opposite the legs, a beat behind, elbows bending more on the forward swing
     lag = 2 * math.pi * 0.05
     arm_l = -math.cos(a - lag)                       # + : left arm forward
     for side, sg, aw in (("l", 1, arm_l), ("r", -1, -arm_l)):
-        swing = 17 * aw + 3
-        bend = 14 + 16 * max(0.0, aw)
-        hang_arms_side(arm, side, sg, swing, bend)
-        relax_hand(arm, side, 1.1)
+        swing = 26 * aw + 3
+        bend = 12 + 24 * max(0.0, aw)
+        hang_arms_side(arm, side, sg, swing, bend, out=0.2)
+        relax_hand(arm, side, 0.8)
 
 
 def hang_arms_side(arm, side, sg, swing, bend, out=0.17):
@@ -395,12 +468,20 @@ def pose_turn(arm, legs, t, A, B):
         k = smoother(smooth(0.1, 0.95, t)) if name not in ("pelvis",) else e
         pb.rotation_quaternion = qa.slerp(qb, k)
         pb.location = la.lerp(lb, k)
-    rot(arm, "Root", Z, yaw)
     step = math.sin(math.pi * smooth(0.08, 0.9, t))
+    # mid-turn the hips and spine come upright: the idle's and the back pose's tilts lean opposite
+    # ways, and halfway between them the body would hang off to one side over the stepping legs
+    for name in ("pelvis", "spine_01", "spine_02", "spine_03"):
+        pb = arm.pose.bones[name]
+        pb.rotation_quaternion = pb.rotation_quaternion.slerp(Quaternion(), 0.7 * step)
+    pb = arm.pose.bones["pelvis"]
+    pb.location = pb.location.lerp(Vector(), 0.7 * step)
+    rot(arm, "Root", Z, yaw)
     move(arm, "pelvis", (0.0, 0.0, -0.018 * step))
     lead = 16 * math.sin(math.pi * smooth(0.0, 0.85, t))
     rot(arm, "spine_03", Z, 0.4 * lead)
     rot(arm, "head", Z, 0.6 * lead)
+    feet = {}
     for s, w0, w1 in (("l", 0.1, 0.55), ("r", 0.45, 0.92)):
         k = smoother(smooth(w0, w1, t))
         sa, pa, va, ya = IDLE_FEET[s]
@@ -411,9 +492,22 @@ def pose_turn(arm, legs, t, A, B):
         ang = math.pi * k
         mid = Matrix.Rotation(ang, 3, "Z") @ a0.lerp(Matrix.Rotation(-math.pi, 3, "Z") @ a1, k)
         lift = 0.06 * math.sin(math.pi * smooth(w0, w1, t))
-        ankle = mid + Vector((0, 0, lift))
-        legs.solve(arm, s, ankle, pa + (pb_ - pa) * k, ya + (yb + 180 - ya) * k, toe=0.0,
-                   knee_out=0.2 if s == "l" else -0.45 * (1 - k) + 0.1 * k)
+        feet[s] = (mid + Vector((0, 0, lift)), pa + (pb_ - pa) * k, ya + (yb + 180 - ya) * k, k,
+                   math.sin(math.pi * smooth(w0, w1, t)))
+    # weight over the planted foot: while one foot is in the air the hips shift toward the other
+    _update()
+    hips = arm.pose.bones["pelvis"].head.copy()
+    shift = Vector((0, 0, 0))
+    for s, o in (("l", "r"), ("r", "l")):
+        air = feet[s][4]
+        if air > 0:
+            plant = feet[o][0]
+            d = Vector((plant.x - hips.x, plant.y - hips.y, 0.0))
+            shift += d * 0.45 * air
+    move(arm, "pelvis", Matrix.Rotation(-math.radians(yaw), 3, "Z") @ shift)
+    for s in ("l", "r"):
+        ankle, pitch, yw, k, _ = feet[s]
+        legs.solve(arm, s, ankle, pitch, yw, toe=0.0, knee_out=0.2 if s == "l" else -0.45 * (1 - k) + 0.1 * k)
 
 
 # ---------------------------------------------------------------- clips

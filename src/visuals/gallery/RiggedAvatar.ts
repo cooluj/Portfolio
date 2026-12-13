@@ -40,7 +40,7 @@ const FIGURE_LIGHT = /* glsl */`
     const float avEdge = 0.1;
     vec3 avShade = vec3( 0.62, 0.36, 0.38 );
   #else
-    const float avEdge = 0.22;
+    const float avEdge = 0.34;
     vec3 avShade = vec3( 0.34, 0.32, 0.62 );
   #endif
   float avLit = smoothstep( avEdge - avW, avEdge + avW, avNL );
@@ -166,6 +166,10 @@ function outlineMaterial(resolution: T.Vector2) {
   return material;
 }
 
+/** The walk clip's stride (two steps, metres of model) and its length in seconds (see scripts/character/build/anim.py). */
+const WALK_STRIDE = 0.74;
+const WALK_SECONDS = 1.1;
+
 /** A finished humanoid mesh with blended skeletal clips. This is a gallery guide, not a claimed scan of the designer. */
 export class Avatar {
   readonly root = new T.Group();
@@ -184,6 +188,12 @@ export class Avatar {
   private relative = new T.Matrix4();
   private inverse = new T.Matrix4();
   private lookRotation = new T.Quaternion();
+  private lastPos = new T.Vector3();
+  private lastYaw = 0;
+  private tracked = false;
+  private speed = 0;
+  private spin = 0;
+  private lookDir = new T.Vector3();
 
   constructor(surface: Surface, private webgl: boolean, ready: () => void) {
     this.root.name = 'Animated gallery guide';
@@ -275,13 +285,41 @@ export class Avatar {
     }
   }
 
+  /**
+   * Blend idle and walk from how fast the root really travels, not from the distance left to go:
+   * the walk plays exactly fast enough for the feet to keep pace with the floor, fades in above a
+   * slow drift and hands back to the idle in about a quarter second, so no half-walk lingers.
+   * When the root spins in place, the walk's steps carry it round instead of the feet pivoting.
+   * `stride` is kept for the engine's call; the measured speed takes its place.
+   */
   pose(time: number, stride: number, look: number, still = false) {
     if (!this.mixer || !this.model) return;
     const dt = this.last ? Math.max(0, Math.min(0.08, time - this.last)) : 0.016; this.last = time;
-    this.blend = still ? 0 : T.MathUtils.lerp(this.blend, T.MathUtils.clamp(stride, 0, 1), 1 - Math.exp(-dt * 8));
+    this.root.getWorldPosition(this.v);
+    this.root.getWorldDirection(this.lookDir);
+    const yaw = Math.atan2(this.lookDir.x, this.lookDir.z);
+    if (this.tracked && dt > 0) {
+      const scale = this.model.scale.x || 1;
+      const metres = Math.hypot(this.v.x - this.lastPos.x, this.v.z - this.lastPos.z) / scale / dt;
+      let turn = yaw - this.lastYaw;
+      turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+      const k = 1 - Math.exp(-dt / 0.12);
+      this.speed += (Math.min(metres, 3) - this.speed) * k;
+      this.spin += (Math.min(Math.abs(turn) / dt, 8) - this.spin) * k;
+    }
+    this.lastPos.copy(this.v); this.lastYaw = yaw; this.tracked = true;
+    const moving = T.MathUtils.smoothstep(this.speed, 0.04, 0.2);
+    const stepping = T.MathUtils.smoothstep(this.spin, 0.5, 1.2) * 0.7;
+    void stride;
+    const target = still ? 0 : Math.max(moving, stepping);
+    // quick to settle (a quarter second), a little softer to set off
+    const rate = target < this.blend ? 1 / 0.08 : 1 / 0.12;
+    this.blend = still ? 0 : this.blend + (target - this.blend) * (1 - Math.exp(-dt * rate));
     this.idle?.setEffectiveWeight(1 - this.blend);
     this.walk?.setEffectiveWeight(this.blend);
-    this.walk?.setEffectiveTimeScale(0.65 + this.blend * 0.25);
+    // the clip covers WALK_STRIDE metres every WALK_SECONDS at time scale 1
+    const pace = moving > stepping ? this.speed / (WALK_STRIDE / WALK_SECONDS) : 0.8;
+    this.walk?.setEffectiveTimeScale(T.MathUtils.clamp(pace, 0.5, 1.6));
     this.mixer.update(still ? 0 : dt);
     if (this.head) { this.lookRotation.setFromAxisAngle(T.Object3D.DEFAULT_UP, T.MathUtils.clamp(look, -0.22, 0.22)); this.head.quaternion.multiply(this.lookRotation); }
     this.bake();
