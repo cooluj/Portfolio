@@ -57,6 +57,25 @@ export const films: Record<string, Film> = {
       { t: 39.0, label: 'The research question' },
     ],
   },
+  // Built from real frames of the team's FigBuild 2026 Figma prototype plus two real photos, the 3D-printed
+  // mock headset and the team (scripts/film/painsights/). Follows the one sample patient flagged Scan required.
+  painsights: {
+    slug: 'painsights',
+    src: 'videos/painsights-film.mp4',
+    srcMobile: 'videos/painsights-film-960.mp4',
+    poster: 'videos/painsights-film-poster.webp',
+    width: 1440,
+    height: 900,
+    duration: 51.6,
+    caption: 'Walkthrough of the team’s high-fidelity Figma prototype from FigBuild 2026; patient names and readings are prototype content.',
+    chapters: [
+      { t: 5.6, label: 'The queue' },
+      { t: 11.0, label: 'The patient' },
+      { t: 18.2, label: 'The scan' },
+      { t: 24.5, label: 'The pain map' },
+      { t: 33.5, label: 'The report' },
+    ],
+  },
 };
 
 // Short seamless loops for autoplay at the top of a case study (no sound, no chapters).
@@ -83,6 +102,17 @@ export const loops: Record<string, Film> = {
     caption: 'Built from captures of the original and redesigned homepage: the original wipes to the redesign and back.',
     chapters: [],
   },
+  painsights: {
+    slug: 'painsights-loop',
+    src: 'videos/painsights-loop.mp4',
+    srcMobile: 'videos/painsights-loop-960.mp4',
+    poster: 'videos/painsights-loop-poster.webp',
+    width: 1440,
+    height: 900,
+    duration: 10,
+    caption: 'From the team’s high-fidelity Figma prototype from FigBuild 2026, after a scan: each glowing region on the body beside its row in the detected pain list. Patient names and readings are prototype content.',
+    chapters: [],
+  },
 };
 
 export const stills: Record<string, Still[]> = {
@@ -98,6 +128,8 @@ export const stills: Record<string, Still[]> = {
     { src: 'images/painsights-step-08-report.webp', label: 'Patient report', w: 1726, h: 3780, alt: 'PainSights Figma prototype: the full patient report with patient details, vitals, the neural pain assessment, AI clinical insights with a disclaimer, and medical history' },
     { src: 'images/painsights-step-09-sensor-map.webp', label: 'Sensor map', w: 1359, h: 947, alt: 'PainSights Figma prototype: the EEG sensor map showing active, warning and inactive electrodes, with a frequency spectrum chart' },
     { src: 'images/painsights-step-10-sensor-channels.webp', label: 'Sensor channels', w: 1551, h: 893, alt: 'PainSights Figma prototype: the device screen with connection details and signal quality for each EEG sensor channel' },
+    { src: 'images/painsights-step-11-profile-scan-required.webp', label: 'Patient profile, scan required', w: 1722, h: 1591, alt: 'PainSights Figma prototype: the profile of the sample patient flagged in the queue, with presenting condition, vital signs, health history and a scan required warning with a scan button' },
+    { src: 'images/painsights-step-12-report-flagged-patient.webp', label: 'Report for the flagged patient', w: 1726, h: 3780, alt: 'PainSights Figma prototype: the full report for the same sample patient, with vitals, the neural pain assessment, AI clinical insights with a disclaimer, and medical history' },
   ],
 
   // Clubly, the HCDE design project behind Eventully (Figma high fidelity). Club listings use UW student organizations as content.

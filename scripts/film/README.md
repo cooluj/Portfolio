@@ -39,3 +39,16 @@ node scripts/film/render.mjs --scene scripts/film/superpowr/loop.html --out publ
 
 Budgets: desktop at most 8 MB, mobile at most 3 MB; `render.mjs` raises the crf one step at a time
 until a file fits. Then update `src/data/films.ts` (durations, chapter times).
+
+## Re-render the PainSights film
+
+Everything inside the window is a real frame of the team's FigBuild 2026 Figma prototype
+(`scripts/film/painsights/shots.js` lists them). Two extra frames, the flagged sample patient's profile and
+report, come from the Figma file through `scripts/film/painsights/stills.sh`, which also makes
+`painsights-scan-film.webp` (the laptop notch in `painsights-scan.webp` painted out; the UI is untouched).
+
+```sh
+node scripts/film/render.mjs --scene scripts/film/painsights/film.html --out public/videos/painsights-film --duration 51.6 --poster 31.25
+node scripts/film/render.mjs --scene scripts/film/painsights/loop.html --out public/videos/painsights-loop --duration 10 --poster 2.6
+node scripts/film/sheet.mjs public/videos/painsights-film.mp4 /tmp/painsights-film-sheet.png
+```
