@@ -77,8 +77,8 @@ const FIGURE_LIGHT = /* glsl */`
     #ifdef FIGURE_AO
       avHairLit *= avAo;
     #endif
-    vec3 avHairCol = mix( vec3( 0.0042, 0.0058, 0.02 ), vec3( 0.0125, 0.0125, 0.018 ), avHairLit );
-    avHairCol *= clamp( avLum / 0.0088, 0.3, 1.0 );
+    vec3 avHairCol = mix( vec3( 0.0042, 0.0058, 0.02 ), vec3( 0.0145, 0.015, 0.022 ), avHairLit );
+    avHairCol *= mix( 0.15, 1.0, smoothstep( 0.004, 0.0062, avLum ) );
     avHairCol = mix( avHairCol, mix( vec3( 0.014, 0.019, 0.05 ), vec3( 0.085, 0.1, 0.2 ), avHairLit ), avHiK );
     avColor = mix( avColor, avHairCol, avHairM );
   #endif
