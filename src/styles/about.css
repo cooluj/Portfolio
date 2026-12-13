@@ -160,3 +160,6 @@ section#about.hm-about {
 
 /* Lab layouts that rearrange About: keep the inventory whole and full width. */
 html[data-l-layout='bento'] .hm-about > .inv { grid-column: 1 / -1; order: 6; }
+@media (prefers-reduced-motion: reduce) {
+  .inv *, .inv *::before, .inv *::after { transition-property: none !important; }
+}

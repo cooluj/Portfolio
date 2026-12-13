@@ -516,7 +516,7 @@ export class GalleryEngine {
     const c = this.goalCam;
     c.fov = mobile ? 56 : 43; c.aspect = this.camera.aspect; c.updateProjectionMatrix();
     c.position.copy(this.cameraGoal); c.lookAt(this.target); c.updateMatrixWorld();
-    this.ray.setFromCamera(new T.Vector2(mobile ? 0.36 : 0.02, mobile ? -0.2 : -0.72), c);
+    this.ray.setFromCamera(new T.Vector2(mobile ? 0.36 : 0.02, mobile ? -0.2 : -0.6), c);
     const { origin, direction } = this.ray.ray;
     const t = direction.y < -0.01 ? -origin.y / direction.y : 6;
     this.spot.copy(origin).addScaledVector(direction, t).setY(0);
