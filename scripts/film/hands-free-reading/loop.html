@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hands-free reading loop</title>
+<link rel="stylesheet" data-stage-fonts href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=block">
+<script src="../stage.js"></script>
+<script src="diagram.js"></script>
+</head>
+<body>
+<script>
+/* Hero loop: the Wizard of Oz setup from the case study, drawn as a diagram. An ember pulse travels
+ * reader -> hidden teammate -> projection -> reader, twice in ten seconds. Every frame is a periodic
+ * function of t, so frame 300 is frame 0 again. */
+const S = Stage;
+S.init({ width: 1440, height: 900 });
+const diag = WozDiagram(S, S.root);
+const L = 10;
+const s = 1.12;
+diag.el.style.transform = `translate(${(1440 - diag.width * s) / 2}px, ${(900 - diag.height * s) / 2 + 6}px) scale(${s})`;
+window.__render = (t) => diag.render(((t % L) + L) % L, Infinity, { past: true });
+window.__duration = L;
+window.__ready = S.ready();
+</script>
+</body>
+</html>

@@ -76,6 +76,25 @@ export const films: Record<string, Film> = {
       { t: 33.5, label: 'The report' },
     ],
   },
+  // Hands-free reading: a motion explainer. The recorded test session is on YouTube and cannot be used here, so the film is
+  // built from the team's three photos of the behavioral prototype plus drawn diagrams (scripts/film/hands-free-reading/).
+  'hands-free-reading': {
+    slug: 'hands-free-reading',
+    src: 'videos/hands-free-reading-film.mp4',
+    srcMobile: 'videos/hands-free-reading-film-960.mp4',
+    poster: 'videos/hands-free-reading-film-poster.webp',
+    width: 1440,
+    height: 900,
+    duration: 44.6,
+    caption: 'Motion explainer built from the team’s photos of the behavioral prototype; the recorded test session is linked on the page.',
+    chapters: [
+      { t: 4.2, label: 'The setup' },
+      { t: 11.0, label: 'How the illusion works' },
+      { t: 19.4, label: 'Two inputs, two jobs' },
+      { t: 27.0, label: 'What we heard' },
+      { t: 34.4, label: 'The projection' },
+    ],
+  },
 };
 
 // Short seamless loops for autoplay at the top of a case study (no sound, no chapters).
@@ -111,6 +130,17 @@ export const loops: Record<string, Film> = {
     height: 900,
     duration: 10,
     caption: 'From the team’s high-fidelity Figma prototype from FigBuild 2026, after a scan: each glowing region on the body beside its row in the detected pain list. Patient names and readings are prototype content.',
+    chapters: [],
+  },
+  'hands-free-reading': {
+    slug: 'hands-free-reading-loop',
+    src: 'videos/hands-free-reading-loop.mp4',
+    srcMobile: 'videos/hands-free-reading-loop-960.mp4',
+    poster: 'videos/hands-free-reading-loop-poster.webp',
+    width: 1440,
+    height: 900,
+    duration: 10,
+    caption: 'Motion explainer of the Wizard of Oz setup: the reader speaks or gestures, a hidden teammate operates the iPad, the projection responds. The recorded test session is linked on the page.',
     chapters: [],
   },
 };

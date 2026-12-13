@@ -7,9 +7,12 @@
 //          --workers 4 (parallel pages; frames are a pure function of t)  --tmp <dir> (frame scratch space)
 //          --preview 1,5.5,12 (write PNG stills at those times next to --out and stop; no video)
 //          --from / --to (render only part of the timeline, for quick checks)
+//          --keep (leave the frame folder in place and print it)  --frames <dir> (skip rendering, encode kept frames)
 //
 // Writes <out>.mp4 (w x h), <out>-960.mp4 (960 x 600 for a 16:10 film) and <out>-poster.webp.
-// If a file is over its size budget the crf is raised one step at a time (up to 30).
+// If a file is over its size budget the crf is raised one step at a time, never past --crf-max (24, the top
+// of the house range 21 to 24). A film that still does not fit fails loudly: shorten it instead.
+// --x264 'aq-mode=3' (default) spends bits on flat dark areas so vignettes and fades do not band.
 import { createRequire } from 'module';
 import { execFileSync } from 'child_process';
 import fs from 'fs';
@@ -39,6 +42,8 @@ const W = Number(opt.w || 1440);
 const H = Number(opt.h || 900);
 const duration = Number(opt.duration || 0);
 const workers = Number(opt.workers || 4);
+const crfMax = Number(opt['crf-max'] || 24);
+const x264 = opt.x264 === undefined ? 'aq-mode=3' : opt.x264 === true ? '' : String(opt.x264);
 const out = path.resolve(opt.out);
 const scene = pathToFileURL(path.resolve(opt.scene)).href;
 fs.mkdirSync(path.dirname(out), { recursive: true });
@@ -46,7 +51,7 @@ fs.mkdirSync(path.dirname(out), { recursive: true });
 const browser = await chromium.launch({ args: ['--force-color-profile=srgb', '--font-render-hinting=none', '--disable-lcd-text'] });
 const tmpRoot = opt.tmp ? path.resolve(opt.tmp) : os.tmpdir();
 fs.mkdirSync(tmpRoot, { recursive: true });
-const tmp = fs.mkdtempSync(path.join(tmpRoot, 'film-'));
+const tmp = opt.frames ? path.resolve(opt.frames) : fs.mkdtempSync(path.join(tmpRoot, 'film-'));
 
 async function openPage() {
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, ignoreHTTPSErrors: true });
@@ -89,7 +94,7 @@ try {
     const to = Math.round(Number(opt.to || duration) * fps);
     const frames = [];
     for (let f = from; f < to; f++) frames.push(f);
-    const pages = await Promise.all(Array.from({ length: Math.min(workers, frames.length) }, openPage));
+    const pages = opt.frames ? [] : await Promise.all(Array.from({ length: Math.min(workers, frames.length) }, openPage));
     const t0 = Date.now();
     let done = 0;
     await Promise.all(pages.map(async ({ page }, wi) => {
@@ -109,14 +114,17 @@ try {
         '-y', '-v', 'error', '-framerate', String(fps), '-i', path.join(tmp, 'f%05d.jpg'),
         ...(scale ? ['-vf', `scale=${scale}:flags=lanczos`] : []),
         '-c:v', 'libx264', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-preset', 'slow', '-crf', String(crf),
+        ...(x264 ? ['-x264-params', x264] : []),
         '-g', String(fps * 2), '-movflags', '+faststart', '-an', dest,
       ]);
     };
     const fit = (dest, crf, maxMb, scale) => {
       encode(dest, crf, scale);
-      while (mb(dest) > maxMb && crf < 30) { crf++; encode(dest, crf, scale); }
+      while (mb(dest) > maxMb && crf < crfMax) { crf++; encode(dest, crf, scale); }
+      if (mb(dest) > maxMb) overBudget.push(`${path.basename(dest)} is ${mb(dest).toFixed(2)} MB at crf ${crf} (budget ${maxMb} MB)`);
       return crf;
     };
+    const overBudget = [];
     const mobileW = 960;
     const mobileH = Math.round((H * mobileW) / W / 2) * 2;
     const crfD = fit(`${out}.mp4`, Number(opt.crf || 22), Number(opt['max-mb'] || 8));
@@ -130,8 +138,10 @@ try {
       const d = f.endsWith('.mp4') ? `${probe(f).toFixed(2)}s, crf ${crf}, ` : '';
       console.log(`${path.relative(process.cwd(), f)}: ${d}${mb(f).toFixed(2)} MB`);
     }
+    if (overBudget.length) { console.error('OVER BUDGET: ' + overBudget.join('; ') + '. Shorten the film or calm its motion.'); process.exitCode = 2; }
   }
 } finally {
   await browser.close().catch(() => {});
-  fs.rmSync(tmp, { recursive: true, force: true });
+  if (opt.keep || opt.frames) console.log('frames kept in', tmp);
+  else fs.rmSync(tmp, { recursive: true, force: true });
 }

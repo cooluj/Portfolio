@@ -111,7 +111,7 @@
   .st-dots i { width:11px; height:11px; border-radius:50%; background:#2e2e2e; box-shadow:inset 0 0 0 1px rgba(255,255,255,.06); display:block; }
   .st-url { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); height:24px; min-width:340px; padding:0 16px;
     border-radius:7px; background:#0d0d0d; box-shadow:inset 0 0 0 1px var(--line); display:flex; align-items:center; justify-content:center;
-    font:400 12px/1 'IBM Plex Mono', ui-monospace, monospace; color:var(--dim); letter-spacing:.01em; white-space:nowrap; }
+    font:400 13px/1 'IBM Plex Mono', ui-monospace, monospace; color:var(--dim); letter-spacing:.01em; white-space:nowrap; }
   .st-url b { font-weight:400; color:#d4d4d4; }
   .st-view { position:relative; overflow:hidden; background:#fff; }
   .st-shot { position:absolute; left:0; top:0; width:100%; height:100%; overflow:hidden; }
@@ -121,21 +121,22 @@
   .st-ripple { position:absolute; left:0; top:0; width:56px; height:56px; margin:-28px 0 0 -28px; border-radius:50%;
     border:2px solid var(--ember); pointer-events:none; z-index:49; opacity:0; }
   .st-ripple.fill { border:0; background:rgba(255,107,53,.22); }
-  .st-chapter { position:absolute; display:flex; align-items:baseline; gap:12px; overflow:hidden; height:22px; z-index:60;
-    font:400 13px/22px 'IBM Plex Mono', ui-monospace, monospace; color:var(--dim); letter-spacing:.02em; white-space:nowrap; }
+  .st-chapter { position:absolute; display:flex; align-items:baseline; gap:12px; overflow:hidden; height:24px; z-index:60;
+    font:400 16px/24px 'IBM Plex Mono', ui-monospace, monospace; color:var(--dim); letter-spacing:.02em; white-space:nowrap; }
   .st-chapter span { display:inline-block; }
   .st-chapter .n { color:var(--ember); }
   .st-progress { position:absolute; left:0; bottom:0; height:2px; background:var(--ember); transform-origin:0 50%; z-index:61; }
   .st-progress-track { position:absolute; left:0; bottom:0; height:2px; width:100%; background:rgba(255,255,255,.06); z-index:60; }
   .st-title { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; z-index:40; pointer-events:none; }
-  .st-line { overflow:hidden; display:block; padding:0 .08em; }
+  /* Masked lines keep room for descenders (g, y, p) inside the mask without changing the layout. */
+  .st-line { overflow:hidden; display:block; padding:0 .08em .14em; margin-bottom:-.14em; }
   .st-line > span { display:inline-block; will-change:auto; }
   .st-t-big { font-weight:800; letter-spacing:-.045em; line-height:.98; color:var(--fg); }
   .st-t-sub { font-weight:500; letter-spacing:-.015em; color:var(--dim); margin-top:22px; line-height:1.2; }
   .st-t-mono { font-family:'IBM Plex Mono', ui-monospace, monospace; font-weight:400; color:var(--dim); margin-top:34px; letter-spacing:.02em; display:flex; align-items:center; gap:10px; }
   .st-t-mono i { margin-right:12px; vertical-align:middle; position:relative; top:-1px; width:7px; height:7px; border-radius:50%; background:var(--ember); display:inline-block; }
-  .st-note { position:absolute; z-index:62; font:400 12px/1 'IBM Plex Mono', ui-monospace, monospace; color:var(--dim);
-    padding:8px 12px; border-radius:8px; background:#111; box-shadow:0 0 0 1px var(--line); white-space:nowrap; display:flex; gap:8px; align-items:center; }
+  .st-note { position:absolute; z-index:62; font:400 15px/1 'IBM Plex Mono', ui-monospace, monospace; color:var(--dim);
+    padding:9px 13px; border-radius:8px; background:#111; box-shadow:0 0 0 1px var(--line); white-space:nowrap; display:flex; gap:8px; align-items:center; }
   .st-note i { width:6px; height:6px; border-radius:50%; background:var(--ember); display:inline-block; }
   `;
 
@@ -146,6 +147,25 @@
     l.dataset.stageFonts = '1';
     l.href = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=block';
     document.head.appendChild(l);
+  }
+
+  // A 256 px tile of monochrome grain: each pixel black or white at 0 to 4.5% alpha (seeded LCG).
+  function grainTile() {
+    const n = 256;
+    const c = document.createElement('canvas');
+    c.width = c.height = n;
+    const g = c.getContext('2d');
+    const img = g.createImageData(n, n);
+    let seed = 1234567;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    for (let i = 0; i < n * n; i++) {
+      const r = (rnd() + rnd()) / 2 - 0.5; // triangular, -0.5..0.5
+      const v = r > 0 ? 255 : 0;
+      img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v;
+      img.data[i * 4 + 3] = Math.round(Math.abs(r) * 2 * 0.045 * 255);
+    }
+    g.putImageData(img, 0, 0);
+    return c.toDataURL('image/png');
   }
 
   let stageEl = null;
@@ -164,6 +184,10 @@
     // A very low, neutral vignette so the frame sits in space. No colour gradients.
     const vig = el('div', 'st-abs', stageEl);
     css(vig, { width: px(W), height: px(H), background: 'radial-gradient(120% 90% at 50% 42%, #141414 0%, #0a0a0a 62%)' });
+    // Static monochrome grain over the vignette, so the 8-bit encode cannot band it into rings.
+    // Seeded, baked once, never animated: every frame gets the same grain.
+    const grain = el('div', 'st-abs', stageEl);
+    css(grain, { width: px(W), height: px(H), backgroundImage: `url(${grainTile()})`, backgroundSize: '256px 256px', pointerEvents: 'none' });
     return stageEl;
   }
 
@@ -177,6 +201,7 @@
       document.fonts.load("800 80px 'Schibsted Grotesk'"),
       document.fonts.load("500 30px 'Schibsted Grotesk'"),
       document.fonts.load("400 13px 'IBM Plex Mono'"),
+      document.fonts.load("500 13px 'IBM Plex Mono'"),
     ]).catch(() => {});
   }
 
@@ -389,10 +414,10 @@
         if (key !== last) { n.textContent = c.n; lab.textContent = c.label; last = key; }
         const pin = seg(t, c.t0, c.t0 + 0.7, 'expoOut');
         const pout = seg(t, c.t1 - 0.45, c.t1, 'cubicIn');
-        const y = (1 - pin) * 22 - pout * 22;
+        const y = (1 - pin) * 24 - pout * 24;
         [n, sep, lab].forEach((s, i) => {
           const pi = seg(t, c.t0 + i * 0.06, c.t0 + 0.7 + i * 0.06, 'expoOut');
-          css(s, { transform: `translateY(${(1 - pi) * 22 - pout * 22}px)` });
+          css(s, { transform: `translateY(${(1 - pi) * 24 - pout * 24}px)` });
         });
         css(node, { opacity: String(Math.min(pin * 1.4, 1 - pout)) });
         return y;
@@ -413,10 +438,18 @@
   }
 
   // ---------- title card ----------
-  // title({ title, sub, mono, size }) -> render(t, t0, t1): lines rise in from masks, then lift away.
+  // One title grammar for every film. title({ title, sub, mono, size, maxW, align, box, delays })
+  //   size: 150 for an opening card, 128 for a closing card. A long name is fitted to maxW (cap width).
+  //   sub: a string, or an array of lines { html, fg } (fg: full-strength text instead of dim).
+  //   align: 'center' (default) or 'left'; box: extra CSS for the card (e.g. { left, right } for 'left').
+  //   delays: per-line rise delays (s); default 0.16 s apart.
+  // render(t, t0, t1, { outDur }): lines rise in from masks, then the card lifts away.
   function title(opts = {}) {
     const node = el('div', 'st-title', stageEl);
+    if (opts.align === 'left') css(node, { alignItems: 'flex-start', textAlign: 'left' });
+    if (opts.box) css(node, opts.box);
     const size = opts.size || 150;
+    const subSize = opts.subSize || Math.round(size * 0.22);
     const lines = [];
     const add = (cls, text, fs) => {
       const line = el('div', 'st-line ' + cls, node);
@@ -426,9 +459,22 @@
       lines.push(inner);
       return line;
     };
-    add('st-t-big', opts.title || '', size);
-    if (opts.sub) add('st-t-sub', opts.sub, Math.round(size * 0.22));
-    if (opts.mono) add('st-t-mono', `<i></i>${opts.mono}`, 14);
+    const big = add('st-t-big', opts.title || '', size);
+    const subs = opts.sub == null ? [] : Array.isArray(opts.sub) ? opts.sub : [{ html: opts.sub }];
+    subs.forEach((s, i) => {
+      const l = add('st-t-sub', typeof s === 'string' ? s : s.html, subSize);
+      if (s.fg) css(l, { color: 'var(--fg)' });
+      if (i > 0) css(l, { marginTop: '4px' });
+    });
+    if (opts.mono) add('st-t-mono', `<i></i>${opts.mono}`, 16);
+    const maxW = opts.maxW || 1180;
+    let fitted = false;
+    const fit = () => {
+      if (fitted) return;
+      fitted = true;
+      const w = big.firstChild.getBoundingClientRect().width;
+      if (w > maxW) css(big, { fontSize: px(Math.floor((size * maxW) / w)) });
+    };
     return {
       el: node,
       render(t, t0, t1, o = {}) {
@@ -436,9 +482,11 @@
         const visible = t >= t0 - 0.01 && t <= t1;
         css(node, { visibility: visible ? 'visible' : 'hidden' });
         if (!visible) return;
+        fit();
         const pout = seg(t, t1 - outDur, t1, 'expoIn');
         lines.forEach((ln, i) => {
-          const pin = seg(t, t0 + i * 0.16, t0 + 1.25 + i * 0.16, 'expoOut');
+          const d = opts.delays ? opts.delays[i] ?? i * 0.16 : i * 0.16;
+          const pin = seg(t, t0 + d, t0 + 1.25 + d, 'expoOut');
           css(ln, { transform: `translateY(${(1 - pin) * 105}%)`, opacity: String(clamp(pin * 1.6)) });
         });
         css(node, { opacity: String(1 - pout), transform: `translateY(${-pout * 26}px) scale(${1 - pout * 0.02})` });

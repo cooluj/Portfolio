@@ -52,3 +52,16 @@ node scripts/film/render.mjs --scene scripts/film/painsights/film.html --out pub
 node scripts/film/render.mjs --scene scripts/film/painsights/loop.html --out public/videos/painsights-loop --duration 10 --poster 2.6
 node scripts/film/sheet.mjs public/videos/painsights-film.mp4 /tmp/painsights-film-sheet.png
 ```
+
+## Re-render the Hands-free reading film
+
+A motion explainer. The recorded test session is on YouTube and cannot be downloaded here, so the film
+uses the team's three photos of the behavioral prototype (`public/images/ebook-*.webp`) and drawn
+diagrams. All copy comes from `src/pages/HandsFreeReading.tsx`. `diagram.js` is the Wizard of Oz diagram
+(reader, hidden teammate, projection) shared by the film and the loop.
+
+```sh
+node scripts/film/render.mjs --scene scripts/film/hands-free-reading/film.html --out public/videos/hands-free-reading-film --duration 44.6 --poster 15.8
+node scripts/film/render.mjs --scene scripts/film/hands-free-reading/loop.html --out public/videos/hands-free-reading-loop --duration 10 --poster 2.2
+node scripts/film/sheet.mjs public/videos/hands-free-reading-film.mp4 /tmp/hands-free-reading-film-sheet.png
+```

@@ -1,10 +1,13 @@
 /* Director: sequences captured stills inside one Stage browser frame.
  *
  *   const D = Director({ w: 1180, y: 40, host: '127.0.0.1:5055', shots: BOXES.shots, base: '../../../public/' });
- *   D.seg({ id, slug, t0, url, cam: (t) => camera, xin: 0.4, mode: 'fade' | 'slide', camId })
- *       A segment shows still `slug` from t0 until the next segment starts. xin is the length of the
- *       transition into it (crossfade, or a horizontal slide). Use a short xin (0.12 to 0.2) for a state
- *       change on the same page (the moment a real click landed), a longer one for navigation.
+ *   D.seg({ id, slug, t0, url, cam: (t) => camera, xin: 0.4, mode: 'cut' | 'dip' | 'slide', camId })
+ *       A segment shows still `slug` from t0 until the next segment starts. How it arrives:
+ *         cut    a hard cut at t0 (the default when xin <= 0.2): a state change on the same page, timed to
+ *                the click ripple, so it reads as the UI responding rather than two stills dissolving.
+ *         dip    page navigation (the default otherwise): the viewport only, not the chrome, dips through
+ *                #121212 over 8 frames (4 out, 4 in). Two stills are never on screen at once.
+ *         slide  `to` pushes `from` out horizontally over xin seconds.
  *   D.cursorIn(t, [x, y])   cursor fades in at stage point x, y
  *   D.move(t, id, [px, py], ease?, dur?)   cursor arrives at page point px, py of segment `id` at time t
  *   D.click(t, id, [px, py])   arrives and clicks (press + ember ripple)
@@ -22,6 +25,9 @@
 
   window.Director = function Director(opts = {}) {
     const frame = S.browser(opts);
+    const DIP = opts.dip ?? 8 / 30;
+    const dipEl = S.el('div', null, frame.view);
+    Object.assign(dipEl.style, { position: 'absolute', inset: '0', background: '#121212', zIndex: '10', opacity: '0', pointerEvents: 'none' });
     const shotsInfo = opts.shots || (window.BOXES && window.BOXES.shots) || {};
     const base = opts.base ?? '../../../public/';
     const dsf = opts.dsf || 2;
@@ -53,7 +59,8 @@
       B: shotsInfo,
       shotCam: camOf,
       seg(s) {
-        const seg = { xin: 0.4, mode: 'fade', url: '/', ...s };
+        const seg = { xin: 0.4, url: '/', ...s };
+        if (seg.mode !== 'slide') seg.mode = seg.xin <= 0.2 ? 'cut' : 'dip';
         seg.id = seg.id || seg.slug;
         shotFor(seg.slug);
         segs.push(seg);
@@ -102,17 +109,24 @@
         Object.values(shotEls).forEach((s) => s.hide());
         let i = -1;
         for (let j = 0; j < segs.length; j++) if (t >= segs[j].t0) i = j;
+        dipEl.style.opacity = '0';
         if (i >= 0 && t < endT) {
           const cur = segs[i];
           const curShot = shotFor(cur.slug);
           const camCur = curShot.clamp(cur.cam(t));
-          const p = cur.xin > 0 ? S.seg(t, cur.t0, cur.t0 + cur.xin, cur.mode === 'slide' ? 'expoInOut' : 'cubicInOut') : 1;
+          const len = cur.mode === 'dip' ? DIP : cur.mode === 'slide' ? cur.xin : 0;
+          const p = len > 0 ? S.clamp((t - cur.t0) / len) : 1;
           const prev = segs[i - 1];
           if (prev && p < 1 && prev.slug !== cur.slug) {
             const prevShot = shotFor(prev.slug);
             const camPrev = prevShot.clamp(prev.cam(t));
-            if (cur.mode === 'slide') S.slide(frame, prevShot, curShot, p, camPrev, camCur);
-            else S.crossfade(prevShot, curShot, p, camPrev, camCur);
+            if (cur.mode === 'slide') S.slide(frame, prevShot, curShot, S.ease.expoInOut(p), camPrev, camCur);
+            else {
+              // Dip: the outgoing still fades to #121212, then the incoming one fades up from it.
+              if (p < 0.5) { prevShot.set({ cam: camPrev, opacity: 1 }); curShot.hide(); }
+              else { curShot.set({ cam: camCur, opacity: 1 }); prevShot.hide(); }
+              dipEl.style.opacity = String(S.ease.sineInOut(1 - Math.abs(2 * p - 1)));
+            }
             frame.setUrl(p < 0.5 ? prev.url : cur.url);
           } else {
             curShot.set({ cam: camCur, opacity: 1 });

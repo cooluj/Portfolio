@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hands-free reading film</title>
+<link rel="stylesheet" data-stage-fonts href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=block">
+<script src="../stage.js"></script>
+<script src="diagram.js"></script>
+<style>
+  .hf-group { position:absolute; left:0; top:0; width:1440px; height:900px; z-index:30; }
+  .hf-abs { position:absolute; }
+  .hf-abs .st-line { padding:0; }
+  .hf-center { position:absolute; left:0; right:0; display:flex; flex-direction:column; align-items:center; text-align:center; }
+  .hf-head { font-weight:700; font-size:54px; letter-spacing:-.035em; line-height:1.04; color:var(--fg); }
+  .hf-sub { font-weight:500; font-size:24px; letter-spacing:-.012em; line-height:1.3; color:var(--dim); margin-top:22px; }
+  .hf-mono { font:400 13px/1.5 'IBM Plex Mono', ui-monospace, monospace; color:var(--dim); letter-spacing:.02em; margin-top:26px; }
+  .hf-mono i { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--ember); margin-right:12px; position:relative; top:-1px; }
+  .hf-photo { position:absolute; left:0; top:0; border-radius:16px; overflow:hidden; background:#111;
+    box-shadow:0 0 0 1px var(--line), 0 50px 100px -30px rgba(0,0,0,.95), 0 20px 40px -20px rgba(0,0,0,.8); }
+  .hf-photo img { position:absolute; left:0; top:0; display:block; transform-origin:50% 50%; }
+  .hf-pill { position:absolute; left:0; top:0; z-index:4; font:400 13px/1 'IBM Plex Mono', ui-monospace, monospace; color:#d4d4d4;
+    padding:9px 13px; border-radius:999px; background:#111; box-shadow:0 0 0 1px rgba(255,255,255,.14), 0 10px 30px -10px rgba(0,0,0,.9);
+    white-space:nowrap; display:flex; gap:9px; align-items:center; letter-spacing:.02em; }
+  .hf-pill i { width:6px; height:6px; border-radius:50%; background:var(--ember); display:inline-block; }
+  .hf-cap { position:absolute; font:400 12px/1 'IBM Plex Mono', ui-monospace, monospace; color:var(--dim); letter-spacing:.02em; white-space:nowrap; }
+  .hf-bleed { position:absolute; left:0; top:0; width:1440px; height:900px; overflow:hidden; z-index:20; }
+  .hf-bleed img { position:absolute; left:50%; top:50%; display:block; }
+  .hf-shade { position:absolute; inset:0; background:
+    linear-gradient(0deg, rgba(10,10,10,.96) 0%, rgba(10,10,10,.55) 26%, rgba(10,10,10,0) 52%),
+    radial-gradient(120% 100% at 50% 40%, rgba(10,10,10,0) 55%, rgba(10,10,10,.7) 100%); }
+  .hf-quote { font-weight:700; font-size:104px; letter-spacing:-.045em; line-height:1; color:var(--fg); }
+  .hf-quote .q { color:var(--ember); }
+  .hf-col { position:absolute; top:178px; width:520px; display:flex; flex-direction:column; align-items:center; text-align:center; }
+  .hf-col svg { overflow:visible; }
+  .hf-k { font:400 13px/1 'IBM Plex Mono', ui-monospace, monospace; color:var(--dim); letter-spacing:.02em; display:flex; align-items:center; gap:10px; justify-content:center; }
+  .hf-k i { margin-right:10px; width:7px; height:7px; border-radius:50%; background:var(--ember); display:inline-block; }
+  .hf-colhead { font-weight:700; font-size:50px; letter-spacing:-.035em; line-height:1.04; color:var(--fg); margin-top:16px; }
+  .hf-colsub { font-weight:500; font-size:21px; letter-spacing:-.01em; line-height:1.32; color:var(--dim); margin-top:14px; }
+  .hf-colnote { font:400 13px/1.5 'IBM Plex Mono', ui-monospace, monospace; color:#7a7a7a; letter-spacing:.02em; margin-top:18px; }
+  .hf-ticker { position:relative; height:34px; width:230px; margin-top:4px; overflow:hidden; border-radius:999px; box-shadow:inset 0 0 0 1px rgba(255,255,255,.14); background:#101010; }
+  .hf-ticker span { position:absolute; left:0; right:0; text-align:center; font:400 13px/34px 'IBM Plex Mono', ui-monospace, monospace; color:var(--fg); letter-spacing:.02em; }
+  .hf-divider { position:absolute; left:719px; top:196px; width:1px; height:500px; background:var(--line); transform-origin:50% 0; }
+</style>
+</head>
+<body>
+<script>
+/* Hands-free reading: a motion explainer. The recorded test session lives on YouTube and is not
+ * used here. Footage is the team's own photos of the behavioral prototype (the room, the control
+ * setup, the ceiling projection); diagrams and icons are drawn. All copy comes from the case study
+ * (src/pages/HandsFreeReading.tsx): no numbers or claims beyond it. */
+const S = Stage;
+S.init({ width: 1440, height: 900 });
+const IMG = '../../../public/images/';
+
+// ---------- timing (seconds) ----------
+const C = {
+  title: [0.25, 4.2],
+  setup: 4.2,
+  illusion: 11.0,
+  inputs: 19.4,
+  heard: 27.0,
+  projection: 34.4,
+  close: 39.8,
+  end: 44.6,
+};
+
+// ---------- helpers ----------
+// A masked line: the text rises in through its own mask, and lifts out through it.
+function mline(parent, cls, html, style) {
+  const line = S.el('div', 'st-line ' + (cls || ''), parent);
+  // Room for descenders inside the mask without changing the layout.
+  Object.assign(line.style, { paddingBottom: '.16em', marginBottom: '-.16em' });
+  if (style) Object.assign(line.style, style);
+  const inner = S.el('span', null, line, html);
+  return inner;
+}
+function reveal(inner, t, tin, tout, o = {}) {
+  const dIn = o.dIn ?? 1.15;
+  const dOut = o.dOut ?? 0.6;
+  const p = S.seg(t, tin, tin + dIn, 'expoOut');
+  const q = S.seg(t, tout - dOut, tout, 'expoIn');
+  inner.style.transform = `translateY(${(1 - p) * 105 - q * 105}%)`;
+  inner.style.opacity = String(Math.min(S.clamp(p * 1.6), 1 - q));
+}
+const vis = (n, on) => { n.style.display = on ? '' : 'none'; };
+const group = () => S.el('div', 'hf-group', S.root);
+
+// ---------- title ----------
+const gTitle = group();
+const tWrap = S.el('div', 'hf-center', gTitle);
+Object.assign(tWrap.style, { top: '0', bottom: '0', justifyContent: 'center' });
+const tl = [
+  [mline(tWrap, 'st-t-big', 'Hands-free reading', { fontSize: '124px' }), 0],
+  [mline(tWrap, 'hf-sub', 'Read comfortably. Leave your hands at rest.', { fontSize: '34px', marginTop: '28px', color: '#a1a1a1' }), 0.5],
+  [mline(tWrap, 'hf-mono', '<i></i>Wizard of Oz · three participants', { marginTop: '36px', fontSize: '14px' }), 0.95],
+];
+function renderTitle(t) {
+  const [a, b] = C.title;
+  vis(gTitle, t < b + 0.01);
+  if (t > b + 0.01) return;
+  tl.forEach(([n, d]) => reveal(n, t, a + d, b, { dIn: 1.3, dOut: 0.7 }));
+}
+
+// ---------- 01 The setup ----------
+// Two of the team's photos, one after the other: the room (pillow on the floor, projector on the
+// table), then the control setup with the iPad. Callouts float on a nearer layer than the photos,
+// so a slow push gives them parallax.
+const g1 = group();
+const callSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+Object.assign(callSvg.style, { position: 'absolute', left: '0', top: '0', zIndex: '3', overflow: 'visible' });
+callSvg.setAttribute('width', '1440'); callSvg.setAttribute('height', '900');
+function photo(src, natW, natH, w, cropH) {
+  const box = S.el('div', 'hf-photo', g1);
+  const img = S.el('img', null, box);
+  img.src = IMG + src;
+  const k = w / natW;
+  const h = Math.round((cropH || natH) * k);
+  Object.assign(box.style, { width: w + 'px', height: h + 'px', transformOrigin: '0 0' });
+  Object.assign(img.style, { width: w + 'px', height: Math.round(natH * k) + 'px' });
+  return { box, img, k, w, h,
+    place(x, y, s, o) { this.x = x; this.y = y; this.s = s; box.style.transform = `translate(${x}px, ${y}px) scale(${s})`; box.style.opacity = String(o); },
+    pt(nx, ny) { return [this.x + nx * this.k * this.s, this.y + ny * this.k * this.s]; } };
+}
+const room = photo('ebook-reading-environment.webp', 472, 848, 372);
+const desk = photo('ebook-control-setup.webp', 1087, 618, 640, 606); // crops the grey band under the capture
+g1.appendChild(callSvg);
+function callout(text) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const line = document.createElementNS(NS, 'path');
+  Object.assign(line.style, { fill: 'none', stroke: 'rgba(250,250,250,.55)', strokeWidth: '1.2' });
+  const ring = document.createElementNS(NS, 'circle');
+  ring.setAttribute('r', '11'); Object.assign(ring.style, { fill: 'rgba(255,107,53,.16)', stroke: '#ff6b35', strokeWidth: '1.4' });
+  const dot = document.createElementNS(NS, 'circle');
+  dot.setAttribute('r', '4'); dot.style.fill = '#ff6b35';
+  callSvg.append(line, ring, dot);
+  const pill = S.el('div', 'hf-pill', g1, `<i></i><span>${text}</span>`);
+  return {
+    // Dot on the photo at d; label anchored at l (side: which edge of the pill the line meets).
+    render(d, l, side, p, o) {
+      const pw = pill.offsetWidth, ph = pill.offsetHeight;
+      const lx = side === 'left' ? l[0] : side === 'right' ? l[0] - pw : l[0] - pw / 2;
+      const ly = side === 'top' ? l[1] : side === 'bottom' ? l[1] - ph : l[1] - ph / 2;
+      const dp = S.ease.expoOut(S.clamp(p / 0.5));
+      const lp = S.ease.cubicInOut(S.clamp((p - 0.15) / 0.55));
+      const pp = S.ease.expoOut(S.clamp((p - 0.45) / 0.55));
+      ring.setAttribute('cx', d[0]); ring.setAttribute('cy', d[1]); dot.setAttribute('cx', d[0]); dot.setAttribute('cy', d[1]);
+      ring.setAttribute('r', String(5 + 7 * dp));
+      ring.style.opacity = dot.style.opacity = String(Math.min(dp, 1) * o);
+      const ex = d[0] + (l[0] - d[0]) * lp, ey = d[1] + (l[1] - d[1]) * lp;
+      const dx = l[0] - d[0], dy = l[1] - d[1], dl = Math.hypot(dx, dy) || 1;
+      const sx = d[0] + (dx / dl) * 13, sy = d[1] + (dy / dl) * 13;
+      line.setAttribute('d', lp > 0.02 ? `M${sx} ${sy} L${ex} ${ey}` : '');
+      line.style.opacity = String(o);
+      pill.style.transform = `translate(${lx}px, ${ly + (1 - pp) * 10}px)`;
+      pill.style.opacity = String(pp * o);
+    },
+  };
+}
+const cPillow = callout('A participant lies here');
+const cProj = callout('Projector');
+const cPad = callout('iPad, run by a hidden teammate');
+const cProj2 = callout('Projector and laptop');
+const t1 = S.el('div', 'hf-abs', g1);
+Object.assign(t1.style, { left: '130px', top: '262px', width: '520px' });
+const s1 = [
+  [mline(t1, 'hf-head', 'Lie back.'), 0.35],
+  [mline(t1, 'hf-head', 'The book is on'), 0.47],
+  [mline(t1, 'hf-head', 'the ceiling.'), 0.59],
+  [mline(t1, 'hf-sub', 'A pillow on the floor, beneath'), 0.9],
+  [mline(t1, 'hf-sub', 'a ceiling-projected eBook.', { marginTop: '2px' }), 0.98],
+  [mline(t1, 'hf-mono', '<i></i>Two-week HCDE studio project · team of three', { marginTop: '30px' }), 1.25],
+];
+function renderSetup(t) {
+  const a = C.setup, b = C.illusion;
+  vis(g1, t > a - 0.05 && t < b + 0.05);
+  if (t < a - 0.05 || t > b + 0.05) return;
+  const lt = t - a;
+  const u = S.ease.sineInOut(S.seg(t, a, b, 'linear'));
+  const out = S.seg(t, b - 0.75, b, 'expoIn');
+  // Beat A, the room: rises in, holds with a slow push, steps back and left as beat B arrives.
+  const rin = S.seg(lt, 0.1, 1.5, 'expoOut');
+  const rout = S.seg(lt, 3.5, 4.5, 'expoInOut');
+  const rs = (1 + u * 0.05) * (0.96 + 0.04 * rin) * (1 - 0.1 * rout);
+  room.place(752 - u * 20 - rout * 120, (900 - room.h * rs) / 2 + (1 - rin) * 90, rs, S.clamp(rin * 1.4) * (1 - rout));
+  // Beat B, the control setup: arrives from the right and pushes in until the cut.
+  const din = S.seg(lt, 3.8, 5.0, 'expoOut');
+  const ds = (1 + u * 0.05) * (0.94 + 0.06 * din);
+  desk.place(684 + (1 - din) * 180 - u * 24, (900 - desk.h * ds) / 2 - 12 - out * 60, ds, Math.min(S.clamp(din * 1.4), 1 - out));
+  // Callouts sit on a nearer layer: they drift a little further than the photos.
+  const near = -u * 26;
+  const cA = 1 - S.seg(lt, 3.2, 3.6, 'cubicIn');
+  cPillow.render(room.pt(160, 742), [1190 + near, 700], 'left', S.seg(lt, 1.3, 2.4), cA);
+  cProj.render(room.pt(270, 205), [1190 + near, 240], 'left', S.seg(lt, 1.7, 2.8), cA);
+  const cB = 1 - out;
+  cProj2.render(desk.pt(520, 262), [desk.pt(560, 0)[0] + near, 218], 'bottom', S.seg(lt, 4.8, 5.9), cB);
+  cPad.render(desk.pt(908, 368), [desk.pt(908, 0)[0] - 60 + near, 690], 'top', S.seg(lt, 5.2, 6.3), cB);
+  t1.style.transform = `translateX(${-u * 10}px)`;
+  s1.forEach(([n, d]) => reveal(n, t, a + d, b - 0.05));
+}
+
+// ---------- 02 How the illusion works ----------
+const g2 = group();
+const t2 = S.el('div', 'hf-abs', g2);
+Object.assign(t2.style, { left: '130px', top: '300px', width: '480px' });
+const s2 = [
+  [mline(t2, 'hf-head', 'A hidden teammate', { whiteSpace: 'nowrap', fontSize: '48px' }), 0.2],
+  [mline(t2, 'hf-head', 'plays the system.', { whiteSpace: 'nowrap', fontSize: '48px' }), 0.32],
+  [mline(t2, 'hf-sub', 'The reader speaks or gestures.'), 0.7],
+  [mline(t2, 'hf-sub', 'Out of sight, a teammate operates', { marginTop: '2px' }), 0.78],
+  [mline(t2, 'hf-sub', 'the iPad. The projection responds.', { marginTop: '2px' }), 0.86],
+  [mline(t2, 'hf-mono', '<i></i>No voice or gesture recognition built', { marginTop: '30px' }), 1.15],
+];
+const diag = WozDiagram(S, g2);
+const DG = { x: 610, y: 120, s: 0.94 };
+function renderIllusion(t) {
+  const a = C.illusion, b = C.inputs;
+  vis(g2, t > a - 0.05 && t < b + 0.05);
+  if (t < a - 0.05 || t > b + 0.05) return;
+  const out = S.seg(t, b - 0.7, b, 'expoIn');
+  const u = S.seg(t, a, b, 'linear');
+  diag.render(t - (a + 2.6), t - (a + 0.3));
+  const s = DG.s * (1 + u * 0.025);
+  diag.el.style.transform = `translate(${DG.x - u * 8}px, ${DG.y - out * 50}px) scale(${s})`;
+  diag.el.style.opacity = String(1 - out);
+  s2.forEach(([n, d]) => reveal(n, t, a + d, b - 0.05));
+}
+
+// ---------- 03 Two inputs, two jobs ----------
+const g3 = group();
+const divider = S.el('div', 'hf-divider', g3);
+function column(x, iconSvg, k, head, sub, note) {
+  const col = S.el('div', 'hf-col', g3);
+  col.style.left = x + 'px';
+  const ic = S.el('div', null, col, iconSvg);
+  Object.assign(ic.style, { width: '240px', height: '200px', position: 'relative' });
+  const extra = S.el('div', null, col);
+  const lines = [
+    mline(col, 'hf-k', `<i></i>${k}`, { marginTop: '20px' }),
+    mline(col, 'hf-colhead', head),
+    mline(col, 'hf-colsub', sub),
+    mline(col, 'hf-colnote', note),
+  ];
+  return { col, ic, extra, lines };
+}
+const MIC = `<svg width="240" height="200" viewBox="-120 -110 240 200" fill="none" stroke="#fafafa" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+  <g class="waves"></g>
+  <rect x="-19" y="-62" width="38" height="70" rx="19"/>
+  <path d="M-36 -18 A36 36 0 0 0 36 -18"/><path d="M0 18 V40"/><path d="M-18 40 H18"/>
+</svg>`;
+const BOOK = `<svg width="240" height="200" viewBox="-120 -110 240 200" fill="none" stroke="#fafafa" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+  <path class="swipe" d="" stroke="#ff6b35" stroke-width="2.4" opacity="0"/>
+  <circle class="tip" r="7" fill="#ff6b35" stroke="none" opacity="0"/>
+  <path d="M-96 -24 Q-48 -36 0 -24 Q48 -36 96 -24 V56 Q48 44 0 56 Q-48 44 -96 56 Z" fill="#111"/>
+  <g class="lines" stroke="rgba(255,255,255,.35)" stroke-width="2"><path d="M-80 -8 H-18"/><path d="M-80 8 H-24"/><path d="M-80 24 H-30"/><path d="M18 -8 H80"/><path d="M24 8 H80"/><path d="M30 24 H80"/></g>
+  <path class="leaf" d="" fill="#161616"/>
+  <path d="M0 -24 V56"/>
+</svg>`;
+const colV = column(160, MIC, 'Voice', 'Book actions', 'Open a book, create a bookmark,<br>or close the app.', 'A deliberate command at a specific moment.');
+const colG = column(760, BOOK, 'Gesture', 'Page turns', 'Turn pages and move through<br>the reading content.', 'A physical motion that follows the reading flow.');
+// Voice: sound arcs on either side of the mic.
+const waves = colV.ic.querySelector('.waves');
+const arcs = [];
+for (let i = 0; i < 3; i++) {
+  for (const side of [1, -1]) {
+    const r = 54 + i * 18;
+    const a0 = -0.62, a1 = 0.62;
+    const p = (a) => [side * r * Math.cos(a), -26 + r * Math.sin(a)];
+    const [x0, y0] = p(a0), [x1, y1] = p(a1);
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', `M${x0} ${y0} A${r} ${r} 0 0 ${side > 0 ? 1 : 0} ${x1} ${y1}`);
+    path.setAttribute('stroke', '#ff6b35');
+    waves.appendChild(path);
+    arcs.push({ path, i });
+  }
+}
+// Voice: the three book actions, one after another, in mono under the mic.
+const ticker = S.el('div', 'hf-ticker', colV.extra);
+const actions = ['open a book', 'create a bookmark', 'close the app'].map((s) => S.el('span', null, ticker, s));
+// Gesture: a page that turns, driven by a swipe.
+const leaf = colG.ic.querySelector('.leaf');
+const swipe = colG.ic.querySelector('.swipe');
+const tip = colG.ic.querySelector('.tip');
+const gestureCap = S.el('div', 'hf-ticker', colG.extra);
+const gestureLab = S.el('span', null, gestureCap, 'turn the page');
+const finding = S.el('div', 'hf-center', g3);
+Object.assign(finding.style, { top: '752px' });
+const fl = mline(finding, 'hf-mono', '<i></i>In testing, gestures felt intuitive; voice commands needed clearer instructions', { marginTop: '0' });
+
+function renderInputs(t) {
+  const a = C.inputs, b = C.heard;
+  vis(g3, t > a - 0.05 && t < b + 0.05);
+  if (t < a - 0.05 || t > b + 0.05) return;
+  const out = S.seg(t, b - 0.7, b, 'expoIn');
+  const dv = S.seg(t, a + 0.3, a + 1.4, 'expoOut');
+  divider.style.transform = `scaleY(${dv})`;
+  divider.style.opacity = String(1 - out);
+  [[colV, 0.15], [colG, 0.35]].forEach(([c, d]) => {
+    const p = S.seg(t, a + d, a + d + 1.2, 'expoOut');
+    c.ic.style.opacity = String(Math.min(S.clamp(p * 1.5), 1 - out));
+    c.ic.style.transform = `translateY(${(1 - p) * 40 - out * 40}px) scale(${0.92 + 0.08 * p})`;
+    c.lines.forEach((n, i) => reveal(n, t, a + d + 0.3 + i * 0.1, b - 0.05));
+    c.extra.style.opacity = String(S.seg(t, a + d + 1.0, a + d + 1.6) * (1 - out));
+  });
+  // Mic waves: rings ripple outward, staggered, in ember while an action is spoken.
+  const lt = t - a;
+  arcs.forEach(({ path, i }) => {
+    const ph = ((lt * 1.25 - i * 0.22) % 1 + 1) % 1;
+    const tri = Math.max(0, Math.sin(Math.PI * ph));
+    path.setAttribute('opacity', String(0.15 + 0.85 * tri * S.seg(lt, 0.8, 1.4)));
+  });
+  // Action ticker: each action holds for 1.6 s, rising in and out.
+  actions.forEach((n, i) => {
+    const s0 = 1.6 + i * 1.7, s1 = s0 + 1.7;
+    const pin = S.seg(lt, s0, s0 + 0.5, 'expoOut');
+    const pout = i === 2 ? 0 : S.seg(lt, s1 - 0.3, s1, 'expoIn');
+    n.style.transform = `translateY(${(1 - pin) * 100 - pout * 100}%)`;
+    n.style.opacity = String(Math.min(pin, 1 - pout));
+  });
+  // Page turns at 2.0 s and 4.4 s: the leaf crosses the spine; an ember streak follows its corner.
+  const corner = (p) => {
+    const ang = Math.PI * p; // 0: lying on the right, pi: lying on the left
+    const lift = 26 * Math.sin(ang);
+    return { ang, x: 96 * Math.cos(ang), top: -24 - 12 * Math.abs(Math.cos(ang)) - lift, lift };
+  };
+  let leafP = -1;
+  for (const f of [2.0, 4.4]) if (lt >= f - 0.05 && lt < f + 1.25) leafP = S.seg(lt, f, f + 1.1, 'cubicInOut');
+  if (leafP >= 0) {
+    const c = corner(leafP);
+    const bot = 56 - 12 * Math.abs(Math.cos(c.ang)) - c.lift * 0.4;
+    leaf.setAttribute('d', `M0 -24 Q${c.x / 2} ${c.top - 4} ${c.x} ${c.top} V${bot} Q${c.x / 2} ${bot - 2} 0 56 Z`);
+    leaf.setAttribute('stroke', '#fafafa');
+    leaf.setAttribute('opacity', '1');
+    const fade = Math.sin(Math.PI * leafP);
+    const pts = [];
+    for (let i = 0; i <= 16; i++) { const q = corner(Math.max(0, leafP - 0.32 * (1 - i / 16))); pts.push(`${q.x} ${q.top - 12}`); }
+    swipe.setAttribute('d', 'M' + pts.join(' L'));
+    swipe.setAttribute('opacity', String(0.85 * fade));
+    tip.setAttribute('cx', c.x); tip.setAttribute('cy', c.top - 12); tip.setAttribute('r', '5'); tip.setAttribute('opacity', String(fade));
+  } else {
+    leaf.setAttribute('opacity', '0');
+    swipe.setAttribute('opacity', '0');
+    tip.setAttribute('opacity', '0');
+  }
+  reveal(fl, t, a + 2.6, b - 0.05);
+}
+
+// ---------- 04 What we heard ----------
+const g4 = group();
+const h4 = S.el('div', 'hf-center', g4);
+Object.assign(h4.style, { top: '170px' });
+const h4l = mline(h4, 'hf-mono', '<i></i>Comfort was promising. Interest was mixed.', { marginTop: '0', fontSize: '14px' });
+const quotes = [
+  { text: '<span class="q">“</span>I like the flipping pages.<span class="q">”</span>', who: 'Participant feedback' },
+  { text: '<span class="q">“</span>It’s not for me<span class="q">”</span>', who: 'A participant who preferred using a tablet' },
+].map((q) => {
+  const wrap = S.el('div', 'hf-center', g4);
+  Object.assign(wrap.style, { top: '330px' });
+  const lq = mline(wrap, 'hf-quote', q.text);
+  const lw = mline(wrap, 'hf-mono', `<i></i>${q.who}`, { marginTop: '40px', fontSize: '14px' });
+  return { wrap, lq, lw };
+});
+function renderHeard(t) {
+  const a = C.heard, b = C.projection;
+  vis(g4, t > a - 0.05 && t < b + 0.05);
+  if (t < a - 0.05 || t > b + 0.05) return;
+  reveal(h4l, t, a + 0.2, b - 0.05);
+  const mid = a + 3.75;
+  const spans = [[a + 0.45, mid], [mid + 0.15, b - 0.05]];
+  quotes.forEach((q, i) => {
+    const [s0, s1] = spans[i];
+    vis(q.wrap, t > s0 - 0.05 && t < s1 + 0.05);
+    reveal(q.lq, t, s0, s1, { dIn: 1.3, dOut: 0.6 });
+    reveal(q.lw, t, s0 + 0.45, s1, { dIn: 1.1, dOut: 0.55 });
+    // A slow lean-in while each quote holds.
+    const u = S.seg(t, s0, s1, 'linear');
+    q.wrap.style.transform = `scale(${1 + u * 0.03})`;
+  });
+}
+
+// ---------- 05 The projection ----------
+const g5 = S.el('div', 'hf-bleed', S.root);
+const ceil = S.el('img', null, g5);
+ceil.src = IMG + 'ebook-ceiling-projection.webp';
+const CW = 1700, CH = Math.round(1640 * 1149 / 2048);
+Object.assign(ceil.style, { width: CW + 'px', height: CH + 'px' });
+S.el('div', 'hf-shade', g5);
+const t5 = S.el('div', 'hf-abs', g5);
+Object.assign(t5.style, { left: '130px', top: '640px', width: '900px' });
+const s5 = [
+  [mline(t5, 'hf-head', 'The book, on the ceiling.'), 0.9],
+  [mline(t5, 'hf-mono', '<i></i>The projected reading interface used in our behavioral prototype', { marginTop: '22px' }), 1.25],
+];
+function renderProjection(t) {
+  const a = C.projection, b = C.close;
+  vis(g5, t > a - 0.05 && t < b + 0.05);
+  if (t < a - 0.05 || t > b + 0.05) return;
+  const pin = S.seg(t, a, a + 1.2, 'cubicOut');
+  const out = S.seg(t, b - 0.8, b, 'cubicIn');
+  g5.style.opacity = String(Math.min(pin, 1 - out));
+  const u = S.seg(t, a, b, 'linear');
+  // Slow push toward the projected library, drifting up and right as if looking up from the pillow.
+  const s = 1.0 + u * 0.12 + (1 - pin) * 0.04;
+  const cx = -CW / 2 - u * 40 + 10;
+  const cy = -CH / 2 + 10 + u * 20;
+  ceil.style.transform = `translate(${cx}px, ${cy}px) scale(${s})`;
+  ceil.style.transformOrigin = '58% 40%';
+  s5.forEach(([n, d]) => reveal(n, t, a + d, b - 0.1));
+}
+
+// ---------- closing ----------
+const gC = group();
+const cWrap = S.el('div', 'hf-center', gC);
+Object.assign(cWrap.style, { top: '0', bottom: '0', justifyContent: 'center' });
+const cl = [
+  [mline(cWrap, 'st-t-big', 'Hands-free reading', { fontSize: '104px' }), 0.15],
+  [mline(cWrap, 'hf-sub', 'A two-week HCDE studio project by', { fontSize: '28px', marginTop: '26px' }), 0.45],
+  [mline(cWrap, 'hf-sub', 'Veronique Gunawan, Kaitlyn Liu and Ujjawal Agrawal.', { fontSize: '28px', marginTop: '2px' }), 0.55],
+  [mline(cWrap, 'hf-mono', '<i></i>Full test video on YouTube', { fontSize: '14px', marginTop: '40px' }), 0.85],
+];
+function renderClose(t) {
+  const a = C.close, b = C.end;
+  vis(gC, t > a - 0.05);
+  if (t < a - 0.05) return;
+  cl.forEach(([n, d]) => reveal(n, t, a + d, b - 0.15, { dOut: 0.9 }));
+}
+
+// ---------- chrome ----------
+const chap = S.chapter({ x: 130, y: 848 });
+const bar = S.progress();
+const chapters = [
+  { t0: C.setup + 0.2, t1: C.illusion - 0.1, n: '01', label: 'The setup' },
+  { t0: C.illusion + 0.1, t1: C.inputs - 0.1, n: '02', label: 'How the illusion works' },
+  { t0: C.inputs + 0.1, t1: C.heard - 0.1, n: '03', label: 'Two inputs, two jobs' },
+  { t0: C.heard + 0.1, t1: C.projection - 0.1, n: '04', label: 'What we heard' },
+  { t0: C.projection + 0.1, t1: C.close - 0.1, n: '05', label: 'The projection' },
+];
+const note = S.note({ x: 0, y: 843 });
+
+window.__render = (t) => {
+  renderTitle(t);
+  renderSetup(t);
+  renderIllusion(t);
+  renderInputs(t);
+  renderHeard(t);
+  renderProjection(t);
+  renderClose(t);
+  chap.render(t, chapters);
+  // Says what the footage is whenever a photo is on screen.
+  const photoOn = Math.max(
+    S.seg(t, C.setup + 1.4, C.setup + 2.0) * (1 - S.seg(t, C.illusion - 0.6, C.illusion - 0.1)),
+    S.seg(t, C.projection + 1.0, C.projection + 1.6) * (1 - S.seg(t, C.close - 0.6, C.close - 0.1)),
+  );
+  note.render('Team photos of the behavioral prototype', photoOn);
+  note.el.style.left = (1310 - note.el.offsetWidth) + 'px';
+  bar.render((t - C.setup) / (C.close - C.setup), S.seg(t, C.setup, C.setup + 0.8) * (1 - S.seg(t, C.close, C.close + 0.6)));
+};
+window.__duration = C.end;
+window.__ready = S.ready();
+</script>
+</body>
+</html>
