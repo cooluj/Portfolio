@@ -1,4 +1,5 @@
 import CopyEmail from '../components/CopyEmail';
+import Listening from '../components/Listening';
 import { useHead } from '../components/useHead';
 import Toolkit from '../components/Toolkit';
 import { useReveal } from '../components/useReveal';
@@ -95,6 +96,7 @@ export default function Home() {
             </li>
           ))}
         </ul>
+        <Listening />
       </section>
 
       {/* ---------- toolkit ---------- */}
