@@ -41,6 +41,8 @@ export class GalleryEngine {
   private gaze = new T.Vector3();
   private cameraGoal = new T.Vector3();
   private avatarGoal = new T.Vector3();
+  private goalCam = new T.PerspectiveCamera();
+  private spot = new T.Vector3();
   private observer: ResizeObserver;
   private viewport: IntersectionObserver;
   private motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -369,7 +371,9 @@ export class GalleryEngine {
     this.playRoomLoops(inRoom && animated && !mobile && !this.lowFps, index, popActive);
     const activeAngle = (index - 2) * Math.PI / 9;
     // The guide waits where the tunnel opens into the room, then turns and walks to the active stop.
-    this.avatarGoal.set(mix(0, Math.sin(activeAngle) * 2.6 + 0.6, entered), 0.02, mix(4.4, -Math.cos(activeAngle) * 2.45, entered));
+    // At a stop he stands where the camera sees him just below and left of the window's centre, in front of it and clear of the card.
+    const spot = this.guideSpot(mobile);
+    this.avatarGoal.set(mix(0, spot.x, entered), 0.02, mix(4.4, spot.z, entered));
     const gap = this.avatar.root.position.distanceTo(this.avatarGoal);
     if (!control.paused || still) {
       const direction = this.avatarGoal.clone().sub(this.avatar.root.position);
@@ -473,7 +477,7 @@ export class GalleryEngine {
           const depth = cam.position.distanceTo(wallPos) * (mobile ? 0.7 : 0.74);
           // Desktop: centred a little right of and above the middle, about 45% of the width, clear of the card (bottom left).
           // Phone: across the top half, about 88% of the width, above the card.
-          const sx = mobile ? 0 : 0.25, sy = mobile ? 0.44 : 0.27, share = mobile ? 0.88 : 0.45;
+          const sx = mobile ? 0 : 0.25, sy = mobile ? 0.44 : 0.2, share = mobile ? 0.88 : 0.45;
           front.copy(cam.position).addScaledVector(fwd, depth).addScaledVector(right, sx * depth * tanH).addScaledVector(up, sy * depth * tanV);
           const t = amount * amount * (3 - 2 * amount);
           pose.position.lerpVectors(wallPos, front, t).addScaledVector(up, Math.sin(t * Math.PI) * 0.35);
@@ -503,6 +507,20 @@ export class GalleryEngine {
     this.pop.active = active;
     pops.play(animated && this.visible && !document.hidden ? active : -1);
     return active;
+  }
+
+  /** The floor point under a fixed spot of the frame, seen from where the camera is heading (not where it is). */
+  private guideSpot(mobile: boolean) {
+    const c = this.goalCam;
+    c.fov = mobile ? 56 : 43; c.aspect = this.camera.aspect; c.updateProjectionMatrix();
+    c.position.copy(this.cameraGoal); c.lookAt(this.target); c.updateMatrixWorld();
+    this.ray.setFromCamera(new T.Vector2(mobile ? 0.36 : 0.02, mobile ? -0.2 : -0.72), c);
+    const { origin, direction } = this.ray.ray;
+    const t = direction.y < -0.01 ? -origin.y / direction.y : 6;
+    this.spot.copy(origin).addScaledVector(direction, t).setY(0);
+    const r = Math.hypot(this.spot.x, this.spot.z);
+    if (r > 4) this.spot.multiplyScalar(4 / r);
+    return this.spot;
   }
 
   /** Wall loops in the room: at most two neighbours of the stop, one panel per film, never the film already in the window; re-ranked only when the stop changes. */

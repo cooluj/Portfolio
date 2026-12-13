@@ -4,6 +4,18 @@ import { caseStudies } from '../../data/work';
 /** Film loop per project (public/videos/<slug>-loop-960.mp4 and -loop-poster.webp). ArtisanCrafts has no film: its cover. */
 const stills: Record<string, string> = { artisancrafts: 'images/gallery/artisan-cover.webp' };
 const ASPECT = 1.6;
+/** The part of each film frame that holds the product (left, top, right, bottom as shares): the films sit on a dark stage. */
+const content: Record<string, [number, number, number, number]> = {
+  eventully: [0.07, 0.047, 0.93, 0.952],
+  superpowr: [0.049, 0.1, 0.951, 0.9],
+  painsights: [0.069, 0.034, 0.931, 0.966],
+};
+/** Cover-fit a content rect of a source with aspect a into the window, anchored to the top. Returns uv offset and size. */
+function crop(a: number, [x0, y0, x1, y1]: [number, number, number, number], out: T.Vector4) {
+  let w = x1 - x0, h = y1 - y0;
+  if ((w * a) / h > ASPECT) { const nw = (h * ASPECT) / a; x0 += (w - nw) / 2; w = nw; } else h = (w * a) / ASPECT;
+  return out.set(x0, 1 - (y0 + h), w, h);
+}
 const FRAME = new T.Color(0x8cbcff);
 
 const vertex = /* glsl */`
@@ -86,9 +98,8 @@ export class PopWindows {
       const item: Item = { slug: c.slug, root, material, shadow, glow, poster: null, film: image || still ? null : `videos/${c.slug}-loop-960.mp4`, video: null, live: null, pending: false, amount: 0 };
       item.poster = loader.load(this.base + poster, t => {
         const img = t.image as { width: number; height: number };
-        const a = img.width / Math.max(1, img.height);
         // Cover fit, anchored to the top (the head of the page is what reads at a glance).
-        if (a < ASPECT) { const s = a / ASPECT; material.uniforms.uCrop.value.set(0, 1 - s, 1, s); } else { const s = ASPECT / a; material.uniforms.uCrop.value.set((1 - s) / 2, 0, s, 1); }
+        crop(img.width / Math.max(1, img.height), content[c.slug] ?? [0, 0, 1, 1], material.uniforms.uCrop.value);
         if (!item.live) { material.uniforms.uMap.value = t; material.uniforms.uReady.value = 1; }
       });
       item.poster.colorSpace = T.SRGBColorSpace;

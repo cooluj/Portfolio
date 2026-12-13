@@ -4,46 +4,86 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 export type Surface = (color: number, metal?: number, rough?: number, glow?: number) => T.Material;
 type VectorSkin = { source: T.SkinnedMesh; display: T.Mesh; positions: T.BufferAttribute };
 
-/** Hard three-step ramp (deep shadow, half tone, light) read by MeshToonMaterial. */
-function toonRamp() {
-  const steps = 16, data = new Uint8Array(steps * 4);
-  for (let i = 0; i < steps; i++) {
-    const x = (i + 0.5) / steps; // dot(N, L) * 0.5 + 0.5
-    const v = x < 0.5 ? 0.34 : x < 0.7 ? 0.72 : 1;
-    data.set([v * 255, v * 255, v * 255, 255], i * 4);
-  }
-  const ramp = new T.DataTexture(data, steps, 1, T.RGBAFormat);
-  ramp.minFilter = T.NearestFilter; ramp.magFilter = T.NearestFilter; ramp.generateMipmaps = false; ramp.needsUpdate = true;
-  return ramp;
-}
-
 /**
- * Comic look for the loaded figure: flat painted colour through a stepped ramp,
- * each light capped so a close coloured lamp tints rather than bleaches him, a
- * little self colour so he never goes muddy under blue light, and a sparse
- * hatch in deep shadow.
+ * The figure carries its own light rig inside the shader, so it reads in the dark blue room without
+ * brightening anything else: a soft warm key from the viewer's upper left, a cool fill from the right,
+ * a sky and floor ambient, a crisp blue rim on the far edge and a gentle specular on hair and skin.
+ * Directions are in view space, so he stays lit as he walks and turns. The room's own lights add a
+ * small coloured tint on top. Diffuse light goes through five soft tone steps (stylised, not flat).
  */
-function toonMaterial(source: T.Material, ramp: T.Texture, eyes: boolean) {
+const FIGURE_LIGHT = /* glsl */`
+  vec3 avAlbedo = max( diffuseColor.rgb, vec3( 0.002 ) );
+  vec3 avN = normalize( normal );
+  vec3 avV = normalize( vViewPosition );
+  #ifdef FIGURE_EYES
+    float avEyes = 1.0;
+  #else
+    float avEyes = 0.0;
+  #endif
+  // the room's lights, as a capped tint so a close coloured lamp colours him without bleaching him
+  vec3 avRoom = ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) / avAlbedo;
+  avRoom = min( avRoom, vec3( 0.9 ) );
+  // five tone key: deep shadow, shadow, half tone, light, top light, with soft steps between
+  const vec3 avKeyDir = vec3( -0.52, 0.58, 0.63 );
+  float avNL = dot( avN, normalize( avKeyDir ) );
+  float avTone = 0.2
+    + 0.2 * smoothstep( -0.5, -0.3, avNL )
+    + 0.22 * smoothstep( -0.06, 0.12, avNL )
+    + 0.22 * smoothstep( 0.3, 0.48, avNL )
+    + 0.16 * smoothstep( 0.68, 0.84, avNL );
+  float avFill = smoothstep( -0.2, 0.6, dot( avN, normalize( vec3( 0.75, 0.05, 0.66 ) ) ) );
+  float avSky = avN.y * 0.5 + 0.5;
+  vec3 avLight = vec3( 1.2, 1.12, 1.02 ) * avTone
+    + vec3( 0.2, 0.25, 0.34 ) * avFill
+    + mix( vec3( 0.07, 0.08, 0.13 ), vec3( 0.16, 0.18, 0.24 ), avSky )
+    + avRoom * 0.22;
+  vec3 avColor = avAlbedo * avLight;
+  // gentle specular from the key: a soft sheen on skin, a brighter cool band on the hair
+  vec3 avH = normalize( normalize( avKeyDir ) + avV );
+  float avNH = max( dot( avN, avH ), 0.0 );
+  float avSpecK = 0.0;
+  vec3 avSpecC = vec3( 1.0, 0.94, 0.86 );
+  #ifdef FIGURE_SKIN
+    avSpecK = 0.07 * smoothstep( 0.35, 0.8, pow( avNH, 24.0 ) ) * ( 1.0 - avEyes );
+  #endif
+  #if defined( FIGURE_OUTFIT ) && defined( USE_MAP )
+    float avHair = step( 0.5, vMapUv.x ) * step( vMapUv.x, 0.75 );
+    avSpecK = avHair * 0.16 * smoothstep( 0.42, 0.62, pow( avNH, 14.0 ) );
+    avSpecC = vec3( 0.62, 0.72, 1.0 );
+  #endif
+  avColor += avSpecC * avSpecK;
+  // blue rim: a crisp edge on his far side and a fainter one all round, so the black shirt and hair separate from the room
+  float avFres = 1.0 - clamp( dot( avN, avV ), 0.0, 1.0 );
+  float avRimSide = smoothstep( -0.15, 0.45, dot( avN, normalize( vec3( 0.82, 0.32, -0.46 ) ) ) );
+  float avRim = smoothstep( 0.52, 0.7, avFres ) * avRimSide * 0.42 + smoothstep( 0.6, 1.0, avFres ) * 0.12;
+  avColor += vec3( 0.3, 0.52, 1.0 ) * avRim * ( 1.0 - avEyes ) * mix( vec3( 1.0 ), avAlbedo * 2.0 + 0.5, 0.25 );
+  // soft shoulder instead of a hard clip, so the cream trousers and white sneakers keep their folds
+  avColor = mix( avColor, 0.78 + 0.22 * ( 1.0 - exp( -( avColor - 0.78 ) / 0.22 ) ), step( 0.78, avColor ) );
+  outgoingLight = avColor + totalEmissiveRadiance;
+`;
+
+/** Stylised shading for the loaded figure: his painted colours lit by his own rig (see FIGURE_LIGHT). */
+function toonMaterial(source: T.Material, kind: 'skin' | 'outfit' | 'eyes') {
   const old = source as T.MeshStandardMaterial;
   const material = new T.MeshToonMaterial({
     name: `${old.name || 'part'} toon`,
     color: old.map ? 0xffffff : old.color?.clone() ?? new T.Color(0xffffff),
     map: old.map ?? null,
-    gradientMap: ramp,
     emissive: 0xffffff,
     emissiveMap: old.map ?? null,
-    emissiveIntensity: eyes ? 0.35 : 0,
+    emissiveIntensity: kind === 'eyes' ? 0.22 : 0,
   });
   if (!old.map) material.emissive.copy(material.color);
+  material.defines = { [kind === 'eyes' ? 'FIGURE_EYES' : kind === 'skin' ? 'FIGURE_SKIN' : 'FIGURE_OUTFIT']: '' };
+  if (kind === 'eyes') material.defines.FIGURE_SKIN = '';
   material.onBeforeCompile = shader => {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <lights_toon_pars_fragment>', /* glsl */`
 varying vec3 vViewPosition;
 struct ToonMaterial { vec3 diffuseColor; };
 void RE_Direct_Toon( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in ToonMaterial material, inout ReflectedLight reflectedLight ) {
-  vec3 c = directLight.color;
-  c *= min( 1.0, 4.2 / max( max( c.r, c.g ), max( c.b, 1e-4 ) ) );
-  reflectedLight.directDiffuse += getGradientIrradiance( geometryNormal, directLight.direction ) * c * BRDF_Lambert( material.diffuseColor );
+  vec3 c = directLight.color * saturate( dot( geometryNormal, directLight.direction ) * 0.6 + 0.4 );
+  reflectedLight.directDiffuse += c * BRDF_Lambert( material.diffuseColor );
 }
 void RE_IndirectDiffuse_Toon( const in vec3 irradiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in ToonMaterial material, inout ReflectedLight reflectedLight ) {
   reflectedLight.indirectDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );
@@ -51,34 +91,16 @@ void RE_IndirectDiffuse_Toon( const in vec3 irradiance, const in vec3 geometryPo
 #define RE_Direct RE_Direct_Toon
 #define RE_IndirectDiffuse RE_IndirectDiffuse_Toon
 `)
-      .replace('#include <opaque_fragment>', /* glsl */`
-  // Posterise the summed light into four flat tones, keeping its hue as a tint (cool shadows, blue rims).
-  vec3 toonAlbedo = max( diffuseColor.rgb, vec3( 0.004 ) );
-  vec3 toonL = ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) / toonAlbedo;
-  float toonT = dot( toonL, vec3( 0.3, 0.59, 0.11 ) );
-  vec3 toonTint = toonL / max( max( toonL.r, toonL.g ), max( toonL.b, 1e-4 ) );
-  float toonW = max( fwidth( toonT ), 1e-4 );
-  float toonMid = smoothstep( 0.55 - toonW, 0.55 + toonW, toonT );
-  float toonLitBand = smoothstep( 1.15 - toonW, 1.15 + toonW, toonT );
-  float toonHigh = smoothstep( 3.0 - toonW, 3.0 + toonW, toonT );
-  float toonBand = 0.62 + 0.26 * toonMid + 0.18 * toonLitBand + 0.14 * toonHigh;
-  float toonTintK = 0.55 - 0.2 * toonMid - 0.17 * toonLitBand;
-  outgoingLight = toonAlbedo * toonBand * mix( vec3( 1.0 ), toonTint, toonTintK ) + totalEmissiveRadiance;
-  float toonHatch = step( 0.72, fract( ( gl_FragCoord.x + gl_FragCoord.y ) * 0.22 ) );
-  outgoingLight *= 1.0 - 0.3 * toonHatch * ( 1.0 - smoothstep( 0.3, 0.42, toonT ) );
-  // Comic rim light: a soft blue edge so he reads against the dark room (his shirt is black).
-  float toonRim = pow( 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), 3.0 );
-  outgoingLight += vec3( 0.36, 0.58, 1.0 ) * toonRim * 0.5;
-  #include <opaque_fragment>`);
+      .replace('#include <opaque_fragment>', `${FIGURE_LIGHT}\n  #include <opaque_fragment>`);
   };
   material.toneMapped = false;
   material.fog = false;
   return material;
 }
 
-/** Ink line: the back faces of the skinned mesh pushed out along the normal by a few screen pixels. */
+/** Outline: the back faces pushed out about a pixel and sunk behind the surface, so it only draws at the silhouette. */
 function outlineMaterial(resolution: T.Vector2) {
-  const material = new T.MeshBasicMaterial({ name: 'ink outline', color: 0x07060a, side: T.BackSide });
+  const material = new T.MeshBasicMaterial({ name: 'figure outline', color: 0x070a14, side: T.BackSide, fog: false });
   material.toneMapped = false;
   material.onBeforeCompile = shader => {
     shader.uniforms.inkResolution = { value: resolution };
@@ -90,12 +112,11 @@ function outlineMaterial(resolution: T.Vector2) {
   #else
     vec3 inkNormal = normalize( normalMatrix * normal );
   #endif
-  // sink the hull a little behind the surface so only the silhouette and deep folds ink, not every dimple
-  vec4 inkView = mvPosition; inkView.z -= 0.022;
+  vec4 inkView = mvPosition; inkView.z -= 0.05;
   gl_Position = projectionMatrix * inkView;
   vec2 inkDir = ( projectionMatrix * vec4( inkNormal, 0.0 ) ).xy;
   inkDir = normalize( inkDir * inkResolution + 1e-5 );
-  float inkPx = clamp( 0.012 * projectionMatrix[ 1 ][ 1 ] * inkResolution.y * 0.5 / gl_Position.w, 1.0, 4.0 );
+  float inkPx = clamp( 0.006 * projectionMatrix[ 1 ][ 1 ] * inkResolution.y * 0.5 / gl_Position.w, 0.7, 1.8 );
   gl_Position.xy += inkDir * inkPx * 2.0 / inkResolution * gl_Position.w;`);
   };
   return material;
@@ -159,9 +180,8 @@ export class Avatar {
     });
   }
 
-  /** Swap the loaded materials for toon ones and, with WebGL, add the ink outline hull. */
+  /** Swap the loaded materials for the figure's own lit ones and, with WebGL, add the thin outline hull. */
   private toon(scene: T.Object3D, surface: Surface) {
-    const ramp = toonRamp(); this.owned.push(ramp);
     const ink = this.webgl ? outlineMaterial(this.inkSize) : null;
     if (ink) this.owned.push(ink);
     const meshes: T.Mesh[] = [];
@@ -175,7 +195,7 @@ export class Avatar {
           const joint = /joint/i.test(m.name);
           return surface(joint ? 0x1c1a18 : 0x8a7f76, joint ? 0.68 : 0.82, joint ? 0.48 : 0.29);
         }
-        const t = toonMaterial(m, ramp, eyes);
+        const t = toonMaterial(m, eyes ? 'eyes' : /outfit/i.test(m.name) ? 'outfit' : 'skin');
         if (!this.webgl) { t.emissive.setRGB(0, 0, 0); t.emissiveMap = null; t.onBeforeCompile = () => undefined; }
         this.owned.push(t);
         return t;
