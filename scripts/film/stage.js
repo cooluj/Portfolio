@@ -149,25 +149,6 @@
     document.head.appendChild(l);
   }
 
-  // A 256 px tile of monochrome grain: each pixel black or white at 0 to 4.5% alpha (seeded LCG).
-  function grainTile() {
-    const n = 256;
-    const c = document.createElement('canvas');
-    c.width = c.height = n;
-    const g = c.getContext('2d');
-    const img = g.createImageData(n, n);
-    let seed = 1234567;
-    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-    for (let i = 0; i < n * n; i++) {
-      const r = (rnd() + rnd()) / 2 - 0.5; // triangular, -0.5..0.5
-      const v = r > 0 ? 255 : 0;
-      img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v;
-      img.data[i * 4 + 3] = Math.round(Math.abs(r) * 2 * 0.045 * 255);
-    }
-    g.putImageData(img, 0, 0);
-    return c.toDataURL('image/png');
-  }
-
   let stageEl = null;
   let W = 1440;
   let H = 900;
@@ -181,13 +162,8 @@
     stageEl = el('div', null, document.body);
     stageEl.id = 'stage';
     css(stageEl, { width: px(W), height: px(H) });
-    // A very low, neutral vignette so the frame sits in space. No colour gradients.
-    const vig = el('div', 'st-abs', stageEl);
-    css(vig, { width: px(W), height: px(H), background: 'radial-gradient(120% 90% at 50% 42%, #141414 0%, #0a0a0a 62%)' });
-    // Static monochrome grain over the vignette, so the 8-bit encode cannot band it into rings.
-    // Seeded, baked once, never animated: every frame gets the same grain.
-    const grain = el('div', 'st-abs', stageEl);
-    css(grain, { width: px(W), height: px(H), backgroundImage: `url(${grainTile()})`, backgroundSize: '256px 256px', pointerEvents: 'none' });
+    // A flat #0a0a0a stage. A radial vignette banded into visible rings after the 8-bit yuv420p encode,
+    // and grain to hide the rings cost more bits than the films can spare, so the stage is flat.
     return stageEl;
   }
 
