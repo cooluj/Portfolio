@@ -119,7 +119,7 @@ const rockPts = ROCKS.map((r) => { const rr = rng(r.s), pts = []; for (let i = 0
 const BURSTS = [
   { t0: 0.3, x: 190, y: 530, dir: -0.2 }, { t0: 1.55, x: 345, y: 566, dir: 0.25 }, { t0: 2.8, x: 90, y: 466, dir: 0.15 }, { t0: 4.0, x: 250, y: 540, dir: -0.1 },
 ];
-const spray = BURSTS.map(() => Array.from({ length: 110 }, () => ({ vx: (R() - 0.5) * 170, vy: -50 - Math.pow(R(), 0.7) * 170, r: R() < 0.7 ? 1 + R() * 2 : 4 + R() * 9 })));
+const spray = BURSTS.map(() => Array.from({ length: 64 }, () => ({ vx: (R() - 0.5) * 150, vy: -50 - Math.pow(R(), 0.8) * 130, r: R() < 0.35 ? 1 + R() * 1.2 : 9 + R() * 16 })));
 
 function project(p) { return [CX + (p[0] * F) / p[2], HZ - (p[1] * F) / p[2]]; }
 
@@ -167,12 +167,13 @@ window.__render = (t) => {
   ctx.drawImage(cloudF, 0, 0, W, HZ + 1);
 
   // Beam geometry for this frame.
+  // Two opposed beams on one lens: one full turn per loop, so each beam sweeps past the viewer once.
   const phi = TAU * t / T + 0.9;
-  const dir = [Math.sin(phi), -0.035, Math.cos(phi)];
+  const dirs = [0, Math.PI].map((o) => [Math.sin(phi + o), -0.03, Math.cos(phi + o)]);
   const toCam = [-LAMP3[0], -LAMP3[1], -LAMP3[2]], tl = Math.hypot(...toCam);
-  const cosA = (dir[0] * toCam[0] + dir[1] * toCam[1] + dir[2] * toCam[2]) / tl;
-  const flare = Math.pow(Math.max(0, cosA), 30);
-  const glowAmt = 0.25 + 0.75 * Math.pow(Math.max(0, cosA), 4);
+  const cosA = Math.max(...dirs.map((dir) => (dir[0] * toCam[0] + dir[1] * toCam[1] + dir[2] * toCam[2]) / tl));
+  const flare = Math.pow(Math.max(0, cosA), 10);
+  const glowAmt = 0.3 + 0.7 * Math.pow(Math.max(0, cosA), 3);
 
   // Sea.
   const sd = seaImg.data;
@@ -187,6 +188,7 @@ window.__render = (t) => {
       s /= 2.2;
       let c = mixc(SEA_FAR, SEA, smooth(0, 0.35, k));
       c = mixc(c, [14, 26, 58], 0.4 * (1 - k) * (0.5 + 0.5 * s));
+      c = mixc(c, [52, 74, 128], 0.45 * Math.pow(clamp(0.5 + 0.5 * s), 4) * (1 - 0.5 * k));
       const mp = Math.exp(-(((x * 2 - MOON.x) / pathW) ** 2));
       const glit = Math.pow(clamp(0.5 + 0.5 * s), 5) * mp * (0.5 + 0.8 * (1 - k));
       const sheen = mp * 0.18 * (1 - 0.6 * k);
@@ -208,16 +210,16 @@ window.__render = (t) => {
   bx.globalCompositeOperation = 'source-over';
   bx.clearRect(0, 0, W, H);
   bx.globalCompositeOperation = 'lighter';
-  const N = 90, S = 2200;
-  for (let i = N; i >= 1; i--) {
+  const N = 110, S = 2600;
+  for (const dir of dirs) for (let i = N; i >= 1; i--) {
     const sN = Math.pow(i / N, 1.6), s = sN * S;
     const p = [LAMP3[0] + dir[0] * s, LAMP3[1] + dir[1] * s, LAMP3[2] + dir[2] * s];
     if (p[2] < 30) continue;
     const [px, py] = project(p);
-    const rad = Math.min(900, ((4 + s * 0.075) * F) / p[2]);
-    const I = Math.exp(-s / 900) * 0.11 * (0.4 + 0.6 * (1 - sN)) * (rad < 3 ? rad / 3 : 1);
+    const rad = Math.min(900, ((5 + s * 0.13) * F) / p[2]);
+    const I = Math.exp(-s / 1400) * 0.12 * (0.5 + 0.5 * (1 - sN)) * (rad < 3 ? rad / 3 : 1) * Math.min(1, 60 / Math.max(rad, 1) + 0.25);
     const g = bx.createRadialGradient(px, py, 0, px, py, rad);
-    g.addColorStop(0, `rgba(255,236,180,${I})`); g.addColorStop(0.5, `rgba(255,214,122,${I * 0.5})`); g.addColorStop(1, 'rgba(255,210,122,0)');
+    g.addColorStop(0, `rgba(255,240,192,${I})`); g.addColorStop(0.5, `rgba(255,210,122,${I * 0.55})`); g.addColorStop(1, 'rgba(255,210,122,0)');
     bx.fillStyle = g; bx.fillRect(px - rad, py - rad, rad * 2, rad * 2);
   }
   mx.globalCompositeOperation = 'source-over'; mx.clearRect(0, 0, W, H);
@@ -263,6 +265,24 @@ window.__render = (t) => {
     ctx.fillStyle = fg; ctx.fillRect(x - w, y, w + 2, 3);
   }
   ctx.globalCompositeOperation = 'source-over';
+  ctx.globalCompositeOperation = 'lighter';
+  // Foam lace along the rock bases rises and falls with the swell.
+  ROCKS.forEach((r, i) => {
+    const sw = 0.5 + 0.5 * Math.cos(TAU * 2 * t / T + i * 1.7);
+    const pts = rockPts[i];
+    for (let j = 0; j < 22; j++) {
+      const u = j / 21, x = r.x - r.w * 1.25 + u * r.w * 2.5;
+      const y = r.y - r.h * 0.55 + 5 * Math.sin(u * 9 + i) + sw * 5;
+      const a = (0.12 + 0.4 * sw) * (0.5 + 0.5 * Math.sin(u * 23 + i * 3 + TAU * t / T)) ;
+      const rr = 8 + 10 * sw;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, rr);
+      g.addColorStop(0, `rgba(223,232,255,${a})`); g.addColorStop(1, 'rgba(223,232,255,0)');
+      ctx.save(); ctx.translate(x, y); ctx.scale(1.8, 0.45); ctx.translate(-x, -y);
+      ctx.fillStyle = g; ctx.fillRect(x - rr, y - rr, rr * 2, rr * 2); ctx.restore();
+    }
+    void pts;
+  });
+  ctx.globalCompositeOperation = 'source-over';
   // Near rocks with wet highlights, then surf.
   rockPts.forEach((pts, i) => {
     const r = ROCKS[i];
@@ -276,29 +296,13 @@ window.__render = (t) => {
     for (let j = 1; j < 8; j++) ctx.lineTo(pts[j][0], pts[j][1] + 1); ctx.stroke();
   });
   ctx.globalCompositeOperation = 'lighter';
-  // Foam lace along the rock bases rises and falls with the swell.
-  ROCKS.forEach((r, i) => {
-    const sw = 0.5 + 0.5 * Math.cos(TAU * 2 * t / T + i * 1.7);
-    const pts = rockPts[i];
-    for (let j = 0; j < 22; j++) {
-      const u = j / 21, x = r.x - r.w * 1.05 + u * r.w * 2.1;
-      const y = r.y - r.h * 0.12 + 6 * Math.sin(u * 9 + i) - sw * 7;
-      const a = (0.1 + 0.35 * sw) * (0.5 + 0.5 * Math.sin(u * 23 + i * 3 + TAU * t / T)) ;
-      const rr = 8 + 10 * sw;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, rr);
-      g.addColorStop(0, `rgba(223,232,255,${a})`); g.addColorStop(1, 'rgba(223,232,255,0)');
-      ctx.save(); ctx.translate(x, y); ctx.scale(1.8, 0.45); ctx.translate(-x, -y);
-      ctx.fillStyle = g; ctx.fillRect(x - rr, y - rr, rr * 2, rr * 2); ctx.restore();
-    }
-    void pts;
-  });
   BURSTS.forEach((b, bi) => {
     const dur = 1.5, age = ((t - b.t0) % T + T) % T;
     if (age > dur) return;
     const a = age / dur;
     for (const p of spray[bi]) {
       const x = b.x + (p.vx + b.dir * 80) * age, y = b.y + p.vy * age + 0.5 * 150 * age * age;
-      const rr = p.r * (1 + 1.6 * a), al = (p.r < 3.5 ? 0.6 : 0.16) * Math.pow(1 - a, 1.5) * smooth(0, 0.06, a);
+      const rr = p.r * (1 + 1.8 * a), al = (p.r < 3 ? 0.35 : 0.11) * Math.pow(1 - a, 1.4) * smooth(0, 0.08, a);
       const g = ctx.createRadialGradient(x, y, 0, x, y, rr);
       g.addColorStop(0, `rgba(235,242,255,${al})`); g.addColorStop(1, 'rgba(223,232,255,0)');
       ctx.fillStyle = g; ctx.fillRect(x - rr, y - rr, rr * 2, rr * 2);

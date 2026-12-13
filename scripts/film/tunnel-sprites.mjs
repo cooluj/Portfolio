@@ -42,7 +42,7 @@ const FPS_TARGET = 10;
 const MAX_FRAMES = 24;
 const MAX_SIDE = 1024;
 const Q_START = 80;
-const Q_MIN = 45;
+const Q_MIN = 35;
 const MAX_BYTES = 90 * 1024;
 /** Analysis copies: small gray frames for the loop search. */
 const AW = 96, AH = 60;
@@ -108,6 +108,8 @@ const median = xs => { const s = [...xs].sort((p, q) => p - q); return s.length 
 
 /** Source frame indices for n evenly spaced samples of [start, start + len) source frames. */
 const samples = (start, len, n) => Array.from({ length: n }, (_, i) => start + Math.round((i * len) / n));
+/** A seam jumps when it differs more than a typical step between neighbouring sprite frames. */
+const jumps = (seamD, stepD) => seamD > stepD * 1.15 + 0.01;
 const framesFor = seconds => Math.max(2, Math.min(MAX_FRAMES, Math.round(seconds * FPS_TARGET)));
 
 /** Picks the loop: { start, len } in source frames, plus how it was chosen. */
@@ -118,6 +120,14 @@ function chooseLoop(gray, fps) {
     // Whole clip. A repeated first frame at the end would show twice in a row at the wrap: drop it.
     const dup = N > 4 && dist(N - 1, 0) < 0.004 && dist(1, 0) > 0.004;
     if (dup) N -= 1;
+    // If the clip's own wrap jumps (the GIF was cut from a longer shot), its last quarter is held back to
+    // crossfade into its start instead.
+    const n = framesFor(N / fps), picks = samples(0, N, n);
+    const stepD = median(picks.slice(1).map((k, i) => dist(picks[i], k)));
+    if (n >= 6 && jumps(dist(picks[n - 1], 0), stepD)) {
+      const F = Math.max(3, Math.round(N / 4));
+      return { start: 0, len: N - F, how: `whole clip, its last ${F} source frames crossfaded into its start` };
+    }
     return { start: 0, len: N, whole: true, how: dup ? 'whole clip (repeated last frame dropped)' : 'whole clip' };
   }
   const minLen = Math.round(WIN_MIN * fps), maxLen = Math.min(Math.round(WIN_MAX * fps), N - 3);
@@ -205,7 +215,7 @@ function build(panel, scratch) {
   if (loop.len < N && !loop.whole) {
     const seamD = 1 - ssim(gray[loop.start], gray[loop.start + loop.len]);
     const stepD = median(picks.slice(1).map((k, i) => 1 - ssim(gray[picks[i]], gray[k])));
-    if (seamD > stepD * 1.5 + 0.02) {
+    if (jumps(seamD, stepD)) {
       const K0 = Math.max(3, Math.min(6, Math.round(n / 4)));
       let headK = K0; while (headK > 0 && picks[headK - 1] + loop.len >= N) headK--;
       let tailK = K0; while (tailK > 0 && picks[n - tailK] - loop.len < 0) tailK--;
