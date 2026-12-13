@@ -295,7 +295,7 @@ export class GalleryEngine {
   /** Stop every decoder (hero off screen or tab hidden); the draw loop restarts the right ones when it resumes. */
   private pauseMedia() {
     this.pops?.pauseAll();
-    this.tunnel?.pauseMedia();
+    this.tunnel?.pauseMedia(); this.host.dataset.gifs = '0';
     for (const panel of this.panels) if (panel.video && !panel.video.paused) panel.video.pause();
     this.roomPlay.key = '#';
   }
@@ -494,7 +494,7 @@ export class GalleryEngine {
           const depth = cam.position.distanceTo(wallPos) * (mobile ? 0.7 : 0.74);
           // Desktop: centred a little right of and above the middle, about 45% of the width, clear of the card (bottom left).
           // Phone: across the top half, about 88% of the width, above the card.
-          const sx = mobile ? 0 : 0.21, sy = mobile ? 0.44 : 0.21, share = mobile ? 0.88 : 0.46;
+          const sx = mobile ? 0 : 0.21, sy = mobile ? 0.37 : 0.21, share = mobile ? 0.88 : 0.46;
           front.copy(cam.position).addScaledVector(fwd, depth).addScaledVector(right, sx * depth * tanH).addScaledVector(up, sy * depth * tanV);
           const t = amount * amount * (3 - 2 * amount);
           pose.position.lerpVectors(wallPos, front, t).addScaledVector(up, Math.sin(t * Math.PI) * 0.35);
@@ -535,7 +535,7 @@ export class GalleryEngine {
     const c = this.goalCam;
     c.fov = mobile ? 56 : 43; c.aspect = this.camera.aspect; c.updateProjectionMatrix();
     c.position.copy(this.cameraGoal); c.lookAt(this.target); c.updateMatrixWorld();
-    this.ray.setFromCamera(new T.Vector2(mobile ? 0.36 : 0.8, mobile ? -0.2 : -0.6), c);
+    this.ray.setFromCamera(new T.Vector2(mobile ? 0.52 : 0.8, mobile ? -0.1 : -0.6), c);
     const { origin, direction } = this.ray.ray;
     const t = direction.y < -0.01 ? -origin.y / direction.y : 6;
     this.spot.copy(origin).addScaledVector(direction, t).setY(0);

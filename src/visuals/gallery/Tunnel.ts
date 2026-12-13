@@ -138,7 +138,8 @@ export class Tunnel {
     this.texture.colorSpace = T.SRGBColorSpace;
     this.texture.anisotropy = 4;
     this.texture.minFilter = T.LinearMipmapLinearFilter;
-    cells.forEach((src, i) => {
+    // With GIFs on every wall slot the case-study atlas is unused, so its captures are not fetched.
+    if (gifCount() === 0) cells.forEach((src, i) => {
       const img = new Image(); img.decoding = 'async';
       img.onload = () => {
         if (this.disposed) return;
@@ -184,7 +185,9 @@ export class Tunnel {
     // five in six everywhere (the opening zoom and every project stretch), in a pattern that turns from ring to ring. The case studies themselves pop up front and center. GIFs are dealt in order,
     // so neighbours never repeat.
     const gifTotal = gifCount();
-    const isGif = (ri: number, k: number) => gifTotal > 0 && (k + ri * 2) % 6 !== 0;
+    // Every wall slot is a GIF (Ujjawal: the GIFs look cooler and the case studies are in the middle anyway).
+    // The case-study atlas below stays only as the fallback when no GIF loops are listed.
+    const isGif = (_ri: number, _k: number) => gifTotal > 0;
     const m = new T.Matrix4(), turn = new T.Matrix4(), tilt = new T.Matrix4(), scale = new T.Matrix4(), q = new T.Quaternion(), axis = new T.Vector3(0, 0, 1);
     const screens: { matrix: T.Matrix4; cell: number; spin: number; shade: number }[] = [];
     const gifSlots: GifSlot[] = [];

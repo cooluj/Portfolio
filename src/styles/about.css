@@ -103,12 +103,13 @@ section#about.hm-about {
 
 /* large glyph art, drawn on its construction grid */
 .inv-art-box {
-  aspect-ratio: 4 / 3; max-width: 100%; display: grid; place-items: center;
+  position: relative; aspect-ratio: 4 / 3; max-width: 100%;
   border: 1px solid var(--line); border-radius: 0.5rem;
   background: color-mix(in srgb, var(--bg) 55%, transparent);
   color: var(--ember);
 }
-.inv-art { display: block; height: 84%; width: auto; aspect-ratio: 1; stroke-width: 0.5px; overflow: visible; }
+.inv-art { display: block; stroke-width: 0.5px; overflow: visible; }
+.inv-art-box .inv-art { position: absolute; inset: 0; margin: auto; height: 84%; width: auto; aspect-ratio: 1; }
 .inv-art-grid { stroke: var(--line); stroke-width: 0.06px; stroke-linecap: butt; }
 .inv-art .f { fill: color-mix(in srgb, var(--ember) 16%, transparent); }
 
@@ -118,8 +119,8 @@ section#about.hm-about {
   border: 1px solid var(--line); border-radius: 0.5rem; padding: 1.25rem 1.5rem;
   background: color-mix(in srgb, var(--bg) 55%, transparent);
 }
-.inv-art-mini { height: 100%; max-height: 9rem; aspect-ratio: 1; color: var(--ember); }
-.inv-art-mini .inv-art { height: 100%; stroke-width: 0.75px; }
+.inv-art-mini { width: 8rem; color: var(--ember); }
+.inv-art-mini .inv-art { width: 100%; height: auto; aspect-ratio: 1; stroke-width: 0.75px; }
 .inv-chipbox-in { min-width: 0; }
 .inv-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; padding: 0; }
 .inv-chips li {

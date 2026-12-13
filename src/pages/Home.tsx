@@ -1,5 +1,5 @@
 import CopyEmail from '../components/CopyEmail';
-import Inventory, { InventoryTeaser } from '../components/Inventory';
+import Inventory from '../components/Inventory';
 import { useHead } from '../components/useHead';
 import Toolkit from '../components/Toolkit';
 import { useReveal } from '../components/useReveal';
@@ -106,9 +106,6 @@ export default function Home() {
               alt="Ujjawal Agrawal in a dark blazer at sunset, with the Seattle skyline behind him"
               loading="lazy"
             />
-          </div>
-          <div className="hm-about-teaser rv">
-            <InventoryTeaser />
           </div>
         </div>
       </section>
