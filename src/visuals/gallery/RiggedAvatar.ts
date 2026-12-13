@@ -53,8 +53,8 @@ const FIGURE_LIGHT = /* glsl */`
   float avHairM = 0.0;
   #if defined( FIGURE_OUTFIT ) && defined( USE_MAP )
     avHairM = step( 0.5, vMapUv.x ) * step( vMapUv.x, 0.75 );
-    // painted highlight texels on the hair: kept on the lit side, the base black elsewhere
-    float avHiK = avHairM * smoothstep( 0.12, 0.3, avLum );
+    // painted highlight slivers on the hair: kept on the lit side, the base black elsewhere
+    float avHiK = avHairM * smoothstep( 0.03, 0.08, avLum );
     float avHairLit = smoothstep( -0.05 - avW, -0.05 + avW, avNL );
     avAlbedo = mix( avAlbedo, vec3( 0.0095, 0.009, 0.013 ), avHiK * ( 1.0 - avHairLit ) );
     avTop *= 1.0 - avHairM;
@@ -63,13 +63,19 @@ const FIGURE_LIGHT = /* glsl */`
   avTone = mix( avTone, vec3( 1.0 ), avEyes * 0.5 );
   vec3 avColor = avAlbedo * ( avTone + avRoom * 0.12 );
   #if defined( FIGURE_OUTFIT ) && defined( FIGURE_HATCH )
-    // line tone over the whole shadow, drawn on the body (no swimming), faded out when too fine to draw
-    float avHc = dot( vAvObj, vec3( 0.7071, 0.7071, 0.0 ) ) / 0.012;
+    // a light line tone in the core shadows only (turned well away from the key, or under the
+    // collar, the hem and between the legs), drawn on the body so it never swims, and faded to an
+    // even tone where its lines would be finer than a few pixels
+    float avHc = dot( vAvObj, vec3( 0.7071, 0.7071, 0.0 ) ) / 0.02;
     float avHw = fwidth( avHc );
     float avHp = abs( fract( avHc ) - 0.5 );
-    float avHatch = 1.0 - smoothstep( 0.22 - avHw, 0.22 + avHw, avHp );
-    avHatch = mix( avHatch, 0.44, smoothstep( 0.18, 0.4, avHw ) );
-    avColor *= 1.0 - 0.25 * avHatch * ( 1.0 - avLit ) * ( 1.0 - avHairM );
+    float avHatch = 1.0 - smoothstep( 0.2 - avHw, 0.2 + avHw, avHp );
+    avHatch = mix( avHatch, 0.4, smoothstep( 0.18, 0.4, avHw ) );
+    float avCore = 1.0 - smoothstep( -0.3, -0.1, avNL );
+    #ifdef FIGURE_AO
+      avCore = max( avCore, 1.0 - avAo );
+    #endif
+    avColor *= 1.0 - 0.15 * avHatch * avCore * ( 1.0 - avLit ) * ( 1.0 - avHairM );
   #endif
   // crisp blue rim on the far edge, so the black shirt and hair separate from the room
   float avFres = 1.0 - clamp( dot( avN, avV ), 0.0, 1.0 );
@@ -79,7 +85,10 @@ const FIGURE_LIGHT = /* glsl */`
   #ifdef FIGURE_SKIN
     float avRim = 0.3 * smoothstep( 0.72 - avRimW, 0.72 + avRimW, avRimV );
   #else
-    float avRim = 0.6 * smoothstep( 0.56 - avRimW, 0.56 + avRimW, avRimV );
+    // on the hair only a thin, dim sliver of rim stays at the very edge, so it reads as inked
+    // black hair rather than a glossy band
+    float avRimT = mix( 0.56, 0.76, avHairM );
+    float avRim = mix( 0.6, 0.22, avHairM ) * smoothstep( avRimT - avRimW, avRimT + avRimW, avRimV );
   #endif
   avColor = mix( avColor, vec3( 0.26, 0.5, 1.0 ) * ( 0.55 + avLum ), avRim * ( 1.0 - avEyes ) );
   avColor = mix( avColor, 0.64 + 0.36 * ( 1.0 - exp( -( avColor - 0.64 ) / 0.36 ) ), step( 0.64, avColor ) );
