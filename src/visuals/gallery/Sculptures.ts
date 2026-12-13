@@ -9,7 +9,7 @@ const mesh = (g: T.BufferGeometry, m: T.Material, parent: T.Group, x = 0, y = 0,
 /** Project-specific objects. Every surface is live geometry, including the book's individual leaves. */
 export function createSculpture(index: number, surface: Surface): Sculpture {
   const group = new T.Group();
-  const chrome = surface(0x9eafce, 0.92, 0.22);
+  const chrome = surface(0xbbb6b1, 0.92, 0.22);
   const animations: ((time: number, open: number) => void)[] = [];
   if (index === 0) {
     const center = mesh(new T.IcosahedronGeometry(0.22, 1), surface(0xb5a2ff, 0.7, 0.2, 0x24203a), group, 0, 0.4);
@@ -27,15 +27,24 @@ export function createSculpture(index: number, surface: Surface): Sculpture {
       animations.push((t, open) => { r.rotation.y = Math.sin(t * 0.6 + i * 0.6) * 0.4; r.position.y = 0.1 + i * (0.17 + open * 0.07); });
     }
   } else if (index === 2) {
-    const white = surface(0xa5c4d5, 0.55, 0.4);
-    mesh(new T.SphereGeometry(0.14, 16, 10), white, group, 0, 1.08);
-    mesh(new T.CapsuleGeometry(0.18, 0.25, 4, 12), white, group, 0, 0.7);
-    for (const s of [-1, 1]) {
-      const arm = mesh(new T.CapsuleGeometry(0.06, 0.4, 3, 10), white, group, s * 0.29, 0.68); arm.rotation.z = s * 0.17;
-      mesh(new T.CapsuleGeometry(0.07, 0.38, 3, 10), white, group, s * 0.1, 0.22);
+    // PainSights: the team 3D printed a mock EEG headset for the demo. A lattice dome of
+    // bands with electrode nodes, and one pulsing ember node where the scan finds pain.
+    const band = surface(0xd8d2cb, 0.75, 0.3), node = surface(0x2a2623, 0.4, 0.5);
+    const dome = new T.Group(); dome.position.y = 0.5; group.add(dome);
+    for (let i = 0; i < 4; i++) {
+      const meridian = mesh(new T.TorusGeometry(0.42, 0.018, 8, 64, Math.PI), band, dome);
+      meridian.rotation.y = (i / 4) * Math.PI;
     }
-    const pain = mesh(new T.SphereGeometry(0.10, 12, 8), surface(0xff714c, 0.2, 0.2, 0x8f1a07), group, -0.1, 0.57, 0.15);
-    animations.push(t => { const pulse = 1 + Math.sin(t * 2.7) * 0.13; pain.scale.setScalar(pulse); group.rotation.y = Math.sin(t * 0.35) * 0.35; });
+    for (const [y, r] of [[0.16, 0.39], [0.3, 0.3]] as const) {
+      const ring = mesh(new T.TorusGeometry(r, 0.016, 8, 64), band, dome, 0, y); ring.rotation.x = Math.PI / 2;
+    }
+    const base = mesh(new T.TorusGeometry(0.42, 0.024, 8, 64), band, dome); base.rotation.x = Math.PI / 2;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      mesh(new T.SphereGeometry(0.034, 12, 8), node, dome, Math.cos(a) * 0.39, 0.16, Math.sin(a) * 0.39);
+    }
+    const pain = mesh(new T.SphereGeometry(0.06, 16, 10), surface(0xff6b35, 0.2, 0.25, 0xb83a10), dome, 0.21, 0.3, 0.21);
+    animations.push(t => { const pulse = 1 + Math.sin(t * 2.7) * 0.18; pain.scale.setScalar(pulse); dome.rotation.y = t * 0.22; });
   } else if (index === 3) {
     const ink = surface(0x2c2823, 0.1, 0.65), paper = surface(0xe8dac0, 0, 0.8);
     const left = new T.Group(), right = new T.Group(); group.add(left, right); group.position.y = 0.38;

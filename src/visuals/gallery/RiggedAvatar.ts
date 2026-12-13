@@ -40,14 +40,19 @@ export class Avatar {
       const walk = gltf.animations.find(c => c.name.toLowerCase() === 'walk');
       if (idle) { this.idle = this.mixer.clipAction(idle); this.idle.play(); }
       if (walk) { this.walk = this.mixer.clipAction(walk); this.walk.play(); this.walk.setEffectiveWeight(0); }
-      this.head = gltf.scene.getObjectByName('mixamorigHead');
+      this.head = gltf.scene.getObjectByName('mixamorigHead') ?? gltf.scene.getObjectByName('head') ?? gltf.scene.getObjectByName('Head');
       const skins: T.SkinnedMesh[] = [];
       gltf.scene.traverse(o => {
         if (!(o instanceof T.Mesh)) return;
+        // Keep the character's own textured materials (skin, hair, shirt, trousers, shoes).
+        // Only an untextured placeholder material gets the gallery surface.
         const old = Array.isArray(o.material) ? o.material : [o.material];
-        const joint = old.some(m => /joint/i.test(m.name));
-        o.material = surface(joint ? 0x14202d : 0x657c93, joint ? 0.68 : 0.82, joint ? 0.48 : 0.29);
-        old.forEach(m => m.dispose());
+        const textured = old.some(m => (m as T.MeshStandardMaterial).map);
+        if (!textured) {
+          const joint = old.some(m => /joint/i.test(m.name));
+          o.material = surface(joint ? 0x1c1a18 : 0x8a7f76, joint ? 0.68 : 0.82, joint ? 0.48 : 0.29);
+          old.forEach(m => m.dispose());
+        }
         o.castShadow = true; o.receiveShadow = true;
         if (o instanceof T.SkinnedMesh) { o.frustumCulled = false; skins.push(o); }
       });
