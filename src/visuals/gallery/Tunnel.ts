@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { caseStudies } from '../../data/work';
 import { tunnelTextures } from './tunnelTextures';
+import { PersonalScreens } from './PersonalScreens';
 
 /** Images already in public/images/gallery, used only if the tunnel texture list is empty. */
 const fallback: Record<string, string[]> = {
@@ -104,8 +105,9 @@ export class Tunnel {
   private owned: { dispose(): void }[] = [];
   /** Tunnel-local z where each project stretch starts and ends (five stretches, equal length). */
   readonly stretches: number[] = [];
+  private personal: PersonalScreens;
 
-  constructor(maxTexture: number, small: boolean, base: string) {
+  constructor(maxTexture: number, small: boolean, base: string, still = false) {
     this.group.name = 'Project tunnel';
     // Cells, grouped by project in caseStudies order.
     const lists = caseStudies.map(c => {
@@ -224,6 +226,8 @@ export class Tunnel {
     const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(pos, 3)); sg.setAttribute('color', new T.BufferAttribute(col, 3));
     const starField = new T.Points(sg, new T.PointsMaterial({ size: small ? 0.42 : 0.32, vertexColors: true, transparent: true, opacity: 0.85, fog: false, sizeAttenuation: true, toneMapped: false }));
     this.group.add(starField);
+    this.personal = new PersonalScreens({ radius: R, arc: ARC, height: H, stretches: this.stretches, pitch: PITCH, small, still, base });
+    this.group.add(this.personal.group);
     this.owned.push(geometry, this.material, this.texture, disc, coreTex, haloTex, coreMat, halo.material, back.geometry, back.material as T.Material, sg, starField.material);
   }
 
@@ -233,14 +237,17 @@ export class Tunnel {
     return this.stretches.length - 2;
   }
 
-  update(time: number) {
+  /** cameraZ is the camera's tunnel-local z; active is true only while flying the tunnel act. */
+  update(time: number, cameraZ = 0, active = false) {
     this.material.uniforms.uTime.value = time;
+    this.personal.update(cameraZ, active);
     if (this.dirty) { this.dirty = false; this.texture.needsUpdate = true; }
   }
 
   dispose() {
     this.disposed = true;
     this.mesh.dispose();
+    this.personal.dispose();
     this.owned.forEach(o => o.dispose());
     this.group.removeFromParent();
   }

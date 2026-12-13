@@ -131,7 +131,7 @@ export class GalleryEngine {
     this.room.add(...this.scene.children); this.scene.add(this.room);
     if (this.webgl) {
       const r = this.renderer as T.WebGLRenderer;
-      this.tunnel = new Tunnel(r.capabilities.maxTextureSize, host.clientWidth < 600, import.meta.env.BASE_URL);
+      this.tunnel = new Tunnel(r.capabilities.maxTextureSize, host.clientWidth < 600, import.meta.env.BASE_URL, this.motion.matches);
       this.tunnel.group.position.copy(this.tunnelOrigin); this.scene.add(this.tunnel.group);
       // A blue-white veil on the lens: the passage through the core into the room.
       this.flash = new T.Mesh(new T.PlaneGeometry(4, 4), new T.MeshBasicMaterial({ color: 0xdce8ff, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false, fog: false }));
@@ -314,7 +314,7 @@ export class GalleryEngine {
     this.camera.updateMatrixWorld();
     this.wasInRoom = inRoom;
     this.room.visible = inRoom;
-    if (this.tunnel) { this.tunnel.group.visible = !inRoom; this.tunnel.update(this.time); }
+    if (this.tunnel) { this.tunnel.group.visible = !inRoom; this.tunnel.update(this.time, this.camera.position.z - this.tunnelOrigin.z, animated && flight && act === 'tunnel'); }
     const veil = !flight ? 0 : act === 'tunnel' ? smooth(0.8, 1, local) : act === 'gallery' ? 1 - smooth(0, 0.05, g) : 0;
     if (this.flash) { this.flash.visible = veil > 0.002; this.flash.material.opacity = Math.min(1, veil * 1.15); this.flash.material.color.setHex(0x1f56ff).lerp(this.veilWhite, smooth(0.45, 1, veil)); }
     const opaque = inRoom ? 0 : 1;
