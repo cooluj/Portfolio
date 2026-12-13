@@ -83,7 +83,7 @@ export function CaseHeader({ slug, lede, meta }: HeaderProps) {
 
 export function Block({ n, title, children }: { n: string; title: string; children: ReactNode }) {
   return (
-    <section className="cs-block rv" aria-labelledby={`b-${n}`}>
+    <section id={`section-${n}`} className="cs-block rv" aria-labelledby={`b-${n}`}>
       <h2 id={`b-${n}`}>
         <span className="n" aria-hidden="true">{n}</span>
         {title}

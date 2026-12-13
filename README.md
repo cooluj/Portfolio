@@ -33,6 +33,8 @@ What each figure on the site is. Captures are screenshots of the real thing; moc
 
 - Eventully landing page and club directory (`eventully-landing.webp`, `eventully-directory.webp`): captures from a local run of the Eventully codebase.
 - Eventully earlier design (`eventully-earlier.webp`): capture of the July 2026 rebuild, from the project's git history.
+- Clubly preference survey and recommendation detail (`clubly-survey.webp`, `clubly-match.webp`): exports of high-fidelity Figma design explorations, not production interfaces. The recommendation score is prototype content.
+- Eventully matching visualization: maximum scoring contributions verified against `matching.py` at Eventully-Project commit `3dd9465907fd303cacdb7e6a88d4377963e24ff3` (55 category points, up to 35 major points, 10 commitment points). Scores are heuristics, not probabilities.
 - Eventully version one search box: mock, built in JSX and CSS on the case page. The first prototype was never deployed.
 - Eventully "two paths" diagram and version-one mock: in-page components, not captures.
 - Superpowr landing page before (`superpowr-landing-before.webp`): capture from the Wayback Machine archive of superpowr.ai, April 2026.

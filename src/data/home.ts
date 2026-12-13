@@ -8,9 +8,9 @@ export const featured: Featured[] = [
   {
     slug: 'eventully',
     title: 'Eventully',
-    kicker: 'Founder · live at eventully.org · 2024 to now',
+    kicker: 'Founder · previously deployed · 2024 to now',
     problem: 'UW has 1,231 student organizations and students still said there was nothing to do. Supply was never the problem. Discovery was.',
-    call: 'Testing showed two kinds of user, not one. I served both: filters for people who know what they want, AI search for people who only know the feeling, and a transparent match score on every result.',
+    call: 'User testing shaped two discovery paths: search and filters for students with a goal, guided preferences for students still exploring, and explainable recommendations from the same campus directory.',
     image: { src: 'eventully-landing.webp', alt: 'Eventully landing page: Find Your People, Run Your Club, with an AI search preview and a club match score', pos: '0% 35%' },
   },
   {
