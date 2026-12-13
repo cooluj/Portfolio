@@ -1,0 +1,596 @@
+{
+  "earth-limb": {
+    "src": "videos/tunnel/sprites/earth-limb.webp",
+    "cols": 4,
+    "rows": 5,
+    "frames": 20,
+    "fps": 10,
+    "w": 160,
+    "h": 100
+  },
+  "warp-tunnel": {
+    "src": "videos/tunnel/sprites/warp-tunnel.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 24,
+    "fps": 8.597,
+    "w": 160,
+    "h": 100
+  },
+  "space-walk": {
+    "src": "videos/tunnel/sprites/space-walk.webp",
+    "cols": 3,
+    "rows": 5,
+    "frames": 15,
+    "fps": 9.73,
+    "w": 160,
+    "h": 100
+  },
+  "comet-run": {
+    "src": "videos/tunnel/sprites/comet-run.webp",
+    "cols": 3,
+    "rows": 5,
+    "frames": 15,
+    "fps": 10,
+    "w": 160,
+    "h": 100
+  },
+  "moon-clouds": {
+    "src": "videos/tunnel/sprites/moon-clouds.webp",
+    "cols": 4,
+    "rows": 5,
+    "frames": 20,
+    "fps": 10,
+    "w": 160,
+    "h": 100
+  },
+  "violet-nebula": {
+    "src": "videos/tunnel/sprites/violet-nebula.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 24,
+    "fps": 9,
+    "w": 160,
+    "h": 100
+  },
+  "color-burst": {
+    "src": "videos/tunnel/sprites/color-burst.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 24,
+    "fps": 9.231,
+    "w": 160,
+    "h": 100
+  },
+  "star-barrage": {
+    "src": "videos/tunnel/sprites/star-barrage.webp",
+    "cols": 2,
+    "rows": 7,
+    "frames": 14,
+    "fps": 9.882,
+    "w": 160,
+    "h": 100
+  },
+  "golden-wind": {
+    "src": "videos/tunnel/sprites/golden-wind.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 24,
+    "fps": 8,
+    "w": 160,
+    "h": 100
+  },
+  "galaxy-portal": {
+    "src": "videos/tunnel/sprites/galaxy-portal.webp",
+    "cols": 3,
+    "rows": 3,
+    "frames": 9,
+    "fps": 9.818,
+    "w": 160,
+    "h": 100
+  },
+  "glowing-eyes": {
+    "src": "videos/tunnel/sprites/glowing-eyes.webp",
+    "cols": 3,
+    "rows": 4,
+    "frames": 12,
+    "fps": 9.931,
+    "w": 160,
+    "h": 100
+  },
+  "city-swing": {
+    "src": "videos/tunnel/sprites/city-swing.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 24,
+    "fps": 9.29,
+    "w": 160,
+    "h": 100
+  },
+  "freeway-light-trails": {
+    "src": "videos/tunnel/sprites/freeway-light-trails.webp",
+    "cols": 1,
+    "rows": 7,
+    "frames": 7,
+    "fps": 9.882,
+    "w": 160,
+    "h": 100
+  },
+  "pink-portrait": {
+    "src": "videos/tunnel/sprites/pink-portrait.webp",
+    "cols": 4,
+    "rows": 5,
+    "frames": 20,
+    "fps": 10,
+    "w": 160,
+    "h": 100
+  },
+  "sky-fall": {
+    "src": "videos/tunnel/sprites/sky-fall.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 24,
+    "fps": 8.862,
+    "w": 160,
+    "h": 100
+  },
+  "red-flare": {
+    "src": "videos/tunnel/sprites/red-flare.webp",
+    "cols": 2,
+    "rows": 4,
+    "frames": 8,
+    "fps": 10.667,
+    "w": 160,
+    "h": 100
+  },
+  "pink-planet": {
+    "src": "videos/tunnel/sprites/pink-planet.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 24,
+    "fps": 7.291,
+    "w": 160,
+    "h": 100
+  },
+  "speaker-pulse": {
+    "src": "videos/tunnel/sprites/speaker-pulse.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 22,
+    "fps": 10.154,
+    "w": 160,
+    "h": 100
+  },
+  "stardust-waltz": {
+    "src": "videos/tunnel/sprites/stardust-waltz.webp",
+    "cols": 3,
+    "rows": 7,
+    "frames": 21,
+    "fps": 10.08,
+    "w": 160,
+    "h": 100
+  },
+  "earth-at-night": {
+    "src": "videos/tunnel/sprites/earth-at-night.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 24,
+    "fps": 9,
+    "w": 160,
+    "h": 100
+  },
+  "purple-car-night": {
+    "src": "videos/tunnel/sprites/purple-car-night.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 23,
+    "fps": 10.036,
+    "w": 160,
+    "h": 100
+  },
+  "burning-city": {
+    "src": "videos/tunnel/sprites/burning-city.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 24,
+    "fps": 7.68,
+    "w": 160,
+    "h": 100
+  },
+  "star-guardian": {
+    "src": "videos/tunnel/sprites/star-guardian.webp",
+    "cols": 4,
+    "rows": 4,
+    "frames": 16,
+    "fps": 9.846,
+    "w": 160,
+    "h": 100
+  },
+  "golf-swing": {
+    "src": "videos/tunnel/sprites/golf-swing.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 23,
+    "fps": 10.036,
+    "w": 160,
+    "h": 100
+  },
+  "shooting-star": {
+    "src": "videos/tunnel/sprites/shooting-star.webp",
+    "cols": 2,
+    "rows": 4,
+    "frames": 8,
+    "fps": 9.6,
+    "w": 160,
+    "h": 100
+  },
+  "sky-girl": {
+    "src": "videos/tunnel/sprites/sky-girl.webp",
+    "cols": 3,
+    "rows": 6,
+    "frames": 17,
+    "fps": 10.2,
+    "w": 160,
+    "h": 100
+  },
+  "event-horizon": {
+    "src": "videos/tunnel/sprites/event-horizon.webp",
+    "cols": 2,
+    "rows": 5,
+    "frames": 10,
+    "fps": 9.6,
+    "w": 160,
+    "h": 100
+  },
+  "blue-night-drive": {
+    "src": "videos/tunnel/sprites/blue-night-drive.webp",
+    "cols": 4,
+    "rows": 5,
+    "frames": 20,
+    "fps": 10,
+    "w": 160,
+    "h": 100
+  },
+  "looking-up": {
+    "src": "videos/tunnel/sprites/looking-up.webp",
+    "cols": 4,
+    "rows": 5,
+    "frames": 20,
+    "fps": 10,
+    "w": 160,
+    "h": 100
+  },
+  "sword-glow": {
+    "src": "videos/tunnel/sprites/sword-glow.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 24,
+    "fps": 8,
+    "w": 160,
+    "h": 100
+  },
+  "orange-haze": {
+    "src": "videos/tunnel/sprites/orange-haze.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 24,
+    "fps": 8,
+    "w": 160,
+    "h": 100
+  },
+  "night-rain": {
+    "src": "videos/tunnel/sprites/night-rain.webp",
+    "cols": 3,
+    "rows": 4,
+    "frames": 12,
+    "fps": 9.931,
+    "w": 160,
+    "h": 100
+  },
+  "lotus-bloom": {
+    "src": "videos/tunnel/sprites/lotus-bloom.webp",
+    "cols": 3,
+    "rows": 6,
+    "frames": 18,
+    "fps": 9.818,
+    "w": 160,
+    "h": 100
+  },
+  "dusk-dance": {
+    "src": "videos/tunnel/sprites/dusk-dance.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 23,
+    "fps": 10.222,
+    "w": 160,
+    "h": 100
+  },
+  "glass-in-hand": {
+    "src": "videos/tunnel/sprites/glass-in-hand.webp",
+    "cols": 2,
+    "rows": 7,
+    "frames": 14,
+    "fps": 9.882,
+    "w": 160,
+    "h": 100
+  },
+  "rural-sunset-drive": {
+    "src": "videos/tunnel/sprites/rural-sunset-drive.webp",
+    "cols": 4,
+    "rows": 4,
+    "frames": 16,
+    "fps": 10.105,
+    "w": 160,
+    "h": 100
+  },
+  "hallway-glow": {
+    "src": "videos/tunnel/sprites/hallway-glow.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 23,
+    "fps": 10.222,
+    "w": 160,
+    "h": 100
+  },
+  "cloud-sea": {
+    "src": "videos/tunnel/sprites/cloud-sea.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 24,
+    "fps": 8,
+    "w": 160,
+    "h": 100
+  },
+  "cockpit-orbit": {
+    "src": "videos/tunnel/sprites/cockpit-orbit.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 24,
+    "fps": 9.29,
+    "w": 160,
+    "h": 100
+  },
+  "violet-particles": {
+    "src": "videos/tunnel/sprites/violet-particles.webp",
+    "cols": 1,
+    "rows": 5,
+    "frames": 5,
+    "fps": 10,
+    "w": 160,
+    "h": 100
+  },
+  "falling-petals": {
+    "src": "videos/tunnel/sprites/falling-petals.webp",
+    "cols": 3,
+    "rows": 5,
+    "frames": 15,
+    "fps": 10,
+    "w": 160,
+    "h": 100
+  },
+  "pixel-campfire": {
+    "src": "videos/tunnel/sprites/pixel-campfire.webp",
+    "cols": 2,
+    "rows": 5,
+    "frames": 10,
+    "fps": 9.6,
+    "w": 160,
+    "h": 100
+  },
+  "comet-sky": {
+    "src": "videos/tunnel/sprites/comet-sky.webp",
+    "cols": 4,
+    "rows": 5,
+    "frames": 20,
+    "fps": 10,
+    "w": 160,
+    "h": 100
+  },
+  "headphones-on": {
+    "src": "videos/tunnel/sprites/headphones-on.webp",
+    "cols": 4,
+    "rows": 5,
+    "frames": 20,
+    "fps": 10,
+    "w": 160,
+    "h": 100
+  },
+  "starry-hill": {
+    "src": "videos/tunnel/sprites/starry-hill.webp",
+    "cols": 4,
+    "rows": 5,
+    "frames": 20,
+    "fps": 10,
+    "w": 160,
+    "h": 100
+  },
+  "live-set": {
+    "src": "videos/tunnel/sprites/live-set.webp",
+    "cols": 3,
+    "rows": 6,
+    "frames": 17,
+    "fps": 9.951,
+    "w": 160,
+    "h": 100
+  },
+  "wall-meadow": {
+    "src": "videos/tunnel/sprites/wall-meadow.webp",
+    "cols": 3,
+    "rows": 6,
+    "frames": 17,
+    "fps": 9.951,
+    "w": 160,
+    "h": 100
+  },
+  "space-tesseract": {
+    "src": "videos/tunnel/sprites/space-tesseract.webp",
+    "cols": 3,
+    "rows": 7,
+    "frames": 21,
+    "fps": 9.844,
+    "w": 160,
+    "h": 100
+  },
+  "golf-win": {
+    "src": "videos/tunnel/sprites/golf-win.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 24,
+    "fps": 9.6,
+    "w": 160,
+    "h": 100
+  },
+  "blue-dusk": {
+    "src": "videos/tunnel/sprites/blue-dusk.webp",
+    "cols": 3,
+    "rows": 7,
+    "frames": 21,
+    "fps": 9.882,
+    "w": 160,
+    "h": 100
+  },
+  "block-treehouse": {
+    "src": "videos/tunnel/sprites/block-treehouse.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 24,
+    "fps": 9.443,
+    "w": 160,
+    "h": 100
+  },
+  "cockpit-tears": {
+    "src": "videos/tunnel/sprites/cockpit-tears.webp",
+    "cols": 4,
+    "rows": 5,
+    "frames": 20,
+    "fps": 10,
+    "w": 160,
+    "h": 100
+  },
+  "ocean-view": {
+    "src": "videos/tunnel/sprites/ocean-view.webp",
+    "cols": 4,
+    "rows": 5,
+    "frames": 20,
+    "fps": 9.796,
+    "w": 160,
+    "h": 100
+  },
+  "desk-rain": {
+    "src": "videos/tunnel/sprites/desk-rain.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 24,
+    "fps": 9.6,
+    "w": 160,
+    "h": 100
+  },
+  "red-supercar": {
+    "src": "videos/tunnel/sprites/red-supercar.webp",
+    "cols": 3,
+    "rows": 7,
+    "frames": 21,
+    "fps": 10.08,
+    "w": 160,
+    "h": 100
+  },
+  "pixel-cafe": {
+    "src": "videos/tunnel/sprites/pixel-cafe.webp",
+    "cols": 3,
+    "rows": 6,
+    "frames": 17,
+    "fps": 9.951,
+    "w": 160,
+    "h": 100
+  },
+  "block-meadow": {
+    "src": "videos/tunnel/sprites/block-meadow.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 24,
+    "fps": 8.113,
+    "w": 160,
+    "h": 100
+  },
+  "night-drive": {
+    "src": "videos/tunnel/sprites/night-drive.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 24,
+    "fps": 9.6,
+    "w": 160,
+    "h": 100
+  },
+  "hands-up": {
+    "src": "videos/tunnel/sprites/hands-up.webp",
+    "cols": 4,
+    "rows": 5,
+    "frames": 20,
+    "fps": 10,
+    "w": 160,
+    "h": 100
+  },
+  "bouldering": {
+    "src": "videos/tunnel/sprites/bouldering.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 24,
+    "fps": 9.6,
+    "w": 160,
+    "h": 100
+  },
+  "orange-hoodie": {
+    "src": "videos/tunnel/sprites/orange-hoodie.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 24,
+    "fps": 7.385,
+    "w": 160,
+    "h": 100
+  },
+  "leg-day": {
+    "src": "videos/tunnel/sprites/leg-day.webp",
+    "cols": 4,
+    "rows": 5,
+    "frames": 19,
+    "fps": 9.913,
+    "w": 160,
+    "h": 100
+  },
+  "wheat-field": {
+    "src": "videos/tunnel/sprites/wheat-field.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 24,
+    "fps": 10.141,
+    "w": 160,
+    "h": 100
+  },
+  "llama-walk": {
+    "src": "videos/tunnel/sprites/llama-walk.webp",
+    "cols": 4,
+    "rows": 5,
+    "frames": 20,
+    "fps": 10,
+    "w": 160,
+    "h": 100
+  },
+  "duo-on-stage": {
+    "src": "videos/tunnel/sprites/duo-on-stage.webp",
+    "cols": 4,
+    "rows": 6,
+    "frames": 22,
+    "fps": 10.154,
+    "w": 160,
+    "h": 100
+  },
+  "snow-scarf": {
+    "src": "videos/tunnel/sprites/snow-scarf.webp",
+    "cols": 3,
+    "rows": 4,
+    "frames": 12,
+    "fps": 9.931,
+    "w": 160,
+    "h": 100
+  }
+}

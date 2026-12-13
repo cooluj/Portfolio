@@ -12,11 +12,12 @@
 // Needs ffmpeg and ffprobe on the PATH. No npm install.
 //
 // How a loop is cut:
-//   - A clip of at most SHORT_MAX seconds is used whole (GIF loops are authored to wrap). If its last frame
+//   - A clip of at most SHORT_MAX seconds is used whole (GIF loops are authored to wrap, cuts included). If its last frame
 //     repeats its first, the repeat is dropped so the wrap does not hitch.
 //   - A longer clip gets the window of WIN_MIN to WIN_MAX seconds whose end matches its start best: frames are
 //     compared by SSIM on small gray copies, over a few frames either side of the seam (so motion carries
 //     through it, not just the picture), among windows that move at least half as much as the clip does.
+//     If that seam still jumps (a slow drift never returns), a few frames are crossfaded across it.
 //   - Frames are sampled evenly across the window at about FPS_TARGET, at most MAX_FRAMES; the manifest fps is
 //     frames / window length, so one pass of the sheet lasts exactly the window and frame n-1 flows into frame 0.
 //   - The seam is then checked with ffmpeg's ssim filter on the sheet frames: wrap (last to first) next to the
@@ -34,7 +35,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const panelsFile = join(root, 'src', 'visuals', 'gallery', 'personalPanels.ts');
 const OUT_REL = 'videos/tunnel/sprites';
 
-const SHORT_MAX = 3.0;
+const SHORT_MAX = 3.3;
 const WIN_MIN = 2.0;
 const WIN_MAX = 3.0;
 const FPS_TARGET = 10;
@@ -117,7 +118,7 @@ function chooseLoop(gray, fps) {
     // Whole clip. A repeated first frame at the end would show twice in a row at the wrap: drop it.
     const dup = N > 4 && dist(N - 1, 0) < 0.004 && dist(1, 0) > 0.004;
     if (dup) N -= 1;
-    return { start: 0, len: N, how: dup ? 'whole clip (repeated last frame dropped)' : 'whole clip' };
+    return { start: 0, len: N, whole: true, how: dup ? 'whole clip (repeated last frame dropped)' : 'whole clip' };
   }
   const minLen = Math.round(WIN_MIN * fps), maxLen = Math.min(Math.round(WIN_MAX * fps), N - 3);
   // How much the clip moves per sprite step, to keep the search away from windows that stand still.
@@ -163,46 +164,79 @@ function grid(n) {
 
 /** ffmpeg ssim between consecutive sheet frames, wrap included: { wrap, step } (SSIM, 1 = identical). */
 function seamCheck(dir, n) {
-  copyFileSync(join(dir, 'f000.png'), join(dir, `f${String(n).padStart(3, '0')}.png`));
+  const wrapCopy = join(dir, `f${String(n).padStart(3, '0')}.ppm`);
+  copyFileSync(join(dir, 'f000.ppm'), wrapCopy);
   const stats = join(dir, 'ssim.txt');
-  run('ffmpeg', ['-v', 'error', '-framerate', '1', '-i', join(dir, 'f%03d.png'), '-framerate', '1', '-start_number', '1', '-i', join(dir, 'f%03d.png'),
+  run('ffmpeg', ['-v', 'error', '-framerate', '1', '-i', join(dir, 'f%03d.ppm'), '-framerate', '1', '-start_number', '1', '-i', join(dir, 'f%03d.ppm'),
     '-filter_complex', `[0:v]trim=end_frame=${n}[a];[1:v]trim=end_frame=${n}[b];[a][b]ssim=stats_file=${stats}`, '-f', 'null', '-']);
+  rmSync(wrapCopy);
   const vals = readFileSync(stats, 'utf8').trim().split('\n').map(l => Number(l.match(/All:([\d.]+)/)?.[1]));
   return { wrap: vals[vals.length - 1], step: median(vals.slice(0, -1)) };
 }
+
+/** Source frames (indices) at sheet size as rgb24 buffers, keyed by index. */
+function rgbFrames(file, indices) {
+  const sorted = [...new Set(indices)].sort((a, b) => a - b);
+  const select = sorted.map(k => `eq(n\\,${k})`).join('+');
+  const buf = run('ffmpeg', ['-v', 'error', '-i', file, '-vf', `select='${select}',scale=${W}:${H}:flags=lanczos,format=rgb24`, '-fps_mode', 'passthrough', '-f', 'rawvideo', '-']);
+  const size = W * H * 3;
+  if (buf.length !== sorted.length * size) throw new Error(`${file}: expected ${sorted.length} frames, got ${buf.length / size}`);
+  return new Map(sorted.map((k, i) => [k, buf.subarray(i * size, (i + 1) * size)]));
+}
+
+const mix = (a, b, wb) => { const o = Buffer.alloc(a.length); for (let i = 0; i < a.length; i++) o[i] = Math.round(a[i] * (1 - wb) + b[i] * wb); return o; };
 
 function build(panel, scratch) {
   const file = join(root, 'public', panel.src);
   if (!existsSync(file)) throw new Error(`${panel.id}: missing ${panel.src}`);
   const info = probe(file);
   const gray = grayFrames(file);
+  const N = gray.length;
   const loop = chooseLoop(gray, info.fps);
   const seconds = loop.len / info.fps;
   const n = framesFor(seconds);
   const picks = samples(loop.start, loop.len, n);
   const { cols, rows } = grid(n);
 
-  // The sampled frames at sheet size, then the sheet.
+  // A window cut from a longer clip whose seam still jumps (slow drifts never come back to where they began) gets
+  // a short crossfade: the first K frames fade in from the frames that follow the window (or the last K fade
+  // toward the frames before it), so the last frame flows into the first. Whole clips keep their own wrap.
+  let fade = null;
+  if (loop.len < N && !loop.whole) {
+    const seamD = 1 - ssim(gray[loop.start], gray[loop.start + loop.len]);
+    const stepD = median(picks.slice(1).map((k, i) => 1 - ssim(gray[picks[i]], gray[k])));
+    if (seamD > stepD * 1.5 + 0.02) {
+      const K0 = Math.max(3, Math.min(6, Math.round(n / 4)));
+      let headK = K0; while (headK > 0 && picks[headK - 1] + loop.len >= N) headK--;
+      let tailK = K0; while (tailK > 0 && picks[n - tailK] - loop.len < 0) tailK--;
+      if (Math.max(headK, tailK) >= 2) fade = headK >= tailK ? { side: 'head', k: headK } : { side: 'tail', k: tailK };
+    }
+  }
+  const extra = !fade ? [] : fade.side === 'head' ? picks.slice(0, fade.k).map(p => p + loop.len) : picks.slice(n - fade.k).map(p => p - loop.len);
+  const rgb = rgbFrames(file, [...picks, ...extra]);
+  const frames = picks.map(p => rgb.get(p));
+  if (fade?.side === 'head') for (let i = 0; i < fade.k; i++) frames[i] = mix(frames[i], rgb.get(picks[i] + loop.len), 1 - (i + 1) / (fade.k + 1));
+  if (fade?.side === 'tail') for (let j = 0; j < fade.k; j++) { const i = n - fade.k + j; frames[i] = mix(frames[i], rgb.get(picks[i] - loop.len), (j + 1) / (fade.k + 1)); }
+
   const dir = join(scratch, panel.id);
   mkdirSync(dir, { recursive: true });
-  const select = picks.map(k => `eq(n\\,${k})`).join('+');
-  run('ffmpeg', ['-v', 'error', '-y', '-i', file, '-vf', `select='${select}',scale=${W}:${H}:flags=lanczos,format=rgb24`, '-fps_mode', 'passthrough', '-start_number', '0', join(dir, 'f%03d.png')]);
-  for (let i = 0; i < n; i++) if (!existsSync(join(dir, `f${String(i).padStart(3, '0')}.png`))) throw new Error(`${panel.id}: frame ${i} (source ${picks[i]}) not extracted`);
+  frames.forEach((f, i) => writeFileSync(join(dir, `f${String(i).padStart(3, '0')}.ppm`), Buffer.concat([Buffer.from(`P6\n${W} ${H}\n255\n`), f])));
   const seam = seamCheck(dir, n);
 
   const out = join(outDir, `${panel.id}.webp`);
   let q = Q_START, bytes = 0;
   for (;;) {
-    run('ffmpeg', ['-v', 'error', '-y', '-framerate', '1', '-i', join(dir, 'f%03d.png'),
+    run('ffmpeg', ['-v', 'error', '-y', '-framerate', '1', '-i', join(dir, 'f%03d.ppm'),
       '-vf', `trim=end_frame=${n},tile=${cols}x${rows}:color=black,format=yuv420p`, '-frames:v', '1', '-c:v', 'libwebp', '-quality', String(q), '-compression_level', '6', '-preset', 'picture', out]);
     bytes = statSync(out).size;
     if (bytes <= MAX_BYTES || q <= Q_MIN) break;
     q -= 5;
   }
   const fps = Math.round((n / seconds) * 1000) / 1000;
+  const how = loop.how + (fade ? `, ${fade.k}-frame crossfade at the ${fade.side}` : '');
   return {
     entry: { src: `${OUT_REL}/${panel.id}.webp`, cols, rows, frames: n, fps, w: W, h: H },
-    report: { id: panel.id, source: `${info.width}x${info.height} ${info.fps} fps ${info.duration.toFixed(2)} s`, loop: loop.how,
+    report: { id: panel.id, source: `${info.width}x${info.height} ${info.fps} fps ${info.duration.toFixed(2)} s`, loop: how,
       startS: +(loop.start / info.fps).toFixed(3), seconds: +seconds.toFixed(3), sheet: `${cols * W}x${rows * H}`, quality: q, bytes,
       wrapSsim: +seam.wrap.toFixed(4), stepSsim: +seam.step.toFixed(4) },
   };

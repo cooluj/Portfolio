@@ -387,7 +387,9 @@ export class GalleryEngine {
       const small = this.host.clientWidth < 600;
       const flying = animated && flight && !inRoom && this.visible && !document.hidden;
       if (flying) this.tuneGifBudget(dt, small);
-      const gifCap = !flying ? 0 : this.lowFps ? Math.min(this.gifBudget, small ? 3 : 6) : this.gifBudget;
+      // Ujjawal's test (Dec 13): on a laptop or desktop every loop in view plays as video, with no cap; loops behind the
+      // camera pause. Phones keep the adaptive budget. If his machine struggles, sprite sheets are the fallback.
+      const gifCap = !flying ? 0 : small ? (this.lowFps ? Math.min(this.gifBudget, 3) : this.gifBudget) : 999;
       // The walls around a case-study window step back while it is up (amount and z from the last placement).
       this.tunnel.update(this.time, this.camera.position.z - this.tunnelOrigin.z, gifCap, inRoom ? 0 : this.pop.wallDim, this.pop.wallZ);
       const gifs = String(this.tunnel.playing); if (this.host.dataset.gifs !== gifs) this.host.dataset.gifs = gifs;
@@ -560,12 +562,12 @@ export class GalleryEngine {
         amount = (1 - smooth(7, 9.8, d)) * smooth(1.5, 2.1, d);
         if (amount > 0.002) {
           const pass = 1 - smooth(2.1, 5.2, d);
-          pose.position.set(mobile ? 0 : 0.18 * (1 - pass), 0.22 + pass * pass * 1.4, zw).add(this.tunnelOrigin);
+          pose.position.set(mobile ? 0 : 0.18 * (1 - pass), 0.22 + pass * pass * 0.8, zw).add(this.tunnelOrigin);
           pose.quaternion.setFromEuler(new T.Euler(0.04 + pass * 0.14, mobile ? 0 : -0.1, this.fly.roll + 0.035));
           // Never wider than the view: half of it on a laptop, 86% on a phone (measured where the window is fullest).
-          const fit = (mobile ? 0.86 : 0.55) * 2 * Math.max(d, 3.6) * tanH;
+          const fit = (mobile ? 0.86 : 0.55) * 2 * Math.max(d, 4.4) * tanH;
           pose.width = Math.min(3.2, fit) * (0.5 + 0.5 * (1 - smooth(6.5, 9.8, d)));
-          alpha = smooth(0, 0.35, amount) * smooth(2.3, 3.6, d);
+          alpha = smooth(0, 0.35, amount) * smooth(2.9, 4.4, d);
           if (amount * alpha > wallDim) { wallDim = amount * alpha; wallZ = zw; }
         }
       }

@@ -167,16 +167,14 @@ def _trouser_region(cv, S, knee_z):
         for j, dz in enumerate((0.0, 0.035, 0.07)):
             zc = k - 0.02 + dz
             ln([(1.5 * pi - 0.55, zc + 0.022), (1.5 * pi, zc), (1.5 * pi + 0.5, zc + 0.026)], 1.5, 1.5, 4.0)
-        # inner front of the knee: two short diagonal folds
-        ln([(0.25 * pi, k + 0.05), (0.42 * pi, k + 0.02)], 1.5, 1.5, 3.5)
-        ln([(0.22 * pi, k - 0.01), (0.38 * pi, k - 0.04)], 1.5, 1.5, 3.0)
+        # inner front of the knee: one short diagonal fold
+        ln([(0.24 * pi, k + 0.045), (0.40 * pi, k + 0.015)], 1.2, 1.0, 3.0, 0.8)
         # outer knee fold
         ln([(0.82 * pi, k + 0.03), (0.95 * pi, k)], 1.5, 1.5, 3.0)
-        # the break above the flare, front and outer
-        ln([(0.38 * pi, 0.27), (0.55 * pi, 0.235), (0.72 * pi, 0.25)], 1.5, 1.5, 4.0)
-        ln([(0.85 * pi, 0.22), (1.05 * pi, 0.19)], 1.5, 1.5, 3.0)
-        # hem break where the cuff rests on the shoe
-        ln([(0.30 * pi, 0.15), (0.5 * pi, 0.128), (0.70 * pi, 0.15)], 1.5, 1.5, 4.5)
+        # the break above the flare: one diagonal on the outer front
+        ln([(0.62 * pi, 0.26), (0.80 * pi, 0.215)], 1.2, 1.0, 3.0, 0.8)
+        # hem break where the cuff rests on the shoe: a shallow curve
+        ln([(0.40 * pi, 0.142), (0.5 * pi, 0.134), (0.60 * pi, 0.140)], 1.0, 1.0, 2.5, 0.6)
         # hem stitch line
         P.rect(cv, (0.0 if side == "l" else 0.25) * S, (TR_LEG_V[0] - 0.01) * S,
                (0.25 if side == "l" else 0.5) * S, (TR_LEG_V[0] + 0.004) * S, PALETTE["Trousers"])

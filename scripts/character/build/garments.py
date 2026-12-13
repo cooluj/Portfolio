@@ -642,8 +642,8 @@ def build_shoes(ctx):
             cx = 0.5 * (xmin + xmax)
             toe_lift = 0.012 * smoothstep(0.78, 1.0, t)
             zb = toe_lift
-            z1 = zb + 0.011
-            z3 = 0.046 - 0.010 * t + toe_lift
+            z1 = zb + 0.014
+            z3 = 0.050 - 0.010 * t + toe_lift
             z2 = 0.5 * (z1 + z3)
             zt = (0.122 * (1 - smoothstep(0.0, 0.45, t)) + 0.098 * smoothstep(0.0, 0.45, t) * (1 - smoothstep(0.45, 1.0, t))
                   + 0.070 * smoothstep(0.45, 1.0, t))
@@ -673,7 +673,8 @@ def build_shoes(ctx):
             t_end = svals[end]
             ctr_x = np.mean([p[0] for p in base])
             caps = []
-            for k, (lat, ext) in enumerate(((0.78, 0.011), (0.42, 0.020), (0.08, 0.024))):
+            rr = 0.030 if end == nr else 0.026     # plan radius of the rounded toe and heel
+            for k, (lat, ext) in enumerate(((0.78, 0.63 * rr), (0.42, 0.91 * rr), (0.10, 0.995 * rr))):
                 ring = []
                 for p in base:
                     q = p.copy()

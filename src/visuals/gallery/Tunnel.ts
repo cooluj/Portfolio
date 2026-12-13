@@ -293,7 +293,8 @@ export class Tunnel {
     for (let p = 0; p < this.stretches.length - 1; p++) if (cameraZ - this.stretches[p] < 40) this.loadCells?.(p);
     // Outside the mouth the whole ring is lit (no fog until the far rings); inside, the falloff starts just ahead.
     this.shared.uNear.value = Math.max(4, cameraZ + 1);
-    this.playing = this.gifs.update(cameraZ, gifCap, cameraZ > 2 ? cameraZ + 12 : 18);
+    // Range: every loop ahead within the visible depth of the tunnel (Ujjawal: all of them running).
+    this.playing = this.gifs.update(cameraZ, gifCap, Math.max(cameraZ, 0) + 60);
     if (this.dirty) { this.dirty = false; this.texture.needsUpdate = true; }
   }
 
