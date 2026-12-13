@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Eventully loop</title>
+<link rel="stylesheet" data-stage-fonts href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=block">
+<script src="../stage.js"></script>
+<script src="boxes.js"></script>
+<script src="../director.js"></script>
+</head>
+<body>
+<script>
+/* Hero loop: the real recommendations page from a local Eventully run. The camera reads the
+ * match score and reasons on the first three cards, then returns exactly to the opening frame. */
+const S = Stage;
+S.init({ width: 1440, height: 900 });
+const D = Director({ w: 1240, host: '127.0.0.1:5055' });
+const { cam } = D;
+const m = (k) => BOXES.shots.matches[k];
+const z = (i) => cam.rect(S.union(m('score' + i), m('reasons' + i)), 0.34, 1.9);
+const home = cam.scroll(0);
+const L = 10;
+D.seg({ id: 'm', slug: 'matches', t0: 0, url: '/recommendations', xin: 0,
+  cam: (t) => S.k(t, [[0, home], [0.5, home], [2.3, z(0), 'expoInOut'], [3.5, z(0)], [4.7, z(1), 'expoInOut'], [5.9, z(1)], [7.1, z(2), 'expoInOut'], [7.9, z(2)], [9.5, home, 'expoInOut']]) });
+const rest = [m('card1').x + m('card1').w / 2, m('card1').y - 40];
+const tag = (i) => [m('reasons' + i).x + 70, m('reasons' + i).y + 14];
+D.cursorIn(-1, [0, 0]);
+D.move(0.0, 'm', rest, 'linear', 0.01);
+D.move(0.5, 'm', rest, 'linear', 0.01);
+D.move(2.4, 'm', tag(0), 'expoInOut', 1.7);
+D.move(3.5, 'm', tag(0), 'linear', 0.01);
+D.move(4.8, 'm', tag(1), 'expoInOut', 1.2);
+D.move(5.9, 'm', tag(1), 'linear', 0.01);
+D.move(7.2, 'm', tag(2), 'expoInOut', 1.2);
+D.move(7.9, 'm', tag(2), 'linear', 0.01);
+D.move(9.5, 'm', rest, 'expoInOut', 1.5);
+D.end(L + 1);
+
+window.__render = (t) => D.render(t % L);
+window.__duration = L;
+window.__ready = S.ready();
+</script>
+</body>
+</html>

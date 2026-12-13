@@ -131,21 +131,26 @@ export function AtAGlance({ items }: { items: { k: string; v: ReactNode }[] }) {
 
 const pad = (n: number | string) => (typeof n === 'number' ? String(n).padStart(2, '0') : n);
 
-/** One presentation slide: a numbered kicker, a statement headline a presenter can read aloud, then the body. */
+/**
+ * One presentation slide: a numbered kicker, a statement headline a presenter can read aloud, then the body.
+ * On wide screens a <Lead> placed first in the body sits beside the headline; everything after it runs full width.
+ */
 export function Beat({ n, kicker, title, children, id }: { n: number | string; kicker: string; title: ReactNode; children?: ReactNode; id?: string }) {
   const num = pad(n);
   const sid = id ?? `beat-${num}`;
   return (
-    <section id={sid} className="beat rv" data-beat={kicker} aria-labelledby={`${sid}-h`}>
-      <p className="beat-kicker" aria-hidden="true">
-        <span className="beat-n">{num}</span>
-        <span className="beat-dot">·</span>
-        <span>{kicker}</span>
-      </p>
-      <h2 id={`${sid}-h`} className="beat-title">
-        <span className="sr-only">{num}, {kicker}: </span>
-        {title}
-      </h2>
+    <section id={sid} className="beat rv" data-beat={kicker} data-n={num} aria-labelledby={`${sid}-h`}>
+      <div className="beat-head">
+        <p className="beat-kicker" aria-hidden="true">
+          <span className="beat-n">{num}</span>
+          <span className="beat-dot">·</span>
+          <span>{kicker}</span>
+        </p>
+        <h2 id={`${sid}-h`} className="beat-title">
+          <span className="sr-only">{num}, {kicker}: </span>
+          {title}
+        </h2>
+      </div>
       {children && <div className="beat-body">{children}</div>}
     </section>
   );
@@ -163,7 +168,10 @@ export function Note({ children }: { children: ReactNode }) {
 
 type DecisionOption = { name: string; note: string; chosen?: boolean };
 
-/** The call: the tension as a sentence, the options side by side (the chosen one ruled in ember), the reason underneath. */
+/**
+ * The call: the tension as a sentence, the options side by side (the chosen one ruled in ember), the reason underneath.
+ * Inside a beat whose kicker is already "The call", the panel's own "The call" label is hidden.
+ */
 export function Decision({ question, options, because }: { question: ReactNode; options: DecisionOption[]; because: ReactNode }) {
   const h = useId();
   return (
@@ -230,7 +238,7 @@ export function Evidence({ items }: { items: { claim: ReactNode; kind: string }[
 
 export function Block({ n, title, children }: { n: string; title: string; children: ReactNode }) {
   return (
-    <section id={`section-${n}`} className="cs-block rv" aria-labelledby={`b-${n}`}>
+    <section id={`section-${n}`} className="cs-block rv" aria-labelledby={`b-${n}`} data-beat={title} data-n={n}>
       <h2 id={`b-${n}`}>
         <span className="n" aria-hidden="true">{n}</span>
         {title}

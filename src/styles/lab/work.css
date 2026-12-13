@@ -11,6 +11,7 @@
 /* The ceiling projection fills only the middle of its photo, so every layout crops in on it. `scale` composes with
    the hover transforms the layouts already use. */
 .hm-work img[src$='/ebook-ceiling-projection.webp'] { scale: 1.4; transform-origin: 53% 40%; }
+.hm-work .wkc-media img[src$='/ebook-ceiling-projection.webp'] { scale: 1.15; }
 
 /* ---------- covers: full-bleed 16:7 images, the title over a bottom scrim, the call rises on hover ---------- */
 .wk-covers { display: grid; gap: 0.75rem; margin-inline: calc(-1 * var(--g)); }

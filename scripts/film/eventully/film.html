@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Eventully film</title>
+<link rel="stylesheet" data-stage-fonts href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=block">
+<script src="../stage.js"></script>
+<script src="boxes.js"></script>
+<script src="../director.js"></script>
+</head>
+<body>
+<script>
+/* Eventully case-study film. Every frame inside the browser window is a still captured from a
+ * local run of the real Eventully codebase (scripts/film/eventully/capture.mjs). The film only
+ * moves a camera over those stills, swaps them at the moment the real click happened, and draws a cursor. */
+const S = Stage;
+S.init({ width: 1440, height: 900 });
+const D = Director({ w: 1180, y: 40, host: '127.0.0.1:5055' });
+const { B, cam, shotCam } = D;
+
+// ---------- timing (seconds) ----------
+const C = {
+  title: [0.2, 3.2],
+  landing: 3.6,
+  onboarding: 9.6,
+  matches: 16.9,
+  club: 25.3,
+  events: 31.7,
+  directory: 39.3,
+  officer: 48.1,
+  close: 57.9,
+  end: 61.8,
+};
+const R = (slug, key) => B[slug][key];
+const mid = (r) => S.center(r);
+
+// ---------- 01 Landing ----------
+const stats = { x: 154, y: R('landing', 'count').y, w: 575, h: R('landing', 'count').h };
+const zStats = cam.rect(stats, 0.22, 1.9);
+D.seg({ id: 'landing', slug: 'landing-full', t0: 2.9, url: '/', xin: 0,
+  cam: (t) => S.k(t, [[0, cam.scroll(0)], [C.landing + 1.3, cam.scroll(0)], [C.landing + 2.7, zStats, 'expoInOut'], [C.landing + 3.5, zStats], [C.landing + 4.5, cam.scroll(0), 'expoInOut']]) });
+const findClubs = mid(R('landing', 'findclubs'));
+D.cursorIn(C.landing + 3.9, [1250, 700]);
+D.move(C.landing + 4.9, 'landing', findClubs);
+D.click(C.landing + 5.2, 'landing', findClubs);
+
+// ---------- 02 Onboarding ----------
+const ob = (k) => R('onboarding-empty', k);
+const camOb = cam.at(720, 560, 1.32);
+const camObLow = cam.at(720, 772, 1.32);
+const t2 = C.onboarding;
+const obCam = (t) => S.k(t, [[t2 - 0.4, cam.scroll(0)], [t2 + 0.3, cam.scroll(0)], [t2 + 1.2, camOb, 'expoInOut'], [t2 + 5.3, camOb], [t2 + 6.0, camObLow, 'expoInOut']]);
+const steps = [
+  ['onboarding-empty', null],
+  ['onboarding-tech', ob('cat:Engineering/Tech')],
+  ['onboarding-arts', ob('cat:Arts/Creative')],
+  ['onboarding-career', ob('cat:Professional Development')],
+  ['onboarding-major', ob('major')],
+  ['onboarding-ready', ob('medium')],
+];
+let tt = t2 - 0.4;
+steps.forEach(([slug, rect], i) => {
+  const clickT = i === 0 ? null : t2 + 1.55 + (i - 1) * 0.72 + (i >= 4 ? 0.25 : 0);
+  if (rect) {
+    const p = i === 4 ? [rect.x + 120, rect.y + rect.h / 2] : mid(rect);
+    D.move(clickT - 0.08, 'ob', p, i === 1 ? 'expoInOut' : 'cubicInOut');
+    D.click(clickT, 'ob', p);
+  }
+  D.seg({ id: i === 0 ? 'ob' : 'ob' + i, camId: 'ob', slug, t0: i === 0 ? tt : clickT + 0.04, url: '/onboarding', xin: i === 0 ? 0.45 : 0.12, cam: obCam });
+});
+const submit = mid(ob('submit'));
+D.move(t2 + 6.3, 'ob', submit);
+D.click(t2 + 6.55, 'ob', submit);
+
+// ---------- 03 Matches ----------
+const t3 = C.matches;
+const m = (k) => R('matches', k);
+const z0 = cam.rect(S.union(m('score0'), m('reasons0')), 0.3, 2.0);
+const z1 = cam.rect(S.union(m('score1'), m('reasons1')), 0.3, 2.0);
+D.seg({ id: 'matches', slug: 'matches-full', t0: t3 - 0.6, url: '/recommendations', xin: 0.45,
+  cam: (t) => S.k(t, [[0, cam.scroll(0)], [t3 + 0.9, cam.scroll(0)], [t3 + 2.6, z0, 'expoInOut'], [t3 + 3.5, z0], [t3 + 4.6, z1, 'expoInOut'], [t3 + 5.4, z1], [t3 + 6.6, cam.scroll(300), 'expoInOut']]) });
+D.move(t3 + 0.9, 'matches', [m('reasons0').x + 60, m('reasons0').y + 14]);
+D.move(t3 + 3.5, 'matches', [m('reasons0').x + 60, m('reasons0').y + 14], 'linear');
+D.move(t3 + 4.6, 'matches', [m('reasons1').x + 60, m('reasons1').y + 14]);
+D.move(t3 + 5.4, 'matches', [m('reasons1').x + 60, m('reasons1').y + 14], 'linear');
+const view0 = mid(m('view0'));
+D.move(t3 + 7.1, 'matches', view0);
+D.click(t3 + 7.45, 'matches', view0);
+
+// ---------- 04 A club ----------
+const t4 = C.club;
+const c0 = (k) => R('club', k);
+const shift = R('club-joined', 'h1').y - c0('h1').y; // the success flash pushes the page down
+const camClub = (dy, s) => cam.at(560, 360 + dy, s);
+const clubCam = (dy) => (t) => S.k(t, [[0, camClub(dy, 1.42)], [t4 + 7, camClub(dy, 1.5), 'linear']]);
+D.seg({ id: 'club', slug: 'club', t0: t4 - 0.75, url: BOXES.topClub.href, xin: 0.45, cam: clubCam(0) });
+const join = mid(c0('join'));
+D.move(t4 + 1.0, 'club', join);
+D.click(t4 + 1.3, 'club', join);
+D.seg({ id: 'clubJoined', slug: 'club-joined', t0: t4 + 1.36, url: BOXES.topClub.href, xin: 0.2, cam: clubCam(shift) });
+const save = mid(R('club-joined', 'save'));
+D.move(t4 + 3.0, 'clubJoined', save);
+D.click(t4 + 3.3, 'clubJoined', save);
+const cj = (k) => R('club-joined', k);
+const zMember = cam.rect(S.union(cj('badges'), cj('actions'), cj('h1')), 0.08, 1.75);
+D.seg({ id: 'clubSaved', slug: 'club-saved', t0: t4 + 3.36, url: BOXES.topClub.href, xin: 0.2,
+  cam: (t) => S.k(t, [[0, clubCam(shift)(t4 + 3.6)], [t4 + 3.6, clubCam(shift)(t4 + 3.6)], [t4 + 5.2, zMember, 'expoInOut']]) });
+D.move(t4 + 4.4, 'clubSaved', [save[0] + 40, save[1] + 70]);
+D.cursorOut(t4 + 4.9);
+
+// ---------- 05 Events and RSVP ----------
+const t5 = C.events;
+const hack = R('events', 'hack');
+D.seg({ id: 'events', slug: 'events-full', t0: t5 - 0.4, url: '/events', xin: 0.45,
+  cam: (t) => S.k(t, [[0, cam.scroll(0)], [t5 + 0.5, cam.scroll(0)], [t5 + 2.3, cam.scroll(1060), 'expoInOut']]) });
+D.cursorIn(t5 + 1.7, [1240, 760]);
+D.move(t5 + 2.6, 'events', mid(hack));
+D.click(t5 + 2.85, 'events', mid(hack));
+const ev = (k) => R('event', k);
+const evR = (k) => R('event-rsvpd', k);
+const zp = cam.rect(ev('panel'), 0.16, 1.8);
+const zpR = cam.rect(evR('panel'), 0.16, 1.8);
+D.seg({ id: 'event', slug: 'event', t0: t5 + 3.1, url: '/event/4', xin: 0.4,
+  cam: (t) => S.k(t, [[0, cam.scroll(0)], [t5 + 3.7, cam.scroll(0)], [t5 + 4.9, zp, 'expoInOut']]) });
+const rsvp = mid(ev('rsvp'));
+D.move(t5 + 5.3, 'event', rsvp);
+D.click(t5 + 5.55, 'event', rsvp);
+D.seg({ id: 'eventR', slug: 'event-rsvpd', t0: t5 + 5.6, url: '/event/4', xin: 0.2,
+  cam: (t) => S.k(t, [[0, zpR], [t5 + 6.6, zpR], [t5 + 7.6, cam.scroll(0), 'expoInOut']]) });
+D.move(t5 + 6.6, 'eventR', [mid(evR('rsvp'))[0] + 30, mid(evR('rsvp'))[1] + 50]);
+D.cursorOut(t5 + 7.0);
+
+// ---------- 06 The directory ----------
+const t6 = C.directory;
+const d = (k) => R('directory', k);
+const zCount = cam.rect({ x: 168, y: 178, w: 430, h: 90 }, 0.14, 2.2);
+D.seg({ id: 'dir', slug: 'directory-full', t0: t6 - 0.4, url: '/clubs', xin: 0.45,
+  cam: (t) => S.k(t, [[0, cam.scroll(0)], [t6 + 0.3, cam.scroll(0)], [t6 + 2.3, cam.scroll(1480), 'cubicInOut'], [t6 + 3.8, zCount, 'expoInOut'], [t6 + 4.8, zCount], [t6 + 5.5, cam.scroll(0), 'expoInOut']]) });
+const dc = (k) => R('directory-category', k);
+const arts = mid(dc('artschip'));
+D.cursorIn(t6 + 5.0, [1250, 720]);
+D.move(t6 + 5.8, 'dir', arts);
+D.click(t6 + 6.0, 'dir', arts);
+const camDir = cam.scroll(0);
+D.seg({ id: 'dirCat', slug: 'directory-category', t0: t6 + 6.05, url: '/clubs?category=Arts%2FCreative', xin: 0.15, cam: () => camDir });
+const field = [dc('search').x + 60, dc('search').y + dc('search').h / 2];
+D.move(t6 + 6.6, 'dirCat', field);
+D.click(t6 + 6.75, 'dirCat', field);
+D.seg({ id: 'dirTyped', slug: 'directory-typed', t0: t6 + 6.85, url: '/clubs?category=Arts%2FCreative', xin: 0.15, cam: () => camDir });
+const btn = mid(dc('searchBtn'));
+D.move(t6 + 7.25, 'dirTyped', btn);
+D.click(t6 + 7.45, 'dirTyped', btn);
+const zRes = cam.rect({ x: 168, y: 178, w: 300, h: 90 }, 0.12, 2.5);
+D.seg({ id: 'dirSearch', slug: 'directory-search', t0: t6 + 7.5, url: '/clubs?category=Arts%2FCreative&search=design', xin: 0.15,
+  cam: (t) => S.k(t, [[0, camDir], [t6 + 7.7, camDir], [t6 + 8.6, cam.scroll(120, 1.12), 'expoInOut']]) });
+D.cursorOut(t6 + 8.1);
+
+// ---------- 07 Officer tools ----------
+const t7 = C.officer;
+const cl = (k) => R('claim', k);
+const camClaim = cam.at(720, 455, 1.55);
+D.seg({ id: 'claim', slug: 'claim', t0: t7 - 0.4, url: BOXES.topClub.href + '/claim', xin: 0.45, cam: () => camClaim });
+D.cursorIn(t7 + 0.4, [1100, 760]);
+D.move(t7 + 1.2, 'claim', mid(cl('submit')));
+D.click(t7 + 1.45, 'claim', mid(cl('submit')));
+const ad = (k) => R('admin-claims', k);
+const camAdmin = cam.at(720, 470, 1.15);
+D.seg({ id: 'admin', slug: 'admin-claims', t0: t7 + 1.75, url: '/admin/claims', xin: 0.6, mode: 'slide', cam: () => camAdmin });
+D.move(t7 + 2.9, 'admin', mid(ad('approve')));
+D.click(t7 + 3.15, 'admin', mid(ad('approve')));
+D.seg({ id: 'approved', slug: 'admin-approved', t0: t7 + 3.2, url: '/admin/claims', xin: 0.2, cam: () => camAdmin });
+const ef = (k) => R('event-form-full', k);
+D.seg({ id: 'form', slug: 'event-form-full', t0: t7 + 4.4, url: BOXES.topClub.href.replace('/club', '/officer/club') + '/events/new', xin: 0.6, mode: 'slide',
+  cam: (t) => S.k(t, [[0, cam.scroll(0, 1.2)], [t7 + 5.2, cam.scroll(0, 1.2)], [t7 + 6.2, cam.at(720, 760, 1.2), 'expoInOut']]) });
+D.move(t7 + 6.4, 'form', mid(ef('submit')));
+D.click(t7 + 6.65, 'form', mid(ef('submit')));
+const op = (k) => R('officer-posted', k);
+const nr = op('newrow');
+const attendeesBtn = [nr.x + 739, nr.y + nr.h / 2];
+const camPosted = cam.at(720, 440, 1.12);
+D.seg({ id: 'posted', slug: 'officer-posted', t0: t7 + 6.75, url: '/officer/', xin: 0.3, cam: () => camPosted });
+D.move(t7 + 7.6, 'posted', attendeesBtn);
+D.click(t7 + 7.85, 'posted', attendeesBtn);
+const at = (k) => R('attendees', k);
+const camAtt = cam.rect(S.union(at('h2'), at('table')), 0.2, 1.7);
+D.seg({ id: 'att', slug: 'attendees', t0: t7 + 8.0, url: R('attendees', 'url'), xin: 0.3, cam: () => camAtt });
+D.cursorOut(t7 + 8.9);
+D.end(C.close + 0.9);
+
+// Which account is on screen during the officer chapter.
+const who = S.note({ x: 0, y: 843 });
+const whoAt = (t) => {
+  if (t < t7 + 0.1 || t > C.close) return null;
+  if (t >= t7 + 1.9 && t < t7 + 4.5) return 'Signed in as the demo admin';
+  return 'Signed in as Alex, a test student account';
+};
+
+// ---------- overlays ----------
+const titleCard = S.title({ title: 'Eventully', sub: 'Find your people. Run your club.', mono: 'Recorded from the running product', size: 156 });
+const closeCard = S.title({ title: 'Eventully', sub: 'Find your people. Run your club.', mono: 'Recorded from a local run of the Eventully codebase', size: 128 });
+const chap = S.chapter({ x: D.frame.x, y: 846 });
+const bar = S.progress();
+const chapters = [
+  { t0: C.landing + 0.6, t1: C.onboarding - 0.15, n: '01', label: 'Landing' },
+  { t0: C.onboarding, t1: C.matches - 0.15, n: '02', label: 'Onboarding' },
+  { t0: C.matches, t1: C.club - 0.15, n: '03', label: 'Matches' },
+  { t0: C.club, t1: C.events - 0.15, n: '04', label: 'A club' },
+  { t0: C.events, t1: C.directory - 0.15, n: '05', label: 'Events and RSVP' },
+  { t0: C.directory, t1: C.officer - 0.15, n: '06', label: 'The directory' },
+  { t0: C.officer, t1: C.close, n: '07', label: 'Officer tools' },
+];
+
+window.__render = (t) => {
+  // Frame: rises in under the title, leaves before the closing card.
+  const pin = S.seg(t, 3.2, 4.8, 'expoOut');
+  const pout = S.seg(t, C.close, C.close + 0.9, 'expoIn');
+  D.frame.set({
+    dy: (1 - pin) * 150 - pout * 40,
+    rotX: (1 - pin) * 16,
+    scale: 0.9 + pin * 0.1 - pout * 0.06,
+    opacity: Math.min(S.clamp(pin * 1.5), 1 - pout),
+  });
+  D.render(t);
+  titleCard.render(t, C.title[0], C.title[1], { outDur: 0.7 });
+  closeCard.render(t, C.close + 0.8, C.end - 0.05, { outDur: 0.8 });
+  chap.render(t, chapters);
+  const w = whoAt(t);
+  if (w) {
+    who.render(w, S.seg(t, t7 + 0.1, t7 + 0.6, 'cubicOut') * (1 - S.seg(t, C.close - 0.4, C.close, 'cubicIn')));
+    who.el.style.left = (D.frame.x + D.frame.w - who.el.offsetWidth) + 'px';
+  } else who.render('', 0);
+  bar.render((t - C.landing) / (C.close - C.landing), S.seg(t, C.landing, C.landing + 0.8) * (1 - S.seg(t, C.close, C.close + 0.6)));
+};
+window.__duration = C.end;
+window.__ready = S.ready();
+</script>
+</body>
+</html>

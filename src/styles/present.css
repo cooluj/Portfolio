@@ -1,0 +1,99 @@
+/* ============ Presenter mode: html[data-present], written by <Presenter /> on case study routes ============ */
+
+/* type up about 12 percent on screens wide enough to share */
+@media (min-width: 1024px) { html[data-present] { font-size: 112.5%; } }
+/* no CSS scroll snapping: the presenter places every step itself, and a snap would pull it back to a stop's top */
+
+/* every stop fills the screen with its content centred */
+html[data-present] .cs { padding-top: 0; }
+html[data-present] :is(.cs-head, .glance, .beat, .cs-block, .cs-reflect, .cs-next) {
+  min-height: 100vh; min-height: 100svh;
+  display: flex; flex-direction: column; justify-content: center;
+  margin-block: 0;
+  padding-block: clamp(2.5rem, 6vh, 4.5rem) calc(clamp(2.5rem, 6vh, 4.5rem) + 3.5rem);
+}
+html[data-present] .glance + .beat { border-top: 1px solid var(--line); }
+@media (min-width: 1100px) { html[data-present] .beat { display: grid; align-content: center; } }
+@media (min-width: 1024px) { html[data-present] .cs-block { display: grid; align-content: center; } }
+html[data-present] .cs-next { gap: 3rem; }
+
+/* headlines scale for the room explicitly (the vw term would otherwise keep them where they were) */
+html[data-present] .beat-title { font-size: clamp(2.5rem, 4vw, 4.75rem); max-width: 20ch; }
+html[data-present] .decision-q { font-size: clamp(2rem, 2.6vw, 3.25rem); max-width: 26ch; }
+html[data-present] .lead p { font-size: clamp(1.25rem, 0.9rem + 0.5vw, 1.5rem); }
+
+/* the cover: words on the left, the capture on the right */
+@media (min-width: 1100px) {
+  html[data-present] .cs-head.has-cover {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-rows: auto 1fr; column-gap: clamp(2.5rem, 4vw, 5rem); align-content: center;
+  }
+  html[data-present] .cs-head.has-cover .cs-topline { grid-column: 1 / -1; }
+  html[data-present] .cs-head.has-cover .cs-cover-text { align-self: center; }
+  html[data-present] .cs-head.has-cover .cs-cover-media { align-self: center; margin-top: 2.5rem; }
+  html[data-present] .cs-head.has-cover .cs-title { font-size: clamp(3rem, 6.5vw, 6.5rem); }
+  html[data-present] .cs-head.has-cover .cs-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-present] .cs-head.has-cover .cs-meta div:nth-child(odd) { padding-left: 0; border-left: 0; }
+  html[data-present] .cs-head.has-cover .cs-fig.fit img { width: 100%; }
+}
+
+/* nothing competes with the story: no site header, lab button, custom cursor, reading bar or footer note */
+html[data-present] :is(#header, .lab-dock, .lab-fab, .lc, .lc-p, .foot-leave, .ft-progress, .ft-greet, .ft-chord, .ft-grid, .ft-legend) {
+  display: none !important;
+}
+html[data-present] body.cur-hide,
+html[data-present] body.cur-hide * { cursor: revert !important; }
+
+/* ---------- the progress line ---------- */
+.pr-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 150;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 0.6rem 1rem calc(0.6rem + env(safe-area-inset-bottom, 0px));
+  background: var(--bg);
+  border-top: 1px solid var(--line-50);
+  font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted-fg);
+}
+@media (min-width: 768px) { .pr-bar { padding-inline: 2rem; } }
+.pr-where { display: flex; align-items: center; gap: 0.75rem; min-width: 0; white-space: nowrap; overflow: hidden; }
+.pr-title { color: var(--fg); }
+.pr-count { color: var(--fg); font-variant-numeric: tabular-nums; }
+.pr-of { color: var(--faint); }
+.pr-sep { color: var(--faint); }
+.pr-kicker { overflow: hidden; text-overflow: ellipsis; color: var(--ember); }
+.pr-ctl { display: flex; align-items: center; gap: 0.4rem; flex: none; }
+.pr-btn {
+  display: grid; place-items: center; width: 2.25rem; height: 2.25rem;
+  border: 1px solid var(--line); border-radius: 50%; color: var(--muted-fg);
+  transition: color 0.3s, border-color 0.3s;
+}
+.pr-btn svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.pr-exit {
+  display: inline-flex; align-items: center; gap: 0.55rem; height: 2.25rem; padding-inline: 0.95rem;
+  border: 1px solid var(--line); border-radius: 9999px;
+  font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg);
+  transition: border-color 0.3s;
+}
+.pr-exit kbd { font-family: inherit; font-size: 0.625rem; color: var(--faint); }
+.pr-btn:hover, .pr-exit:hover { color: var(--fg); border-color: var(--fg); }
+.pr-bar::before {
+  /* content scrolling under the bar fades out instead of reading as sliced */
+  content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 1.5rem; pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 0%, transparent), var(--bg));
+}
+.pr-track { position: absolute; left: 0; right: 0; top: -1px; height: 2px; pointer-events: none; }
+.pr-track i { display: block; height: 100%; background: var(--ember); transform-origin: left; transition: transform 0.6s var(--expo); }
+@media (max-width: 600px) {
+  .pr-title, .pr-title + .pr-sep, .pr-exit kbd { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pr-track i, .pr-btn, .pr-exit { transition: none; }
+}
+@media print { .pr-bar { display: none; } }
+
+/* a block a step would leave cut by the bar waits, faded out, for the next press */
+html[data-present] [data-pr-wait] { opacity: 0; transition: opacity 0.25s; }
+html[data-present] :is(.beat-body, .beat, .cs-head, .glance, .cs-reflect, .cs-next) > * { transition: opacity 0.45s var(--expo); }
+@media (prefers-reduced-motion: reduce) {
+  html[data-present] [data-pr-wait],
+  html[data-present] :is(.beat-body, .beat, .cs-head, .glance, .cs-reflect, .cs-next) > * { transition: none; }
+}
