@@ -190,3 +190,34 @@ body:has(.gallery-hero) #header:not(.scrolled) .wordmark, body:has(.gallery-hero
 }
 /* The site reading bar sits over the hero: blue while this hero is on the page. */
 body:has(.gallery-hero) .ft-progress { --ember: #5b9dff; }
+
+/* Caption sequencing (Muse, Dec 13): exactly one caption set per act.
+   Opacity vars alone left every layer readable at the top in Ujjawal's
+   screenshot (act line, cue, tunnel line, topline, card and nav colliding
+   top-left). data-act is the hard gate; the vars still do the fading
+   inside each act. Tunnel/scene untouched. */
+.gallery-hero[data-mode='story'][data-act='ring'] .gallery-tunnel-line,
+.gallery-hero[data-mode='story'][data-act='ring'] .gallery-card-story,
+.gallery-hero[data-mode='story'][data-act='tunnel'] .gallery-introduction,
+.gallery-hero[data-mode='story'][data-act='tunnel'] .gallery-cue,
+.gallery-hero[data-mode='story'][data-act='tunnel'] .gallery-card-story,
+.gallery-hero[data-mode='story'][data-act='gallery'] .gallery-introduction,
+.gallery-hero[data-mode='story'][data-act='gallery'] .gallery-cue,
+.gallery-hero[data-mode='story'][data-act='gallery'] .gallery-tunnel-line {
+  opacity: 0; visibility: hidden; pointer-events: none;
+}
+.gallery-hero[data-mode='story'] .gallery-hud { top: calc(var(--hero-hd) + 1.6rem); left: max(var(--hero-x), 1.5rem); right: max(var(--hero-x), 1.5rem); }
+.gallery-hero[data-mode='story'] .gallery-introduction { left: max(var(--hero-x), 1.5rem); max-width: min(44rem, 62vw); }
+.gallery-hero[data-mode='story'] .gallery-tunnel-line { right: max(5%, 1.5rem); max-width: min(24rem, 38vw); }
+.gallery-hero[data-mode='story'] .gallery-card-story { left: max(var(--hero-x), 1.5rem); width: min(38rem, 44vw); z-index: 6; }
+.gallery-hero[data-mode='story'] .gallery-project-nav { left: max(var(--hero-x), 1.5rem); }
+.gallery-hero[data-mode='story'] .gallery-nav-hint { opacity: 0; }
+.gallery-hero[data-mode='story'] .gallery-project-nav:focus-within .gallery-nav-hint { opacity: 1; }
+/* Skip link only on keyboard focus, not a stray line at the top-left. */
+.gallery-hero[data-mode='story'] .gallery-skip { width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+.gallery-hero[data-mode='story'] .gallery-skip:focus-visible { width: auto; height: auto; overflow: visible; clip: auto; clip-path: none; }
+@media (max-width: 650px) {
+  .gallery-hero[data-mode='story'] .gallery-card-story { width: auto; right: max(var(--hero-x), 1.25rem); }
+  .gallery-hero[data-mode='story'] .gallery-tunnel-line { left: max(var(--hero-x), 1.25rem); right: max(var(--hero-x), 1.25rem); max-width: none; }
+  .gallery-hero[data-mode='story'] .gallery-introduction { max-width: none; right: max(var(--hero-x), 1.25rem); }
+}
