@@ -1,10 +1,12 @@
 import { useEffect, useState, type FocusEvent } from 'react';
 import snapshot from '../data/topArtists.snapshot.json';
+import { topArtistsPrefs } from '../data/topArtistsPrefs';
 
 /**
  * "Top artists": Ujjawal's top artists from his own Spotify, for every visitor, no sign-in.
  * Asks /api/spotify/top-artists (a Vercel function that holds his credentials server-side) with a 4 s
  * timeout and falls back to the committed snapshot. When both are empty it renders nothing at all.
+ * What shows (how many, which photos, hidden artists) is set in src/data/topArtistsPrefs.ts.
  */
 
 type Artist = { name: string; url: string; image: string | null; genres: string[] };
@@ -12,7 +14,10 @@ type Payload = { source: 'live' | 'snapshot'; updated: string | null; artists: A
 
 const ENDPOINT = '/api/spotify/top-artists';
 const TIMEOUT_MS = 4000;
-const MAX = 10;
+/** Lowercase, accents removed, so "Adele castillon" matches "Adèle Castillon". */
+const key = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+const HIDE = new Set(topArtistsPrefs.hide.map(key));
+const NO_PHOTO = new Set(topArtistsPrefs.noPhoto.map(key));
 
 /** Keeps only well formed entries, so a bad payload can never break the page. */
 function clean(raw: unknown): Artist[] {
@@ -22,13 +27,15 @@ function clean(raw: unknown): Artist[] {
       const x = a as Partial<Artist> | null;
       return !!x && typeof x.name === 'string' && x.name.length > 0 && typeof x.url === 'string' && x.url.startsWith('https://open.spotify.com/');
     })
+    .filter((a) => !HIDE.has(key(a.name)))
     .map((a) => ({
       name: a.name,
       url: a.url,
-      image: typeof a.image === 'string' && a.image.startsWith('https://') ? a.image : null,
+      // His controls (src/data/topArtistsPrefs.ts) decide whether Spotify's photo shows.
+      image: topArtistsPrefs.photos && !NO_PHOTO.has(key(a.name)) && typeof a.image === 'string' && a.image.startsWith('https://') ? a.image : null,
       genres: Array.isArray(a.genres) ? a.genres.filter((g) => typeof g === 'string') : [],
     }))
-    .slice(0, MAX);
+    .slice(0, Math.max(1, topArtistsPrefs.max));
 }
 
 function fromSnapshot(): Payload | null {
