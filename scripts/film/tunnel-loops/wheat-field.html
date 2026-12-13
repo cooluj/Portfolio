@@ -1,0 +1,102 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Golden hour</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c" width="960" height="600"></canvas>
+<script src="lib.js"></script>
+<script>
+// Wheat swaying under a low sun. The wind is a sum of waves periodic in the loop, travelling across the field.
+const { T, TAU, rng, fbm, clamp, smooth, mix, mixc, canvas, rgba, bloom, vignette } = L;
+const W = 960, H = 600, HZ = H * 0.56, SUN = { x: W * 0.66, y: HZ - 34 };
+const ctx = document.getElementById('c').getContext('2d');
+const R = rng(5);
+const sky = canvas(W, H);
+{
+  const g = sky.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, HZ);
+  gr.addColorStop(0, '#22345f'); gr.addColorStop(0.35, '#4f5a8a'); gr.addColorStop(0.62, '#b88a8c'); gr.addColorStop(0.82, '#f0b46c'); gr.addColorStop(1, '#ffd89a');
+  g.fillStyle = gr; g.fillRect(0, 0, W, HZ + 2);
+  const sg = g.createRadialGradient(SUN.x, SUN.y, 0, SUN.x, SUN.y, 420);
+  sg.addColorStop(0, 'rgba(255,236,190,0.9)'); sg.addColorStop(0.12, 'rgba(255,206,130,0.55)'); sg.addColorStop(0.45, 'rgba(255,170,90,0.18)'); sg.addColorStop(1, 'rgba(255,150,80,0)');
+  g.fillStyle = sg; g.fillRect(0, 0, W, HZ + 2);
+  // Thin static cloud streaks.
+  const cw = 240, ch = 84, cc = canvas(cw, ch), cx = cc.getContext('2d'), im = cx.createImageData(cw, ch);
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+    const n = fbm(x / cw * 3, y / ch * 9, 1.3, 5);
+    const a = smooth(0.08, 0.4, n) * smooth(0.1, 0.4, y / ch) * (1 - smooth(0.75, 1, y / ch));
+    const o = (y * cw + x) * 4, near = Math.exp(-(((x / cw) - 0.66) ** 2) * 10);
+    im.data[o] = 255; im.data[o + 1] = mix(170, 215, near); im.data[o + 2] = mix(150, 160, near); im.data[o + 3] = a * 150;
+  }
+  cx.putImageData(im, 0, 0);
+  g.imageSmoothingQuality = 'high'; g.drawImage(cc, 0, HZ * 0.18, W, HZ * 0.62);
+  const disc = g.createRadialGradient(SUN.x, SUN.y, 0, SUN.x, SUN.y, 30);
+  disc.addColorStop(0, '#fffdf2'); disc.addColorStop(0.7, '#fff3cf'); disc.addColorStop(1, 'rgba(255,230,170,0)');
+  g.fillStyle = disc; g.beginPath(); g.arc(SUN.x, SUN.y, 30, 0, TAU); g.fill();
+  // Far tree line, hazy.
+  g.fillStyle = 'rgba(120,92,118,0.85)'; g.beginPath(); g.moveTo(0, HZ + 4);
+  for (let x = 0; x <= W; x += 3) g.lineTo(x, HZ - 6 - 10 * Math.max(0, fbm(x / 40, 2.1, 0, 4) + 0.15) - 6 * Math.max(0, fbm(x / 9, 5, 0, 2)));
+  g.lineTo(W, HZ + 4); g.fill();
+  const fg = g.createLinearGradient(0, HZ, 0, H);
+  fg.addColorStop(0, '#e2a35c'); fg.addColorStop(0.15, '#b9773a'); fg.addColorStop(0.5, '#6e4220'); fg.addColorStop(1, '#2e1a0e');
+  g.fillStyle = fg; g.fillRect(0, HZ, W, H - HZ);
+}
+// Rows of stalks from the horizon to beyond the bottom edge.
+const rows = [];
+const NR = 54;
+for (let i = 0; i < NR; i++) {
+  const q = (i + 1) / NR, yb = HZ + 4 + (H + 260 - HZ) * Math.pow(q, 2.3), s = (yb - HZ) / (H - HZ);
+  const dx = Math.max(2.2, 30 * s);
+  const st = [];
+  for (let x = -30; x < W + 30; x += dx * (0.6 + R() * 0.8)) st.push({ x, h: (12 + 300 * s) * (0.8 + R() * 0.4), p: R() * TAU, lean: (R() - 0.5) * 0.12, grp: R() < 0.5 ? 0 : 1 });
+  rows.push({ yb, s, st });
+}
+const motes = Array.from({ length: 70 }, () => ({ x: R() * W, y: HZ - 40 + R() * 260, r: 0.8 + R() * 1.8, p: R() * TAU, q: R() * TAU, a: R() }));
+const wind = (x, yb, t, p) => 0.16 * Math.sin(TAU * t / T - x * 0.009 + yb * 0.012) + 0.07 * Math.sin(TAU * 2 * t / T - x * 0.021 + 1.7 + yb * 0.02) + 0.03 * Math.sin(TAU * 3 * t / T + p);
+
+window.__render = (t) => {
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(sky, 0, 0);
+  ctx.lineCap = 'round';
+  for (const row of rows) {
+    const s = row.s, haze = 1 - smooth(0, 0.55, s);
+    const stalk = mixc([96, 56, 24], [214, 150, 86], haze * 0.8);
+    const headA = mixc([232, 170, 82], [246, 200, 128], haze);
+    const headB = mixc([206, 140, 60], [240, 186, 112], haze);
+    const paths = [new Path2D(), new Path2D()], stems = new Path2D(), awns = new Path2D();
+    for (const k of row.st) {
+      const b = wind(k.x, row.yb, t, k.p) * (0.6 + 0.4 * s) + k.lean + 0.1;
+      const tx = k.x + Math.sin(b) * k.h, ty = row.yb - Math.cos(b) * k.h;
+      const cx = k.x + Math.sin(b * 0.4) * k.h * 0.5, cy = row.yb - k.h * 0.55;
+      stems.moveTo(k.x, row.yb); stems.quadraticCurveTo(cx, cy, tx, ty);
+      const hl = k.h * 0.2, ux = Math.sin(b * 1.15), uy = -Math.cos(b * 1.15);
+      paths[k.grp].moveTo(tx - ux * hl, ty - uy * hl); paths[k.grp].lineTo(tx, ty);
+      if (s > 0.35) for (let j = 0; j < 5; j++) {
+        const f = j / 4, ax = tx - ux * hl * f, ay = ty - uy * hl * f, L2 = hl * 0.9;
+        for (const sgn of [-1, 1]) { awns.moveTo(ax, ay); awns.lineTo(ax + (ux + sgn * 0.35 * -uy) * L2, ay + (uy + sgn * 0.35 * ux) * L2); }
+      }
+    }
+    ctx.strokeStyle = rgba(stalk, 0.9); ctx.lineWidth = Math.max(0.6, 2.2 * s); ctx.stroke(stems);
+    ctx.lineWidth = Math.max(1.2, 7 * s + 0.5);
+    ctx.strokeStyle = rgba(headA, 1); ctx.stroke(paths[0]);
+    ctx.strokeStyle = rgba(headB, 1); ctx.stroke(paths[1]);
+    if (s > 0.35) { ctx.strokeStyle = rgba([255, 214, 150], 0.45); ctx.lineWidth = 0.7; ctx.stroke(awns); }
+  }
+  // Sun spill over the field and floating seeds in the light.
+  ctx.globalCompositeOperation = 'screen';
+  const spill = ctx.createRadialGradient(SUN.x, SUN.y + 40, 0, SUN.x, SUN.y + 40, 520);
+  spill.addColorStop(0, 'rgba(255,214,150,0.55)'); spill.addColorStop(0.4, 'rgba(255,170,90,0.18)'); spill.addColorStop(1, 'rgba(255,150,70,0)');
+  ctx.fillStyle = spill; ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = 'lighter';
+  for (const m of motes) {
+    const x = m.x + 24 * Math.sin(TAU * t / T + m.p), y = m.y + 10 * Math.sin(TAU * 2 * t / T + m.q);
+    const near = Math.exp(-(((x - SUN.x) / 300) ** 2) - (((y - SUN.y) / 220) ** 2));
+    const a = (0.25 + 0.5 * near) * (0.6 + 0.4 * Math.sin(TAU * t / T * 3 + m.q));
+    const g = ctx.createRadialGradient(x, y, 0, x, y, m.r * 3);
+    g.addColorStop(0, rgba([255, 230, 180], a)); g.addColorStop(1, rgba([255, 200, 120], 0));
+    ctx.fillStyle = g; ctx.fillRect(x - m.r * 3, y - m.r * 3, m.r * 6, m.r * 6);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  bloom(ctx, 0.45, 6);
+  vignette(ctx, 0.5, 0.55);
+};
+</script>
