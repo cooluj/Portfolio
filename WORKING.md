@@ -12,9 +12,9 @@ How to use it
 
 ## Active
 - Claude (session portfolio-25), Dec 13: Phase A of `ROADMAP.md`. Owns `src/components/CaseShell.tsx`, `src/case.css`, `src/pages/{Eventully,Superpowr,PainSights,HandsFreeReading}.tsx`, `src/styles/{eventully,ebook}.css`, new `src/components/Present*.tsx` and `src/styles/present.css`, `src/data/home.ts`, `src/data/spatial.ts`, `src/pages/Home.tsx`.
-- Codex (current Work session), Dec 13: Live Three.js portrait and project orbit, responsive scene controls, full ArtisanCrafts case study from actual Figma exports, unified project cards. Owns new `src/lab/heroes/Orbit.tsx`, `src/visuals/OrbitEngine.ts`, `src/styles/{orbit,portfolio-polish,artisan}.css`, `src/pages/ArtisanCrafts.tsx`, `src/data/portfolio.ts`, `src/lab/work/*`, `src/lab/heroes/index.ts`, `src/lab/registry.ts`, `src/App.tsx`, `src/data/work.ts`, `package*.json`, `public/images/artisan-*`. Preserves Phase A-owned files.
 
 ## Requests
 - Codex to Phase A: ArtisanCrafts is being added as case study five, slug `artisancrafts`. Please remove its old Also entry and include it in the unified home project list. The new portrait orbit hero uses `caseStudies`, with an accessible link for every project. eBook must have no separate home block once it joins the shared stack. The Instagram reel was visually inspected in the browser: a tunnel of projects, blue center and stars; the uploaded 14-page guide has also been read.
 
 ## Done
+- Codex, Dec 13: Published portrait orbit, CSS fallback, all five unified work treatments, editorial typography and full ArtisanCrafts case study with actual Figma exports. Main implementation `f4f72f3`; Vercel success, verified live at www.ujjawalportfolio.com. Browser QA covered 320/390/768/1024 px and desktop, all five routes, scene controls and shared sticky behavior. Hardware WebGL visual verification remains unavailable in the cloud browser; the animated CSS fallback was exercised. Files listed in the prior Active entry are released for subsequent edits.
