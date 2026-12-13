@@ -20,14 +20,17 @@
 .ts-btn:disabled { color: var(--ts-dim); cursor: default; }
 .ts-dock :focus-visible { outline: 2px solid var(--ts-accent-hi); outline-offset: 4px; border-radius: 2px; }
 
-/* A three-bar level: flat when off, a slow breathing when on. */
+/* A three-bar level: flat when off or not started yet, a slow breathing while the song plays. */
 .ts-meter { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; }
 .ts-meter i { width: 2px; height: 3px; background: currentColor; opacity: 0.7; transform-origin: bottom; }
 .ts-meter i:nth-child(2) { height: 5px; }
-.ts-sound[aria-pressed='true'] .ts-meter i { background: var(--ts-accent-hi); opacity: 1; animation: tsLevel 1.6s ease-in-out infinite alternate; }
-.ts-sound[aria-pressed='true'] .ts-meter i:nth-child(1) { height: 6px; animation-delay: -0.4s; }
-.ts-sound[aria-pressed='true'] .ts-meter i:nth-child(2) { height: 10px; animation-delay: -1.1s; }
-.ts-sound[aria-pressed='true'] .ts-meter i:nth-child(3) { height: 7px; }
+.ts-sound[aria-pressed='true'] .ts-meter i { background: var(--ts-accent-hi); opacity: 1; }
+.ts-sound[data-live] .ts-meter i { animation: tsLevel 1.6s ease-in-out infinite alternate; }
+.ts-sound[data-live] .ts-meter i:nth-child(1) { height: 6px; animation-delay: -0.4s; }
+.ts-sound[data-live] .ts-meter i:nth-child(2) { height: 10px; animation-delay: -1.1s; }
+.ts-sound[data-live] .ts-meter i:nth-child(3) { height: 7px; }
+.ts-np { color: var(--ts-dim); }
+.ts-roi-btn[aria-expanded='true'] .ts-np { color: var(--ts-soft); }
 @keyframes tsLevel { from { transform: scaleY(0.45); } to { transform: scaleY(1); } }
 
 /* Roi: a small night-drive window in the hero's blue, under the sound row. */
@@ -55,6 +58,7 @@
 .ts-roi-title { margin-top: 0.35rem; font: 500 1.6rem/1.05 var(--sans); letter-spacing: -0.04em; color: var(--ts-ink); }
 .ts-roi-title span { color: var(--ts-soft); }
 .ts-roi-line { margin-top: 0.45rem; font-size: 0.9rem; color: var(--ts-soft); }
+.ts-roi-note { margin-top: 0.35rem; font: 0.68rem/1.5 var(--mono); color: var(--ts-dim); }
 .ts-roi-embed { display: block; margin-top: 0.8rem; border: 0; border-radius: 8px; background: #0b0f18; }
 .ts-roi-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 0.7rem; }
 .ts-roi-link { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 40px; font-size: 0.86rem; color: var(--ts-ink); border-bottom: 1px solid var(--ts-accent); transition: color 200ms, border-color 200ms; }
@@ -75,6 +79,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ts-sound[aria-pressed='true'] .ts-meter i, .ts-drive-road, .ts-roi { animation: none; }
+  .ts-sound[data-live] .ts-meter i, .ts-drive-road, .ts-roi { animation: none; }
   .ts-btn, .ts-roi-link { transition: none; }
 }

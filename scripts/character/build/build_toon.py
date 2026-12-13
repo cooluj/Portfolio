@@ -287,7 +287,7 @@ def to_atlas(part):
         name = part.material_names[m]
         if name == "Trim":
             uvs.append([(TX.TRIM_U0 + (TX.TRIM_U1 - TX.TRIM_U0) * (0.04 + 0.92 * u), v) for u, v in fu])
-        elif name == "Hair":
+        elif name in ("Hair", "TrouserTex", "ShoeTex"):
             uvs.append(list(fu))
         else:
             uvs.append([TX.cell_uv(name)] * len(f))
@@ -402,7 +402,8 @@ def build(out_glb, anim_module=None):
     # textures
     feat, info = face_features(ctx, eyes.co, eyes.faces)
     skin_png = TX.skin_sheet(os.path.join(TEXDIR, "skin.png"), feat, HEAD_YC)
-    outfit_png = TX.outfit_atlas(os.path.join(TEXDIR, "outfit.png"))
+    knee_z = float(ctx["arm"].data.bones["calf_l"].head_local[2])
+    outfit_png = TX.outfit_atlas(os.path.join(TEXDIR, "outfit.png"), knee_z=knee_z, shoe_q=G.SHOE_Q)
     mats = {"Skin": material("Skin", skin_png), "Outfit": material("Outfit", outfit_png)}
     for p in parts:
         to_atlas(p)

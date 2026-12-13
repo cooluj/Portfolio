@@ -178,7 +178,12 @@ def build_shirt(ctx, T):
     n = geom.vertex_normals(c, f)
     arm = t > 0.0
     d = np.full(len(c), 0.011)
-    d[arm] = 0.011 + 0.020 * np.clip(t[arm] / SLEEVE_T, 0, 1) ** 1.3
+    # boxy camp sleeve: a constant stand-off along the arm, a little hem flare on the underside only,
+    # and a turned cuff (the last centimetre stands 4 mm proud, so the ink steps at its top edge)
+    tt = np.clip(t / SLEEVE_T, 0, 1)
+    under = np.clip(-n[:, 2], 0, 1)
+    cuff = smoothstep(SLEEVE_T - 0.045, SLEEVE_T - 0.035, t)
+    d[arm] = (0.013 + 0.010 * under * smoothstep(0.55, 1.0, tt) + 0.004 * cuff)[arm]
     c = c + n * d[:, None]
 
     # drape: below the chest the shirt hangs nearly straight (boxy camp shirt)
@@ -411,8 +416,37 @@ def build_trousers(ctx, T):
         before = len(c)
         c, new = rim(c, f, u, mat, L, n, 0.007)
         W = np.vstack([W, W[L]])
-    # below the knee the cloth follows the shin only, never the foot
-    return Part("Trousers", c, f, u, mat, W, ["Trousers"])
+    u = trouser_uvs(ctx, c, f)
+    return Part("Trousers", c, f, u, mat, W, ["TrouserTex"])
+
+
+def trouser_uvs(ctx, c, f):
+    """Per face uvs into the trousers region of the atlas: each leg unwrapped round its own axis
+    (seam on the inner side, where nothing is drawn), the hips round the body."""
+    import textures as TX
+    out = []
+    for fv in f:
+        P = c[fv]
+        cen = P.mean(0)
+        if cen[2] < TX.TR_LEG_Z[1] and abs(cen[0]) > 0.004:
+            s = "l" if cen[0] > 0 else "r"
+            sg = 1.0 if s == "l" else -1.0
+            ax = leg_axis(ctx, s, P[:, 2])
+            al = []
+            for p, a in zip(P, ax):
+                th = math.atan2(sg * (p[0] - a[0]), -(p[1] - a[1]))
+                al.append((th + math.pi / 2) % (2 * math.pi))
+            if max(al) - min(al) > math.pi:
+                al = [x + 2 * math.pi if x < math.pi else x for x in al]
+            al = [min(x, 2 * math.pi) for x in al]
+            out.append([TX.tr_leg_uv(x, p[2], s) for x, p in zip(al, P)])
+        else:
+            th = [math.atan2(p[0], -p[1]) for p in P]
+            if max(th) - min(th) > math.pi:
+                th = [x + 2 * math.pi if x < 0 else x for x in th]
+                th = [x - 2 * math.pi if x > math.pi else x for x in th] if max(th) > 1.5 * math.pi else th
+            out.append([TX.tr_hip_uv(max(-math.pi, min(math.pi, x)), p[2]) for x, p in zip(th, P)])
+    return out
 
 
 def build_belt(ctx, tr):
@@ -525,7 +559,7 @@ def build_trim(ctx, tr):
     """Woven diamond ribbon down the outer seam of each leg (its own UV strip)."""
     cast, nearest = surface_sampler(tr.co, tr.faces)
     mb = geom.MeshBuilder()
-    width = 0.054
+    width = 0.074
     ztop, zbot = WAIST_TOP - 0.03, 0.05
     nrow = 46
     tex_len = 0.16  # metres of ribbon per texture repeat
@@ -534,8 +568,9 @@ def build_trim(ctx, tr):
         for i in range(nrow + 1):
             zz = ztop + (zbot - ztop) * i / nrow
             ax = leg_axis(ctx, s, [zz])[0]
-            # outer seam, turned a little toward the front as in the design
-            a = math.radians(36)
+            # on the outer seam, turned only slightly toward the front, so part of it wraps round to
+            # the back and it shows at the silhouette edge from behind
+            a = math.radians(14)
             dirv = np.array([sx * math.cos(a), -math.sin(a), 0.0])
             hit, nn = cast(ax + dirv * 0.5 + np.array([0, 0, 0]), -dirv)
             if hit is None:
@@ -570,91 +605,120 @@ def build_trim(ctx, tr):
 
 # ---------------------------------------------------------------- shoes
 
+# the sneaker's cross-section, round from the bottom centre: (lateral, level). Levels: 0 bottom,
+# 1 outsole top, 2 midsole bulge, 3 midsole top, 4 upper (the arc), and lateral +1 is the outer side.
+SHOE_PROFILE = ([(0.0, 0), (0.97, 0), (1.03, 1), (1.05, 2), (1.0, 3)]
+                + [("arc", j) for j in range(7)]
+                + [(-1.0, 3), (-1.05, 2), (-1.03, 1), (-0.97, 0)])
+SHOE_Q = dict(outsole=2 / 16, midsole=5 / 16)
+
+
 def build_shoes(ctx):
+    """Chunky cream sneakers: a dark outsole, a thick off-white midsole with a lip where the upper
+    sits in it, a rounded toe and heel, lace bars over the instep. The whole shoe is unwrapped
+    into its own strip of the atlas (heel to toe by round the profile), which carries the sole
+    bands and the panel lines."""
+    import textures as TX
     mb = geom.MeshBuilder()
     body_co = ctx["co"][:mh.BODY_VERTS]
     dom = np.array(ctx["bones"])[ctx["W_all"][:mh.BODY_VERTS].argmax(1)]
     Wrows = []
+    npf = len(SHOE_PROFILE)
     for s, sx in (("l", 1), ("r", -1)):
         foot = body_co[np.isin(dom, [f"foot_{s}", f"ball_{s}"])]
-        heel_y, toe_y = foot[:, 1].max() + 0.020, foot[:, 1].min() - 0.026
+        heel_y, toe_y = foot[:, 1].max() + 0.018, foot[:, 1].min() - 0.024
         cxm = np.median(foot[:, 0])
         L = heel_y - toe_y
-        fwd = np.array([0, -1.0, 0])
         start = len(mb.co)
-        nr, nc = 16, 16
-        rings = []
-        for i in range(nr + 1):
-            t = i / nr  # 0 heel .. 1 toe
+
+        def section(t):
             yy = heel_y - L * t
-            # foot outline width (the outside bulges more toward the toe)
             sl = foot[np.abs(foot[:, 1] - yy) < 0.02]
             if len(sl):
                 xmin, xmax = sl[:, 0].min(), sl[:, 0].max()
             else:
                 xmin, xmax = cxm - 0.03, cxm + 0.03
-            pad = 0.019
-            hw = max(0.5 * (xmax - xmin) + pad, 0.028)
+            hw = max(0.5 * (xmax - xmin) + 0.018, 0.030)
             cx = 0.5 * (xmin + xmax)
-            if t < 0.06 or t > 0.94:
-                e = min(t, 1 - t) / 0.06
-                hw *= 0.55 + 0.45 * math.sqrt(max(e, 0))
-            toe_lift = 0.010 * smoothstep(0.8, 1.0, t)
+            toe_lift = 0.012 * smoothstep(0.78, 1.0, t)
             zb = toe_lift
-            sole_top = 0.040 - 0.008 * t + toe_lift
-            # upper height: collar at the heel, low toe box
-            zt = (0.125 * (1 - smoothstep(0.0, 0.45, t)) + 0.098 * smoothstep(0.0, 0.45, t) * (1 - smoothstep(0.45, 1.0, t))
-                  + 0.072 * smoothstep(0.45, 1.0, t))
-            if t > 0.94:
-                zt = sole_top + (zt - sole_top) * (0.4 + 0.6 * (1 - t) / 0.06)
-            ring = []
-            for k in range(nc):
-                ph = 2 * math.pi * k / nc
-                cs, sn = math.cos(ph), math.sin(ph)
-                xx = cx + hw * np.sign(cs) * abs(cs) ** 0.7
-                if sn < 0:  # lower half: sole slab, nearly flat
-                    zz = zb + (sole_top - zb) * (1 - abs(sn) ** 0.25) * 0.6
-                    zz = zb if abs(sn) > 0.5 else zz
+            z1 = zb + 0.011
+            z3 = 0.046 - 0.010 * t + toe_lift
+            z2 = 0.5 * (z1 + z3)
+            zt = (0.122 * (1 - smoothstep(0.0, 0.45, t)) + 0.098 * smoothstep(0.0, 0.45, t) * (1 - smoothstep(0.45, 1.0, t))
+                  + 0.070 * smoothstep(0.45, 1.0, t))
+            lv = [zb, z1, z2, z3]
+            pts = []
+            for a, lev in SHOE_PROFILE:
+                if a == "arc":
+                    th = math.pi * lev / 6
+                    cs, sn = math.cos(th), math.sin(th)
+                    aa = 0.95 * math.copysign(abs(cs) ** 0.7, cs)
+                    zz = z3 + (zt - z3) * sn ** 0.8
                 else:
-                    zz = sole_top + (zt - sole_top) * sn ** 0.8
-                ring.append(np.array([xx, yy, zz]))
-            rings.append(ring)
+                    aa, zz = a, lv[lev]
+                pts.append(np.array([cx + sx * hw * aa, yy, zz]))
+            return pts, cx, yy
+
+        rings, svals = [], []
+        nr = 14
+        for i in range(nr + 1):
+            t = 0.05 + 0.90 * i / nr
+            pts, _, _ = section(t)
+            rings.append(pts)
+            svals.append(t)
+        # round the heel and toe in plan: the section shrinks sideways as it wraps round the end
+        for end, sgn in ((0, 1.0), (nr, -1.0)):
+            base = rings[end]
+            t_end = svals[end]
+            ctr_x = np.mean([p[0] for p in base])
+            caps = []
+            for k, (lat, ext) in enumerate(((0.78, 0.011), (0.42, 0.020), (0.08, 0.024))):
+                ring = []
+                for p in base:
+                    q = p.copy()
+                    q[0] = ctr_x + (p[0] - ctr_x) * lat
+                    q[1] = p[1] + sgn * ext
+                    if end == nr:  # the toe rounds down a little as well as in
+                        q[2] = p[2] - (p[2] - base[0][2]) * 0.10 * (k + 1) * (p[2] > base[4][2] + 0.002)
+                    ring.append(q)
+                caps.append(ring)
+            if end == 0:
+                rings = caps[::-1] + rings
+                svals = [0.0, 0.015, 0.03] + svals
+            else:
+                rings = rings + caps
+                svals = svals + [0.97, 0.985, 1.0]
         idx = [[mb.v(p) for p in r] for r in rings]
-        for i in range(nr):
-            for k in range(nc):
-                k2 = (k + 1) % nc
-                a, b, c_, d = idx[i][k], idx[i][k2], idx[i + 1][k2], idx[i + 1][k]
-                zavg = np.mean([mb.co[v][2] for v in (a, b, c_, d)])
-                phk = 2 * math.pi * (k + 0.5) / nc
-                m = 0
-                if math.sin(phk) < 0.05:
-                    m = 2 if math.sin(phk) < -0.6 else 1
+        for i in range(len(rings) - 1):
+            for k in range(npf):
+                k2 = (k + 1) % npf
+                qa, qb = k / npf, (k + 1) / npf
+                uv = [TX.shoe_uv(svals[i], qa), TX.shoe_uv(svals[i], qb), TX.shoe_uv(svals[i + 1], qb),
+                      TX.shoe_uv(svals[i + 1], qa)]
+                quad = [idx[i][k], idx[i][k2], idx[i + 1][k2], idx[i + 1][k]]
                 if sx < 0:
-                    mb.f([b, a, d, c_], mat=m)
-                else:
-                    mb.f([a, b, c_, d], mat=m)
-        # caps
-        for end, rev in ((0, True), (nr, False)):
+                    quad, uv = quad[::-1], uv[::-1]
+                mb.f(quad, uv, mat=0)
+        # close the tiny holes left at the heel and toe poles
+        for end in (0, len(rings) - 1):
             ctr = mb.v(np.mean([mb.co[v] for v in idx[end]], axis=0))
-            for k in range(nc):
-                k2 = (k + 1) % nc
-                tri = [idx[end][k], idx[end][k2], ctr]
-                if rev == (sx > 0):
+            for k in range(npf):
+                tri = [idx[end][k], idx[end][(k + 1) % npf], ctr]
+                if (end == 0) == (sx > 0):
                     tri = tri[::-1]
-                mb.f(tri, mat=1)
-        # midsole line: a raised white band around the shoe at the sole top
-        # laces: a few raised bars over the instep
+                mb.f(tri, [TX.shoe_uv(svals[end], 0.5)] * 3, mat=0)
+        # laces: raised bars over the instep
         for j in range(5):
-            t = 0.42 + 0.075 * j
-            yy = heel_y - L * t
-            zt = (0.098 * (1 - smoothstep(0.45, 1.0, t)) + 0.072 * smoothstep(0.45, 1.0, t)) + 0.004
-            cxl = cxm + (0.006 * sx)
-            for a, b in ((-0.018, 0.018),):
-                v0 = mb.v((cxl + a, yy + 0.005, zt - 0.003))
-                v1 = mb.v((cxl + b, yy + 0.005, zt - 0.003))
-                v2 = mb.v((cxl + b, yy - 0.005, zt))
-                v3 = mb.v((cxl + a, yy - 0.005, zt))
-                mb.f([v0, v1, v2, v3] if sx > 0 else [v1, v0, v3, v2], mat=3)
+            t = 0.40 + 0.075 * j
+            pts, cx, yy = section(t)
+            ztop = max(p[2] for p in pts) + 0.003
+            for a, b in ((-0.017, 0.017),):
+                v0 = mb.v((cx + a, yy + 0.005, ztop - 0.003))
+                v1 = mb.v((cx + b, yy + 0.005, ztop - 0.003))
+                v2 = mb.v((cx + b, yy - 0.005, ztop))
+                v3 = mb.v((cx + a, yy - 0.005, ztop))
+                mb.f([v0, v1, v2, v3] if sx > 0 else [v1, v0, v3, v2], mat=1)
         n_new = len(mb.co) - start
         w = np.zeros((n_new, len(ctx["bones"])))
         bi = ctx["bones"].index(f"foot_{s}")
@@ -667,7 +731,7 @@ def build_shoes(ctx):
             w[i, bb] = tb
         Wrows.append(w)
     co, faces, uvs, mat = mb.arrays()
-    return Part("Shoes", co, faces, uvs, mat, np.vstack(Wrows), ["ShoeUpper", "ShoeSole", "Outsole", "Lace"])
+    return Part("Shoes", co, faces, uvs, mat, np.vstack(Wrows), ["ShoeTex", "Lace"])
 
 
 # ---------------------------------------------------------------- watch

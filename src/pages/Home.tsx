@@ -2,6 +2,7 @@ import CopyEmail from '../components/CopyEmail';
 import Inventory from '../components/Inventory';
 import { useHead } from '../components/useHead';
 import Toolkit from '../components/Toolkit';
+import TopArtists from '../components/TopArtists';
 import TunnelSound from '../components/TunnelSound';
 import { useReveal } from '../components/useReveal';
 import { caseStudies, otherWork } from '../data/work';
@@ -49,7 +50,7 @@ export default function Home() {
       {tunnel ? (
         <div className="hm-hero-wrap">
           <HeroSwitch />
-          {/* Opt-in tunnel sound and the Roi panel: off on every visit, nothing plays before a click. */}
+          {/* Tunnel sound, on by default and quiet: Roi fades in on the first click, tap or key press; muting is remembered. */}
           <TunnelSound />
           {/* Lands the Work link, the skip link and the case pages' back links on the gallery act. */}
           <span id="work" className="hm-work-anchor" aria-hidden="true" />
@@ -124,6 +125,7 @@ export default function Home() {
       {/* ---------- off the clock (after tools and methods) ---------- */}
       <section id="off-the-clock" className="hm-offclock gutter" aria-labelledby="inv-h">
         <Inventory tunnel={tunnel} />
+        <TopArtists />
       </section>
 
       {/* ---------- timeline ---------- */}

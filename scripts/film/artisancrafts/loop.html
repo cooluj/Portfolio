@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ArtisanCrafts loop</title>
+<link rel="stylesheet" data-stage-fonts href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=block">
+<script src="../stage.js"></script>
+<script src="../director.js"></script>
+</head>
+<body>
+<script>
+/* Tunnel pop-up loop, 10 s. Every frame inside the window is one of the three actual Figma screens the case
+ * page already shows (public/images/artisan-home.webp, artisan-product.webp, artisan-checkout.webp; 1280 px
+ * wide 1x exports). The purchase path in three beats: the homepage hero, a scroll to Featured Products and a
+ * click on the ceramic bowl; the product page pushing into the price, maker and Add to Cart, then panning down
+ * to materials and craft process; the cart, then checkout's three steps and order summary. The closing click on
+ * the ArtisanCrafts wordmark cuts back to the homepage at the wrap (both headers share the wordmark's place).
+ * No overlay text: the prototype's own screens carry it. Camera edges land on whitespace or photos, never words. */
+const S = Stage;
+S.init({ width: 1440, height: 900 });
+const shots = {
+  home: { file: 'images/artisan-home.webp', w: 1280, h: 3746 },
+  product: { file: 'images/artisan-product.webp', w: 1280, h: 2110 },
+  checkout: { file: 'images/artisan-checkout.webp', w: 1280, h: 1269 },
+};
+const D = Director({ w: 1320, pageW: 1280, pageVH: 800, dsf: 1, host: 'Figma prototype ·&nbsp;', shots, base: '../../../public/', dip: 6 / 30 });
+const { cam } = D;
+const L = 10;
+const T = { home: 0, product: 2.8, checkout: 6.65 };
+const logo = [205, 32]; // the ArtisanCrafts wordmark, the same place on the home and checkout headers
+
+// ---------- 1 Home: the hero, then down to Featured Products and the ceramic bowl ----------
+const full = cam.at(640, 400, 1.0);
+const hero = cam.at(470, 330, 1.45); // heading, subline and both buttons
+const featured = cam.at(640, 1445, 1.25); // the heading and four cards; bottom edge above View All Products
+const cards = cam.at(481, 1578, 1.55); // three cards and View All Products; the right edge falls in the gutter before the fourth, the top edge in the photos
+D.seg({ id: 'home', slug: 'home', t0: T.home, url: 'Home', xin: 0,
+  cam: (t) => S.k(t, [[0, full], [0.12, full], [1.05, hero, 'expoInOut'], [1.2, { ...hero, s: 1.47 }, 'linear'],
+    [1.95, featured, 'expoInOut'], [2.05, featured], [2.55, cards, 'cubicInOut'], [T.product, { ...cards, s: 1.58 }, 'linear']]) });
+const shopP = [248, 472];
+const bowlP = [230, 1612];
+D.cursorIn(-1, [0, 0]);
+D.move(-1, 'home', logo, 'linear', 0.01);
+D.click(-0.12, 'home', logo); // the wordmark click from the end of the loop, carried across the wrap
+D.move(0.3, 'home', logo, 'linear', 0.01);
+D.move(1.05, 'home', shopP, 'expoInOut', 0.75);
+D.move(1.25, 'home', shopP, 'linear', 0.01);
+D.move(1.85, undefined, [760, 560], 'cubicInOut', 0.6);
+D.move(2.6, 'home', bowlP, 'expoInOut', 0.65);
+D.click(2.72, 'home', bowlP);
+
+// ---------- 2 Product: price, maker and Add to Cart; then materials and craft process; then the cart ----------
+const tp = T.product;
+const pFull = cam.at(640, 400, 1.0);
+const buy = cam.at(897, 317, 1.8); // tags to Add to Cart; the bottom edge sits above the shipping row's divider
+const proof = cam.at(897, 727, 1.8); // the top edge sits between Add to Cart and its divider
+const head = cam.at(840, 275, 1.4545); // header icons, title and Add to Cart; the left edge (x 400) is past the breadcrumb, in the photo
+D.seg({ id: 'product', slug: 'product', t0: tp, url: 'Hand-Thrown Ceramic Bowl', xin: 0.4,
+  cam: (t) => S.k(t, [[tp, pFull], [tp + 0.15, pFull], [tp + 0.95, buy, 'expoInOut'], [tp + 1.35, { ...buy, s: 1.83 }, 'linear'],
+    [tp + 2.1, proof, 'expoInOut'], [tp + 2.5, { ...proof, cy: 735 }, 'linear'], [tp + 3.1, head, 'expoInOut'], [T.checkout, { ...head, s: 1.48 }, 'linear']]) });
+const makerP = [760, 330];
+const addP = [868, 471];
+const cartP = [1087, 32];
+D.move(tp + 1.1, 'product', makerP, 'expoInOut', 0.8);
+D.move(tp + 1.4, 'product', makerP, 'linear', 0.01);
+D.move(tp + 2.3, 'product', [800, 760], 'cubicInOut', 0.8);
+D.move(tp + 2.55, 'product', [800, 760], 'linear', 0.01);
+D.move(tp + 3.05, 'product', addP, 'expoInOut', 0.5);
+D.click(tp + 3.15, 'product', addP);
+D.move(tp + 3.6, 'product', cartP, 'expoInOut', 0.4);
+D.click(tp + 3.72, 'product', cartP);
+
+// ---------- 3 Checkout: the three steps, the order summary and Place Order, then home ----------
+const tc = T.checkout;
+const cFull = cam.at(640, 400, 1.0);
+const steps = cam.at(424, 630, 1.6); // all three steps; the right edge sits left of the summary card
+const summary = cam.at(925, 544, 1.8); // order summary and Place Order; the left edge is past the steps' text
+D.seg({ id: 'checkout', slug: 'checkout', t0: tc, url: 'Checkout', xin: 0.4,
+  cam: (t) => S.k(t, [[tc, cFull], [tc + 0.12, cFull], [tc + 0.9, steps, 'expoInOut'], [tc + 1.3, { ...steps, cy: 640 }, 'linear'],
+    [tc + 2.0, summary, 'expoInOut'], [tc + 2.4, { ...summary, s: 1.83 }, 'linear'], [L - 0.3, full, 'expoInOut']]) });
+const placeP = [932, 693];
+D.move(tc + 0.9, 'checkout', [250, 426], 'expoInOut', 0.6);
+D.move(tc + 1.35, 'checkout', [250, 802], 'cubicInOut', 0.45);
+D.move(tc + 2.05, 'checkout', placeP, 'expoInOut', 0.65);
+D.move(tc + 2.5, 'checkout', placeP, 'linear', 0.01);
+D.move(L - 0.2, 'checkout', logo, 'expoInOut', 0.6);
+D.click(L - 0.12, 'checkout', logo);
+D.end(L + 1);
+
+window.__render = (t) => D.render(((t % L) + L) % L);
+window.__duration = L;
+window.__ready = S.ready();
+</script>
+</body>
+</html>

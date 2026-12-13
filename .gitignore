@@ -4,3 +4,8 @@ dist
 .DS_Store
 .claude-shots/
 *.tsbuildinfo
+
+# Local secrets (Spotify connection, see scripts/spotify/README.md)
+.env
+.env.local
+.env*.local

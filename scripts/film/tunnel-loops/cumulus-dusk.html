@@ -1,0 +1,277 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Cumulus at dusk</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c" width="960" height="600"></canvas>
+<script src="lib.js"></script>
+<script>
+// Summer evening from a rooftop: a towering cumulus over a calm sea, its crown still in gold sunlight while the
+// lower body has slipped into the rose and lavender of the earth's shadow. The cloud is a fixed union of spheres
+// (a painted cauliflower mass); only its rim and interior lighting breathe, through loop-blended noise. Stratus
+// streaks scroll by whole tile widths, birds cross on a wrapped path, sea glints twinkle on integer sines.
+const { T, TAU, rng, fbm, noise3, clamp, smooth, mix, mixc, ramp, loopW, canvas, rgba, bloom, vignette } = L;
+const W = 960, H = 600, LW = 480, LH = 300, HZ = 212; // horizon in low-res rows
+const ctx = document.getElementById('c').getContext('2d');
+const R = rng(31);
+const field = canvas(LW, LH), fx = field.getContext('2d'), img = fx.createImageData(LW, LH);
+const hex = (s) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
+
+// Sky and sea, static.
+const skyStops = [[0, hex('#1c2a5e')], [0.3, hex('#3b3f86')], [0.52, hex('#6d5fa8')], [0.74, hex('#c47fa6')], [0.88, hex('#e98fa0')], [0.96, hex('#f8b08e')], [1, hex('#ffc98a')]];
+const base = new Float32Array(LW * LH * 3);
+for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) {
+  const u = x / LW;
+  let c;
+  if (y < HZ) {
+    const v = y / HZ;
+    c = ramp(skyStops, v + 0.04 * Math.sin(u * 2.4 + 0.6) * v);
+    const glow = Math.exp(-((u - 0.16) ** 2) * 5 - ((1 - v) ** 2) * 26);
+    c = mixc(c, hex('#ffd9a0'), glow * 0.55);
+  } else {
+    // Sea: the sky mirrored and darkened, with the horizon band smeared into it.
+    const s = (y - HZ) / (LH - HZ);
+    const m = ramp(skyStops, 1 - s * 0.9);
+    c = mixc(mixc(m, hex('#2a2a5a'), 0.35 + 0.4 * smooth(0, 0.7, s)), hex('#ffcf9a'), Math.exp(-s * 14) * 0.5);
+    const glow = Math.exp(-((u - 0.16) ** 2) * 7 - s * 5);
+    c = mixc(c, hex('#ffc48a'), glow * 0.4);
+  }
+  const o = (y * LW + x) * 3; base[o] = c[0]; base[o + 1] = c[1]; base[o + 2] = c[2];
+}
+
+// The cumulus: spheres in a tower, centre ones in front, edge ones behind; drawn with a z-buffer so lobes overlap.
+const blobs = [];
+// Towers: x, dome top, radius, depth. The main column, two shoulders and a low flank, over a wide base.
+const towers = [
+  { x: 338, top: 26, r: 46, z: 60 }, { x: 398, top: 58, r: 40, z: 40 }, { x: 282, top: 92, r: 36, z: 30 },
+  { x: 446, top: 108, r: 34, z: 10 }, { x: 236, top: 146, r: 28, z: 0 }, { x: 368, top: 132, r: 50, z: 80 },
+];
+for (const tw of towers) {
+  for (let y = 200; y > tw.top + tw.r * 0.9; y -= tw.r * 0.45) {
+    const s = (200 - y) / (200 - tw.top);
+    blobs.push({ x: tw.x + (R() - 0.5) * tw.r * 0.4 + s * 10, y, r: tw.r * (0.85 + 0.25 * R()) * (1 - 0.15 * s), z: tw.z });
+  }
+  const cy = tw.top + tw.r * 0.95;
+  blobs.push({ x: tw.x + 8, y: cy, r: tw.r, z: tw.z });
+  // Billows round the dome and down the flanks, bigger on top.
+  const nb = Math.round(tw.r * 0.55);
+  for (let k = 0; k < nb; k++) {
+    const a = -Math.PI * (k + 0.5) / nb + (R() - 0.5) * 0.25;
+    const rr = tw.r * (0.3 + 0.22 * R()) * (0.7 + 0.5 * Math.abs(Math.sin(a)));
+    const dist = tw.r * (0.82 + 0.1 * R()) - rr * 0.35;
+    blobs.push({ x: tw.x + 8 + Math.cos(a) * dist, y: cy + Math.sin(a) * dist, r: rr, z: tw.z + tw.r * 0.5 * Math.abs(Math.sin(a)) });
+  }
+  for (let y = cy + tw.r * 0.4; y < 196; y += 14 + R() * 8) for (const side of [-1, 1]) {
+    const rr = 9 + R() * 10;
+    blobs.push({ x: tw.x + 8 + side * (tw.r * 0.95 + R() * 4), y, r: rr, z: tw.z - 6 });
+  }
+}
+// Wide base layer, flattened by many overlapping spheres just above the horizon.
+for (let x = 196; x < 490; x += 13) blobs.push({ x: x + R() * 6, y: 196 + R() * 6, r: 14 + R() * 10, z: -10 + R() * 20 });
+// A lower, distant shoulder of cloud to the left.
+for (let k = 0; k < 12; k++) blobs.push({ x: 150 + k * 8 + R() * 6, y: 200 - Math.sin((k / 11) * Math.PI) * 14 + R() * 4, r: 7 + R() * 7, z: -60 + R() * 10 });
+
+const CX0 = 120, CX1 = 480, CY0 = 8, CY1 = HZ;
+const CWd = CX1 - CX0, CHt = CY1 - CY0;
+const cSd = new Float32Array(CWd * CHt), cN = new Float32Array(CWd * CHt * 3), cFar = new Float32Array(CWd * CHt);
+for (let j = 0; j < CHt; j++) for (let i = 0; i < CWd; i++) {
+  const x0 = CX0 + i, y0 = CY0 + j;
+  const x = x0 + 5 * fbm(x0 * 0.05, y0 * 0.05, 1.3, 3), y = y0 + 5 * fbm(x0 * 0.05 + 9, y0 * 0.05, 2.1, 3);
+  let best = -1e9, sd = -1e9, nx = 0, ny = 0, nz = 1, far = 0;
+  for (const b of blobs) {
+    const dx = x - b.x, dy = y - b.y, d2 = dx * dx + dy * dy;
+    const s = b.r - Math.sqrt(d2);
+    if (s > sd) sd = s;
+    if (s > 0) {
+      const h = Math.sqrt(b.r * b.r - d2), zf = b.z + h;
+      if (zf > best) { best = zf; nx = dx / b.r; ny = dy / b.r; nz = h / b.r; far = b.z < -20 ? 1 : 0; }
+    }
+  }
+  // Static bump from fine noise so the lobes read as painted, not as perfect spheres.
+  const e = 0.9, fq = 0.11;
+  const bx = fbm((x0 + e) * fq, y0 * fq, 4.4, 3) - fbm((x0 - e) * fq, y0 * fq, 4.4, 3);
+  const by = fbm(x0 * fq, (y0 + e) * fq, 4.4, 3) - fbm(x0 * fq, (y0 - e) * fq, 4.4, 3);
+  nx += bx * 0.7; ny += by * 0.7;
+  const nl = Math.hypot(nx, ny, nz);
+  const k = j * CWd + i;
+  cSd[k] = sd; cN[k * 3] = nx / nl; cN[k * 3 + 1] = ny / nl; cN[k * 3 + 2] = nz / nl; cFar[k] = far;
+}
+const Lsun = (() => { const v = [-0.9, -0.3, 0.32]; const l = Math.hypot(...v); return v.map((a) => a / l); })();
+const GOLD = hex('#ffc98a'), HI = hex('#fff0d0'), SHAD = hex('#7a5a8e'), DEEP = hex('#4c4282'), ROSE = hex('#d98aa6'), WARMSH = hex('#c0708e');
+
+// Stratus: periodic in x (noise sampled on a circle), scrolled left by one tile per loop.
+function periodic(x, P, fx, y, z) {
+  const a = (TAU * x) / P, r = (P * fx) / TAU;
+  return noise3(Math.cos(a) * r, Math.sin(a) * r + y, z);
+}
+function strat(x, P, fxq, yv, seed) {
+  return periodic(x, P, fxq, yv, seed) * 0.6 + periodic(x, P, fxq * 2, yv * 2.1, seed + 3) * 0.3 + periodic(x, P, fxq * 4, yv * 4.3, seed + 7) * 0.15;
+}
+const layers = [
+  { y0: 150, y1: 176, P: 160, fx: 1 / 30, fy: 0.42, seed: 11.3, amt: 0.6, th: 0.12 },
+  { y0: 172, y1: 204, P: 240, fx: 1 / 40, fy: 0.3, seed: 23.7, amt: 0.85, th: 0.08 },
+];
+
+// Sea glints.
+const glints = Array.from({ length: 150 }, () => {
+  const s = Math.pow(R(), 1.6);
+  return { x: R() * W, y: HZ * 2 + 4 + s * 120, w: 3 + R() * 10 * (1 - s * 0.5), k: 1 + Math.floor(R() * 4), p: R() * TAU, b: 0.3 + R() * 0.7 };
+});
+
+// Birds on a wrapped path.
+const birds = [
+  { x0: 0.1, y: 250, s: 1.0, beats: 9, p: 0.3, dy: 6 },
+  { x0: 0.16, y: 236, s: 0.8, beats: 10, p: 1.7, dy: 4 },
+  { x0: 0.55, y: 284, s: 0.7, beats: 11, p: 4.1, dy: 5 },
+];
+function bird(x, y, s, ph) {
+  const f = Math.sin(ph);
+  const tip = -9 * f * s, mid = 3 * f * s - 2 * s;
+  ctx.beginPath();
+  ctx.moveTo(x - 13 * s, y + tip);
+  ctx.quadraticCurveTo(x - 6 * s, y + mid - 3 * s, x, y + 1.5 * s);
+  ctx.quadraticCurveTo(x + 6 * s, y + mid - 3 * s, x + 13 * s, y + tip);
+  ctx.lineWidth = 2.4 * s; ctx.lineCap = 'round'; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(x, y + 1.5 * s, 3 * s, 1.8 * s, 0, 0, TAU); ctx.fill();
+}
+
+// Rooftop silhouette, static.
+const SIL = '#120f22';
+const roof = canvas(W, H);
+{
+  const g = roof.getContext('2d');
+  g.fillStyle = SIL; g.strokeStyle = SIL;
+  // Parapet and ledge.
+  g.fillRect(0, 538, W, H - 538);
+  g.fillRect(0, 530, W, 10);
+  g.fillRect(0, 526, W, 5);
+  // Railing on the right.
+  g.lineWidth = 3;
+  g.beginPath(); g.moveTo(560, 470); g.lineTo(W, 470); g.moveTo(560, 500); g.lineTo(W, 500); g.stroke();
+  g.lineWidth = 4;
+  for (let x = 566; x < W; x += 58) { g.beginPath(); g.moveTo(x, 466); g.lineTo(x, 530); g.stroke(); }
+  // Water tank on its frame, ladder up the side.
+  g.lineWidth = 6;
+  for (const x of [92, 128, 166, 202]) { g.beginPath(); g.moveTo(x, 430); g.lineTo(x + (x < 147 ? -6 : 6), 530); g.stroke(); }
+  g.lineWidth = 3;
+  g.beginPath(); g.moveTo(90, 470); g.lineTo(206, 470); g.moveTo(90, 470); g.lineTo(166, 430); g.moveTo(206, 470); g.lineTo(128, 430); g.stroke();
+  g.fillRect(70, 424, 156, 10);
+  g.beginPath(); g.roundRect(80, 330, 136, 100, 6); g.fill();
+  g.beginPath(); g.moveTo(74, 336); g.lineTo(148, 296); g.lineTo(222, 336); g.closePath(); g.fill();
+  g.fillRect(144, 286, 7, 14);
+  g.lineWidth = 2.4;
+  g.beginPath(); g.moveTo(232, 300); g.lineTo(232, 530); g.moveTo(248, 300); g.lineTo(248, 530); g.stroke();
+  for (let y = 312; y < 530; y += 14) { g.beginPath(); g.moveTo(232, y); g.lineTo(248, y); g.stroke(); }
+  g.beginPath(); g.moveTo(232, 300); g.quadraticCurveTo(232, 290, 222, 292); g.stroke();
+  // Aerial with crossbars.
+  g.lineWidth = 3.5; g.beginPath(); g.moveTo(330, 530); g.lineTo(330, 268); g.stroke();
+  g.lineWidth = 2;
+  [[282, 40], [300, 32], [318, 26], [336, 20]].forEach(([y, w]) => { g.beginPath(); g.moveTo(330 - w, y + 4); g.lineTo(330 + w, y - 4); g.stroke(); });
+  g.lineWidth = 2.5; g.beginPath(); g.moveTo(312, 282); g.lineTo(352, 342); g.stroke();
+  g.lineWidth = 1.5; g.beginPath(); g.moveTo(330, 300); g.lineTo(380, 526); g.moveTo(330, 300); g.lineTo(286, 526); g.stroke();
+  // Tall mast on the right with a small beacon housing.
+  g.lineWidth = 4; g.beginPath(); g.moveTo(812, 526); g.lineTo(812, 214); g.stroke();
+  g.lineWidth = 2; g.beginPath(); g.moveTo(812, 330); g.lineTo(838, 330); g.moveTo(812, 260); g.lineTo(788, 260); g.stroke();
+  g.fillRect(806, 204, 12, 12);
+  g.lineWidth = 1.3; g.beginPath(); g.moveTo(812, 240); g.lineTo(900, 528); g.moveTo(812, 240); g.lineTo(728, 528); g.stroke();
+  // Air conditioner boxes along the parapet.
+  g.fillRect(420, 498, 70, 32); g.fillRect(430, 492, 50, 8);
+  g.fillRect(640, 508, 46, 22);
+  // The power line: sags across the whole frame, in front of everything but the roof.
+  g.lineWidth = 2.2;
+  g.beginPath(); g.moveTo(-10, 160);
+  for (let x = -10; x <= W + 10; x += 8) { const s = (x + 10) / (W + 20); g.lineTo(x, 160 - 46 * s + 170 * s * (1 - s)); }
+  g.stroke();
+  g.lineWidth = 1.2;
+  g.beginPath(); g.moveTo(-10, 190);
+  for (let x = -10; x <= 420; x += 8) { const s = (x + 10) / 430; g.lineTo(x, 190 + 110 * s + 60 * s * (1 - s)); }
+  g.stroke();
+}
+
+window.__render = (t) => {
+  const [wa, wb, wn] = loopW(t);
+  const d = img.data;
+  const ph = (TAU * t) / T;
+  for (let y = 0; y < LH; y++) {
+    for (let x = 0; x < LW; x++) {
+      const i = y * LW + x, o3 = i * 3;
+      let c = [base[o3], base[o3 + 1], base[o3 + 2]];
+      // Cloud.
+      if (x >= CX0 && y >= CY0 && y < CY1) {
+        const k = (y - CY0) * CWd + (x - CX0);
+        const sd = cSd[k];
+        if (sd > -6) {
+          const nf = (tt) => fbm(x * 0.045, y * 0.045, 0.11 * tt + 5, 3);
+          const n = (wa * nf(t) + wb * nf(t - T)) * wn;
+          const a = smooth(-0.8, 1.6, sd + 3.2 * n);
+          if (a > 0) {
+            const nx = cN[k * 3], ny = cN[k * 3 + 1], nz = cN[k * 3 + 2];
+            const lam = nx * Lsun[0] + ny * Lsun[1] + nz * Lsun[2] + 0.22 * n;
+            const sunline = 112 + 0.18 * (x - 300) + 6 * n;
+            const sun = smooth(sunline + 16, sunline - 14, y) * (1 - cFar[k]);
+            const lit = smooth(-0.05, 0.45, lam);
+            const sunC = mixc(mixc(WARMSH, GOLD, lit), HI, smooth(0.5, 0.95, lam));
+            const amb = smooth(-0.4, 0.6, lam - ny * 0.35);
+            let shC = mixc(mixc(DEEP, SHAD, amb), ROSE, smooth(0.35, 0.9, amb) * 0.7);
+            // Bounce from the bright horizon lights the underside a little.
+            shC = mixc(shC, hex('#e7a0a8'), smooth(150, 206, y) * smooth(-0.2, 0.6, ny) * 0.5);
+            let cc = mixc(shC, sunC, sun);
+            const rim = (1 - smooth(0, 5, sd + 3 * n)) * smooth(0.0, 0.5, lam + 0.3) * (0.35 + 0.65 * sun);
+            cc = mixc(cc, sun > 0.5 ? HI : hex('#f3b2b6'), rim * 0.55);
+            cc = mixc(cc, c, smooth(170, 214, y) * 0.35 + cFar[k] * 0.3);
+            c = mixc(c, cc, a);
+          }
+        }
+      }
+      // Stratus, scrolling left by one tile per loop.
+      for (const L2 of layers) {
+        if (y < L2.y0 || y > L2.y1) continue;
+        const env = smooth(L2.y0, L2.y0 + 7, y) * (1 - smooth(L2.y1 - 8, L2.y1, y));
+        const xs = x + (L2.P * t) / T;
+        const s = strat(xs, L2.P, L2.fx, y * L2.fy, L2.seed);
+        const ds = smooth(L2.th, L2.th + 0.28, s) * env * L2.amt;
+        if (ds > 0) {
+          const under = smooth(L2.y0 + 4, L2.y1, y);
+          const sc = mixc(mixc(hex('#8a6aa6'), hex('#c98aa8'), smooth(0.1, 0.5, s)), hex('#ffc89a'), under * 0.75);
+          c = mixc(c, sc, ds);
+        }
+      }
+      const o = i * 4;
+      d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
+    }
+  }
+  fx.putImageData(img, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(field, 0, 0, W, H);
+
+  // First star, and two fainter ones.
+  ctx.globalCompositeOperation = 'lighter';
+  for (const [sx, sy, sb, sk] of [[176, 70, 1, 2], [404, 40, 0.45, 3], [70, 132, 0.35, 1]]) {
+    const a = sb * (0.75 + 0.25 * Math.sin(ph * sk + sx));
+    const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, 12);
+    g.addColorStop(0, `rgba(255,250,235,${a})`); g.addColorStop(0.2, `rgba(255,236,210,${0.35 * a})`); g.addColorStop(1, 'rgba(255,230,200,0)');
+    ctx.fillStyle = g; ctx.fillRect(sx - 12, sy - 12, 24, 24);
+  }
+  // Glints on the sea.
+  for (const gl of glints) {
+    const a = gl.b * Math.max(0, Math.sin(ph * gl.k + gl.p)) ** 2;
+    if (a < 0.02) continue;
+    const warm = Math.exp(-(((gl.x / W) - 0.16) ** 2) * 6);
+    ctx.fillStyle = `rgba(255,${200 + 40 * warm | 0},${170 + 40 * warm | 0},${a * (0.35 + 0.5 * warm)})`;
+    ctx.fillRect(gl.x - gl.w / 2, gl.y, gl.w, 1.6);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+
+  // Birds: x = x0 + span * t / T, wrapped, so each returns to its start.
+  ctx.fillStyle = SIL; ctx.strokeStyle = SIL;
+  const span = W + 120;
+  for (const b of birds) {
+    const x = -60 + ((((b.x0 * span + (span * t) / T) % span) + span) % span);
+    const y = b.y + b.dy * Math.sin(ph + b.p);
+    bird(x, y, b.s, ph * b.beats + b.p);
+  }
+  bloom(ctx, 0.42, 7, 'brightness(0.7) contrast(2.4)');
+  ctx.drawImage(roof, 0, 0);
+  vignette(ctx, 0.38, 0.6);
+};
+</script>
