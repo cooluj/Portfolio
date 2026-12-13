@@ -28,7 +28,7 @@ Vite + React 18 + TypeScript + react-router 6, plain CSS on tokens. `three` is a
 - Metrics confirmed accurate by Ujjawal (Dec 13), label them founder-reported where the code cannot show them: Eventully served 2,000+ users, RSVPs and discovery for 200+ events, page load time cut 45% through query and asset optimization, ranks all 1,231 organizations in under 200 ms, 53 automated tests, role-based access across 3 user types with .edu-verified sign-up. Superpowr: 40+ production front-end components in React, TypeScript and Tailwind CSS, component duplication cut 35% through a reusable component system, 15+ features shipped through pull requests and code review. These replace the older "hundreds of students" line.
 - No new uploads coming: build every film and animation from the repos, Figma files and captures already available.
 
-- More source material lives in public repos: `cooluj/headliner` (HCDE 438 concert app) and `cooluj/hcde-410-final` (Spotify vs concerts data audit). Facts from their READMEs and code are allowed.
+- Headliner and the HCDE 410 audit are parked for now (Ujjawal, Dec 13): do not add them to the site.
 
 ## Open questions only Ujjawal can answer
 - Whether the real old Superpowr testing flow exists as a capture (no upload coming; describe it in words).
