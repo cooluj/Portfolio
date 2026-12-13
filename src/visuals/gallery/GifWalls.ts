@@ -40,8 +40,14 @@ export class GifWalls {
       mesh.instanceMatrix.needsUpdate = true;
       this.group.add(mesh);
       const gif: Gif = { src: panel.src && !still ? url(panel.src) : null, mesh, material, poster: null, video: null, live: null, pending: false, zs: mine.map(s => s.z) };
+      // A panel stays hidden (the starfield shows through) until it has a real picture: its poster, or the first
+      // decoded frame of its loop. Never a black square while a poster is on its way, and never one if it fails.
+      mesh.visible = false;
       if (panel.poster) {
-        gif.poster = loader.load(url(panel.poster), t => { if (!gif.live) material.uniforms.uMap.value = t; });
+        gif.poster = loader.load(url(panel.poster), t => {
+          if (!gif.live) material.uniforms.uMap.value = t;
+          mesh.visible = true;
+        }, undefined, () => { /* poster failed: the panel stays hidden until its loop shows a frame */ });
         gif.poster.colorSpace = T.SRGBColorSpace;
       }
       this.gifs.push(gif);
@@ -81,11 +87,19 @@ export class GifWalls {
     v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; v.crossOrigin = 'anonymous';
     v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.disableRemotePlayback = true;
     v.src = gif.src!;
-    // The poster stays until the loop really plays; after a pause the last frame stays (still a GIF frame).
-    v.addEventListener('playing', () => {
-      if (gif.live) return;
+    // The poster stays until the loop has a decoded frame on screen (not just 'playing', which can come before
+    // the first frame and show black); after a pause the last frame stays (still a GIF frame).
+    const swap = () => {
+      if (gif.live || !v.videoWidth) return;
       gif.live = new T.VideoTexture(v); gif.live.colorSpace = T.SRGBColorSpace;
       gif.material.uniforms.uMap.value = gif.live;
+      gif.mesh.visible = true;
+    };
+    const rvfc = (v as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number }).requestVideoFrameCallback;
+    v.addEventListener('playing', () => {
+      if (gif.live) return;
+      if (rvfc) rvfc.call(v, swap);
+      else { const tick = () => { if (v.currentTime > 0) { v.removeEventListener('timeupdate', tick); swap(); } }; v.addEventListener('timeupdate', tick); }
     });
     gif.video = v;
     return v;
