@@ -13,12 +13,12 @@
 .exhibit-link:hover .exhibit-link-line { transform: scaleX(1); }
 .exhibit-art { position: relative; min-width: 0; perspective: 1500px; transform-style: preserve-3d; padding-block: 4rem; }
 .exhibit-aura { position: absolute; inset: -2% -12%; pointer-events: none; background: radial-gradient(ellipse, color-mix(in srgb, var(--ex-accent) 9%, transparent), transparent 67%); transform: scale(calc(0.7 + var(--ex-enter) * 0.3)); }
-.exhibit-figure { position: relative; transform: translate3d(calc((1 - var(--ex-enter)) * 80px), calc((0.5 - var(--ex-p)) * 110px), 0) rotateY(calc((1 - var(--ex-enter)) * -18deg)) rotateZ(calc((0.5 - var(--ex-p)) * 5deg)) scale(calc(0.88 + var(--ex-enter) * 0.12)); opacity: calc(0.4 + var(--ex-enter) * 0.6 - var(--ex-exit) * 0.4); transform-origin: 50% 60%; will-change: transform; }
+.exhibit-figure { position: relative; transform: translate3d(calc((1 - var(--ex-enter)) * 80px), calc((0.5 - var(--ex-p)) * 110px), 0) rotateY(calc((1 - var(--ex-enter)) * -18deg)) rotateZ(calc((0.5 - var(--ex-p)) * 5deg)) scale(calc(0.88 + var(--ex-enter) * 0.12)); opacity: calc(0.4 + var(--ex-enter) * 0.6 - var(--ex-exit) * 0.6); transform-origin: 50% 60%; will-change: transform; }
 .exhibit-image-link { display: block; border: 1px solid color-mix(in srgb, var(--ex-accent) 26%, transparent); overflow: hidden; border-radius: 0.8rem; background: #10131a; box-shadow: 0 35px 90px #0004; aspect-ratio: 16 / 10; }
 .exhibit-image-link > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .exhibit-figure figcaption { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1rem; font-size: 0.7rem; line-height: 1.5; color: var(--faint); }
 .exhibit-figure figcaption > span:last-child { text-align: right; }
-.exhibit-disciplines { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 1.4rem; list-style: none; padding: 0; color: var(--muted-fg); font-size: 0.67rem; transform: translateY(calc((1 - var(--ex-enter)) * 30px)); opacity: var(--ex-enter); }
+.exhibit-disciplines { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 1.4rem; list-style: none; padding: 0; color: var(--muted-fg); font-size: 0.67rem; transform: translateY(calc((1 - var(--ex-enter)) * 30px)); opacity: calc(var(--ex-enter) * (1 - var(--ex-exit))); }
 .exhibit-disciplines li { padding: 0.55rem 0.7rem; border: 1px solid var(--line); border-radius: 3px; }
 .exhibit-chapter[data-project='artisancrafts'] .exhibit-image-link { background: #e6ece1; padding: 1.3rem; }
 .exhibit-chapter[data-project='artisancrafts'] .exhibit-image-link > img { border-radius: 0.35rem; box-shadow: 0 10px 24px #293a2c22; }

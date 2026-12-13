@@ -13,7 +13,7 @@ export const caseStudies: CaseStudy[] = [
     title: 'Eventully',
     cat: 'Founder · previously deployed at eventully.org',
     year: 'Since 2024',
-    sum: 'UW has 1,231 student organizations and students still said there was nothing to do. I built the platform that fixes discovery, and testing told me it had two kinds of user, not one.',
+    sum: 'UW has 1,231 student organizations and students still said there was nothing to do. I built a platform to fix discovery, and testing told me it had two kinds of user, not one.',
     thumb: { src: 'eventully-landing.webp', alt: 'Eventully landing page', pos: '0% 30%' },
   },
   {

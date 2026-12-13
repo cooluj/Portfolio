@@ -37,7 +37,7 @@ const Router = import.meta.env.VITE_HASH_ROUTER ? HashRouter : BrowserRouter;
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <Router basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+    <Router basename={import.meta.env.VITE_HASH_ROUTER ? undefined : import.meta.env.BASE_URL.replace(/\/$/, '')}>
       <LabProvider>
         <App />
       </LabProvider>

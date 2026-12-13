@@ -86,7 +86,7 @@ function ThemeSwitch({ theme, switchTheme }: { theme: Theme; switchTheme: (t: Th
 }
 
 export default function Superpowr() {
-  useHead('Superpowr.ai · Ujjawal Agrawal', 'The end-to-end redesign I led as Product Design & Development Intern, shipped as the production front-end with light and dark modes and WCAG accessibility.');
+  useHead('Superpowr.ai · Ujjawal Agrawal', 'The end-to-end redesign I led as Product Design & Development Intern, shipped as the production front-end with light and dark modes, built to WCAG guidelines.');
   const [theme, switchTheme] = useCaseTheme();
   return (
     <article className="cs gutter">
@@ -137,8 +137,8 @@ export default function Superpowr() {
           </p>
           <p>
             I owned the information architecture, user flows, wireframes and high-fidelity interfaces, plus the
-            motion concepts for a scroll-driven product experience. The research plan started from one question:
-            at which step does the ten-minute assessment promise stop being believed?
+            motion concepts for a scroll-driven product experience. My deliverables include a research plan built
+            around one question: at which step does the ten-minute assessment promise stop being believed?
           </p>
           <p>
             I worked directly alongside the engineering team through implementation. Not handing off mockups, but
@@ -158,7 +158,7 @@ export default function Superpowr() {
               w={730}
               h={352}
               alt="Objectives and four research questions from a Superpowr research plan titled Why candidates stop mid-battery"
-              caption="Objectives and research questions from the research plan in my deliverables file. The plan marks its content as illustrative, not live data, so its participant counts and timeline are left out."
+              caption={<>Objectives and research questions from the research plan in my deliverables file. The plan marks its content as illustrative, not live data, so its participant counts and timeline are left out.{' '}<a href={img('superpowr-research-plan-questions.webp')} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--fg)', textDecoration: 'underline', textUnderlineOffset: '4px', textDecorationColor: 'var(--faint)' }}>Open full size<span className="sr-only"> (opens in a new tab)</span></a></>}
             />
           </div>
         </div>
@@ -181,8 +181,8 @@ export default function Superpowr() {
       <Block n="04" title="Modes and access">
         <div className="prose">
           <p>
-            Alongside that I shipped light and dark modes, and brought the interface up to WCAG accessibility
-            standards so every interactive element was <strong>reachable and usable, not just present</strong>.
+            Alongside that I shipped light and dark modes, and worked to WCAG accessibility guidelines so
+            interactive elements were <strong>reachable and usable, not just present</strong>.
           </p>
         </div>
         <div className="cs-figs">
@@ -204,8 +204,9 @@ export default function Superpowr() {
           <p>
             The internship's metrics are not mine to publish, so there are no lift percentages here. What
             shipped is the evidence: the rebuilt testing flow and landing page are the production site today.
-            The landing page comparison and the dark mode screen above are captured from the live product; the
-            research plan excerpt is from my deliverables file.
+            The redesigned homepage and the dark mode screen above are captured from the live product; the
+            original homepage was supplied for comparison, and the research plan excerpt is from my deliverables
+            file.
           </p>
         </div>
       </Block>

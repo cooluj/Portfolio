@@ -20,7 +20,7 @@ export type Edge = { a: string; b: string; /** True when both ends are themes. *
 const by = (slug: string) => featured.find((f) => f.slug === slug) as Featured;
 
 const projects: Omit<SpatialNode, 'p'>[] = [
-  { id: 'eventully', kind: 'project', label: 'Eventully', slug: 'eventully', featured: by('eventully'), note: 'Campus platform indexing 1,231 UW student organizations, founded June 2024.' },
+  { id: 'eventully', kind: 'project', label: 'Eventully', slug: 'eventully', featured: by('eventully'), note: 'Campus platform for 1,231 UW student organizations, founded June 2024 and previously deployed at eventully.org.' },
   { id: 'superpowr', kind: 'project', label: 'Superpowr.ai', slug: 'superpowr', featured: by('superpowr'), note: 'End-to-end redesign, shipped as the production front-end in summer 2026.' },
   { id: 'painsights', kind: 'project', label: 'PainSights', slug: 'painsights', featured: by('painsights'), note: 'Speculative clinical dashboard for clinicians whose patients cannot report pain. FigBuild 2026, team of three.' },
   { id: 'hands-free-reading', kind: 'project', label: 'Hands-free reading', slug: 'hands-free-reading', featured: by('hands-free-reading'), note: 'Voice and gesture reading in bed, tested as a two-week Wizard of Oz study with three participants.' },
