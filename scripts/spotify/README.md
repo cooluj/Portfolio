@@ -73,3 +73,5 @@ configured or Spotify is down. Run `npm run spotify:connect` again whenever you 
   one "Failed to load resource" line on the home page. It goes away once they are added.
 - The function takes no parameters. Any address with a query string is redirected to the plain one,
   so nobody can skip the 12-hour cache by adding `?something` and make every visit reach Spotify.
+
+The row shows his top artists from the last four weeks (Spotify's short_term range), so it changes month to month on its own; the function refreshes it at most twice a day (12 hour cache).

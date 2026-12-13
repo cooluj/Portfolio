@@ -31,7 +31,7 @@ const REDIRECT_URI = `http://${HOST}:${PORT}/callback`;
 const SCOPE = 'user-top-read';
 const AUTHORIZE_URL = 'https://accounts.spotify.com/authorize';
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
-const TOP_URL = 'https://api.spotify.com/v1/me/top/artists?time_range=medium_term&limit=10';
+const TOP_URL = 'https://api.spotify.com/v1/me/top/artists?time_range=short_term&limit=10';
 const GIVE_UP_MS = 5 * 60 * 1000;
 const MIN_IMAGE_PX = 160;
 

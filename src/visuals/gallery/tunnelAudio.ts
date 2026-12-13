@@ -23,7 +23,7 @@ export const BED_URL = `${import.meta.env.BASE_URL}audio/roi-instrumental-loop.m
  * Master gain at full level. The file sits near -20 LUFS with peaks near -4.5 dBFS; after the band-pass this lands
  * the bed around -29 LUFS with true peaks under -12 dBFS (see the offline check).
  */
-export const BED_LEVEL = 0.32;
+export const BED_LEVEL = 0.54;
 /** Sample rate the context asks for: enough for a bed that is low-passed at rest, and half the memory of 44.1 kHz. */
 export const CONTEXT_RATE = 22050;
 /** Crossfade baked into the decoded copy where the loop wraps, in seconds, so the seam is continuous. */
@@ -39,11 +39,11 @@ export const AWAY_LEVEL = 0.5;
  * Low-pass resting point per act, in Hz: muffled, as if through a wall, but the song stays recognizable on laptop and
  * phone speakers. A touch more open in the tunnel.
  */
-const CUTOFF: Record<TunnelAct, number> = { ring: 900, tunnel: 1300, gallery: 1100 };
+const CUTOFF: Record<TunnelAct, number> = { ring: 1000, tunnel: 1400, gallery: 1200 };
 /** Fully open, at a fast scroll (capped below the context's Nyquist frequency). */
 const OPEN = 11000;
 /** A gentle high-pass under everything, to calm the kick's sub and keep peaks down. */
-const LOW_CUT = 80;
+const LOW_CUT = 130;
 
 export type BedGraph = {
   /** Fade the master from wherever it is to on (1) or off (0), starting at `at`. */
