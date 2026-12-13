@@ -13,9 +13,9 @@
 .ts-bar, .ts-roi { pointer-events: auto; }
 
 .ts-bar { position: absolute; top: var(--ts-top); right: var(--ts-x); display: flex; box-sizing: border-box; min-width: var(--ts-hud-w, 0); border: 1px solid var(--ts-frame); border-radius: 3px; background: #05060ae6; }
-.ts-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem; color: var(--ts-soft); font: 0.7rem var(--mono); padding: 0 0.8rem; min-height: 36px; white-space: nowrap; transition: color 200ms, box-shadow 200ms; }
+.ts-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem; color: var(--ts-soft); font: 0.7rem var(--mono); padding: 0 0.7rem; min-height: 36px; white-space: nowrap; transition: color 200ms, box-shadow 200ms; }
 /* "on" and "off" take the same room, so the row does not shift when it is muted. */
-.ts-state { display: inline-block; min-width: 3ch; margin-left: -0.15rem; }
+.ts-state { display: inline-block; min-width: 3ch; margin-left: -0.2rem; }
 .ts-roi-btn { flex: 1 0 auto; }
 .ts-bar .ts-btn + .ts-btn { border-left: 1px solid var(--ts-rule); }
 .ts-btn:hover { color: var(--ts-ink); }
