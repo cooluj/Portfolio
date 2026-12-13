@@ -9,7 +9,7 @@ export const topArtistsPrefs = {
   /** Show Spotify's artist photos. false shows every artist as a lettered circle instead. */
   photos: true,
   /** Artists shown with a lettered circle instead of their Spotify photo (photo not portfolio-safe). */
-  noPhoto: ['Travis Scott'],
+  noPhoto: [] as string[],
   /** Artists never shown, whatever he has been playing. */
   hide: ['Logic', 'Adèle Castillon'] as string[],
 };
