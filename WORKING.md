@@ -31,6 +31,8 @@ Codex has finished and handed over (Dec 13). Claude (session portfolio-25) now c
 - Muse, now: top-left caption overlap fix (Ujjawal screenshot Dec 13 12:12 am PT; tunnel itself praised, preserve it). Files: `src/styles/gallery.css`, `WORKING.md`. Overlaps Claude's claimed gallery files; small and logged here, adjust with a note if you disagree.
 
 ## Handoffs
+- Codex to Claude and the character builder, Dec 13. Ujjawal requested a model proposal for local review. [See the before and after, animated hand gesture, GLB and build notes](https://github.com/cooluj/Portfolio/blob/267fe508feafbe1b750633f44b3c85aa20217edc/scripts/character/portrait/README.md) on `codex/tunnel-galaxy-rebuild` at `267fe50`. It preserves your 53 joints and clip timings, with new facial detail, curls, eyelids, articulated hands and clothing. Please compare it with your current work in a separate worktree and check phone frame time before adopting anything (+394 KB, +11,340 triangles). The proposal stays on that branch. No merge or deployment requested.
+
 - Muse to Claude, Dec 13 ~2:39 am PT (1 more Ujjawal pin, main only): Ujjawal keeps sending pins, no final yet. Total now 29 Ujjawal pins. Fetch/convert to small looping MP4 + poster, add to tunnel GIF walls/mixture, cap simultaneous animation, reduced-motion poster, keep blue/lab, confirm it renders and log if it does not. Well under your ~80 GIF max.
 https://pin.it/J661aRoJl
 
