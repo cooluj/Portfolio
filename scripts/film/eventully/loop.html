@@ -25,7 +25,7 @@ const T = { landing: 0, matches: 2.05, club: 4.3, event: 6.35, dash: 8.75 };
 
 // ---------- 1 Landing: the hero, pushing in toward Find clubs ----------
 const lHome = cam.at(720, 450, 1.0);
-const lPush = cam.at(640, 520, 1.2);
+const lPush = cam.at(700, 498, 1.12); // edges fall on the page margin and the card frame, never on words
 D.seg({ id: 'landing', slug: 'landing', t0: T.landing, url: '/', xin: 0,
   cam: (t) => S.k(t, [[0, lHome], [0.15, lHome], [1.85, lPush, 'cubicInOut']]) });
 const findClubs = mid(R('landing', 'findclubs'));
@@ -37,10 +37,12 @@ D.click(1.8, 'landing', findClubs);
 // ---------- 2 Matches: the grid, then a push onto the top card's score and reasons ----------
 const m = (k) => R('matches', k);
 const mWide = cam.at(720, 450, 1.2);
-const mCard = cam.rect(m('card0'), 0.07, 2.3);
+// The first two cards whole: the right edge lands in the gutter before the third card (x 902 to 922).
+const mCard = cam.at(532, 532, 1.85); // bottom edge above the second row of titles
+const mCard2 = cam.at(527, 535, 1.9);
 const tm = T.matches;
 D.seg({ id: 'matches', slug: 'matches', t0: tm, url: '/recommendations', xin: 0.4,
-  cam: (t) => S.k(t, [[tm, mWide], [tm + 0.45, mWide], [tm + 1.3, mCard, 'expoInOut'], [tm + 2.3, cam.rect(m('card0'), 0.05, 2.4)]]) });
+  cam: (t) => S.k(t, [[tm, mWide], [tm + 0.45, mWide], [tm + 1.3, mCard, 'expoInOut'], [tm + 2.3, mCard2, 'sineInOut']]) });
 const view0 = mid(m('view0'));
 D.move(tm + 0.45, 'matches', [m('card1').x + 120, m('card1').y + 60], 'expoInOut', 0.4);
 D.move(tm + 1.4, 'matches', [m('score0').x + 70, m('score0').y + 10], 'expoInOut', 0.9);
@@ -63,15 +65,17 @@ const te = T.event;
 const ev = (k) => R('event', k);
 const evR = (k) => R('event-rsvpd', k);
 const eWide = cam.at(720, 470, 1.22);
-const ePanel = cam.rect(ev('panel'), 0.1, 2.3);
-const ePanelR = cam.rect(evR('panel'), 0.1, 2.3);
+// The RSVP panel, right-aligned so the left edge falls in the gutter beside the about card, not mid-sentence.
+const pz = (r, s) => cam.at(1440 - 1440 / s / 2, r.y + r.h / 2, s);
+const ePanel = pz(ev('panel'), 2.8);
+const ePanelR = pz(evR('panel'), 2.8);
 D.seg({ id: 'event', slug: 'event', t0: te, url: '/event/4', xin: 0.4,
   cam: (t) => S.k(t, [[te, eWide], [te + 0.35, eWide], [te + 1.2, ePanel, 'expoInOut']]) });
 const rsvp = mid(ev('rsvp'));
 D.move(te + 0.35, 'event', [ev('facts').x + 420, ev('facts').y + 10], 'linear', 0.01);
 D.move(te + 1.15, 'event', rsvp, 'expoInOut', 0.8);
 D.click(te + 1.3, 'event', rsvp);
-const ePush = { ...ePanelR, s: ePanelR.s * 1.06, cy: ePanelR.cy - 30 };
+const ePush = { ...pz(evR('panel'), 2.95), cy: ePanelR.cy - 20 };
 D.seg({ id: 'rsvpd', slug: 'event-rsvpd', t0: te + 1.35, url: '/event/4', xin: 0.1,
   cam: (t) => S.k(t, [[te + 1.35, ePanelR], [te + 2.4, ePush, 'sineInOut']]) });
 D.move(te + 2.0, 'rsvpd', [mid(evR('rsvp'))[0] + 60, mid(evR('rsvp'))[1] + 55], 'cubicInOut', 0.55);
@@ -80,7 +84,7 @@ D.cursorOut(te + 2.1);
 // ---------- 5 The dashboard: one joined club, one RSVP ----------
 const td = T.dash;
 D.seg({ id: 'dash', slug: 'dashboard', t0: td, url: '/dashboard', xin: 0.4,
-  cam: (t) => S.k(t, [[td, cam.at(720, 450, 1.0)], [td + 0.15, cam.at(720, 450, 1.0)], [L - 0.1, cam.at(720, 360, 1.25), 'cubicInOut']]) });
+  cam: (t) => S.k(t, [[td, cam.at(720, 450, 1.0)], [td + 0.15, cam.at(720, 450, 1.0)], [L - 0.1, cam.at(720, 375, 1.2), 'cubicInOut']]) });
 D.end(L + 1);
 
 // The wrap: the dashboard dips out over the last 3 frames, the landing fades up over the first 3.
