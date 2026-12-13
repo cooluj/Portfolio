@@ -190,3 +190,16 @@ body:has(.gallery-hero) #header:not(.scrolled) .wordmark, body:has(.gallery-hero
 }
 /* The site reading bar sits over the hero: blue while this hero is on the page. */
 body:has(.gallery-hero) .ft-progress { --ember: #5b9dff; }
+
+/* Hard sequencing: exactly one caption set per act (ring: intro and cue; tunnel: the line; gallery: the card). */
+.gallery-hero[data-mode='story']:not([data-act='ring']) :is(.gallery-introduction, .gallery-cue),
+.gallery-hero[data-mode='story']:not([data-act='tunnel']) .gallery-tunnel-line,
+.gallery-hero[data-mode='story']:not([data-act='gallery']) .gallery-card-story { visibility: hidden; }
+.gallery-act { display: none; }
+.gallery-hud { top: calc(var(--hero-hd) + 1.5rem); }
+/* The skip link stays first in the tab order and appears on keyboard focus. */
+.gallery-sticky > .gallery-skip:not(:focus-visible) { clip-path: inset(50%); }
+@media (max-width: 650px) {
+  .gallery-hud { top: calc(var(--hero-hd) + 1.25rem); }
+  .gallery-sticky > .gallery-skip { top: calc(var(--hero-hd) + 1.25rem); }
+}

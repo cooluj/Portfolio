@@ -16,8 +16,6 @@ const lines: Record<string, string> = {
   artisancrafts: 'See the hands behind it.',
 };
 const countWord = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][n] ?? String(n);
-const actOrder: Act[] = ['ring', 'tunnel', 'gallery'];
-const actNames: Record<Act, string> = { ring: 'Outside the ring', tunnel: 'Through the tunnel', gallery: 'In the gallery' };
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (a: number, b: number, v: number) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 /** The scroll progress at the centre of project stop i; the gallery act is split into equal stops. */
@@ -166,7 +164,6 @@ export default function Gallery() {
     </section>;
   }
 
-  const actIndex = actOrder.indexOf(view.act);
   const tabStop = inGallery ? view.stop : 0;
   return <section className="gallery-hero" data-mode="story" data-act={view.act} ref={root} aria-labelledby="gallery-name">
     <div className="gallery-sticky">
@@ -180,7 +177,6 @@ export default function Gallery() {
       <a className="gallery-skip" href="#work">Skip to case studies</a>
       <div className="gallery-hud">
         <Topline />
-        <p className="gallery-act" aria-hidden="true"><b>{pad(actIndex + 1)}</b> / {pad(actOrder.length)} <span>{actNames[view.act]}</span></p>
         <div className="gallery-controls" role="group" aria-label="Gallery controls">
           <button type="button" onClick={() => toggle('paused')} aria-pressed={controls.paused}>{controls.paused ? 'Play motion' : 'Pause motion'}</button>
           <button type="button" onClick={() => toggle('wireframe')} aria-pressed={controls.wireframe}>Wireframe</button>
@@ -200,7 +196,7 @@ export default function Gallery() {
         {caseStudies.map((p, i) => <button type="button" key={p.slug} ref={el => { navRefs.current[i] = el; }} tabIndex={i === tabStop ? 0 : -1}
           aria-current={inGallery && view.stop === i ? 'step' : undefined} aria-describedby="gallery-nav-hint"
           onFocus={() => goTo(i)} onClick={() => travel(stopAt(i))} onKeyDown={e => navKey(e, i)}>
-          <b>{pad(i + 1)}</b><span>{p.title}</span><i aria-hidden="true" />
+          <b>{pad(i + 1)}</b>{' '}<span>{p.title}</span><i aria-hidden="true" />
         </button>)}
         <span className="gallery-nav-hint" id="gallery-nav-hint">Left and right arrows move between projects</span>
       </nav>

@@ -56,5 +56,5 @@
 }
 @media(prefers-reduced-motion:reduce) { .exhibit-chapter { height: auto; min-height: 0; padding: 5rem 0; } .exhibit-sticky { position: relative; top: auto; min-height: 0; } .exhibit-story, .exhibit-figure, .exhibit-disciplines, .exhibit-ghost { transform: none; opacity: 1; will-change: auto; } .exhibit-word { color: var(--fg); } .exhibit-link-line { transition: none; } }
 
-/* The ghost title is decorative and must never widen the page (it overflowed by about 490 px at 1440). clip keeps position: sticky working. */
-.exhibit-chapter { overflow-x: clip; }
+/* The ghost title is decorative and must never widen the page (it overflowed by about 490 px at 1440). Clip at the section, not the chapter, so the tilted figures and the photo inset keep the gutter as room. clip keeps position: sticky working. */
+.hm-work:has(.exhibits) { overflow-x: clip; }

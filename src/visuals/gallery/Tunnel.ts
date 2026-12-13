@@ -16,7 +16,9 @@ const K = 12;               // panels per ring
 const H = 1.24;             // panel height along the axis
 const PITCH = 1.36;         // ring spacing (H plus a thin dark gap)
 const ARC = (Math.PI * 2) / K - 0.034;
-const BELL = [1.85, 1.42, 1.16];
+// The mouth flares into a funnel: bigger rings whose screens tilt toward the viewer, like a galaxy disc around the opening.
+const BELL = [2.5, 1.95, 1.5, 1.18];
+const TILT = [1.05, 0.72, 0.42, 0.18];
 const PER_PROJECT = 5;
 const CORE_DEEP = new T.Color(0x0b2fd0);
 
@@ -90,7 +92,7 @@ export class Tunnel {
   readonly group = new T.Group();
   readonly length: number;
   readonly coreZ: number;
-  readonly bellRadius = R * BELL[0];
+  readonly bellRadius = R * BELL[1];
   private atlas = document.createElement('canvas');
   private context: CanvasRenderingContext2D;
   private texture: T.CanvasTexture;
@@ -144,17 +146,17 @@ export class Tunnel {
     const cellFor = (project: number, n: number) => { const l = lists[project].length || 1; return offsets[project] + (((n % l) + l) % l); };
 
     // Ring layout: a flared mouth of mixed projects, then five stretches, one per project.
-    type Ring = { z: number; s: number; project: number };
+    type Ring = { z: number; s: number; tilt: number; project: number };
     const rings: Ring[] = [];
     let cursor = 0;
-    for (const s of BELL) { rings.push({ z: cursor - (s * PITCH) / 2, s, project: -1 }); cursor -= s * PITCH; }
+    BELL.forEach((s, i) => { const depth = s * (H * Math.cos(TILT[i]) + PITCH - H); rings.push({ z: cursor - depth / 2, s, tilt: TILT[i], project: -1 }); cursor -= depth; });
     for (let p = 0; p < caseStudies.length; p++) {
       this.stretches.push(cursor);
-      for (let r = 0; r < PER_PROJECT; r++) { rings.push({ z: cursor - PITCH / 2, s: 1, project: p }); cursor -= PITCH; }
+      for (let r = 0; r < PER_PROJECT; r++) { rings.push({ z: cursor - PITCH / 2, s: 1, tilt: 0, project: p }); cursor -= PITCH; }
     }
     this.stretches.push(cursor);
     this.length = -cursor;
-    this.coreZ = cursor - 1.2;
+    this.coreZ = cursor + 0.6;
 
     const geometry = new T.CylinderGeometry(R, R, H, 10, 1, true, -ARC / 2, ARC);
     geometry.rotateX(-Math.PI / 2);
@@ -163,20 +165,23 @@ export class Tunnel {
     this.material = new T.ShaderMaterial({
       vertexShader: vertex, fragmentShader: fragment, side: T.DoubleSide, toneMapped: false,
       uniforms: {
-        uMap: { value: this.texture }, uTime: { value: 0 }, uCoreZ: { value: this.coreZ }, uFade: { value: 0.035 },
+        uMap: { value: this.texture }, uTime: { value: 0 }, uCoreZ: { value: this.coreZ }, uFade: { value: 0.048 },
         uCore: { value: new T.Color(0x3d7bff) }, uPanel: { value: new T.Vector2(R * ARC, H) },
       },
     });
     this.mesh = new T.InstancedMesh(geometry, this.material, count);
     this.mesh.frustumCulled = false;
-    const m = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), sc = new T.Vector3(), axis = new T.Vector3(0, 0, 1);
+    const m = new T.Matrix4(), turn = new T.Matrix4(), tilt = new T.Matrix4(), scale = new T.Matrix4(), q = new T.Quaternion(), axis = new T.Vector3(0, 0, 1);
     let n = 0;
     rings.forEach((ring, ri) => {
       const offset = (ri % 2) * (Math.PI / K);
+      // Tilt each screen about its own tangent so its near edge lifts outward (a funnel opening toward the viewer).
+      tilt.makeTranslation(0, R * ring.s, ring.z).multiply(new T.Matrix4().makeRotationX(-ring.tilt)).multiply(new T.Matrix4().makeTranslation(0, -R * ring.s, 0));
       for (let k = 0; k < K; k++) {
         q.setFromAxisAngle(axis, offset + (k * Math.PI * 2) / K);
-        v.set(0, 0, ring.z); sc.set(ring.s, ring.s, ring.s);
-        m.compose(v, q, sc); this.mesh.setMatrixAt(n, m);
+        turn.makeRotationFromQuaternion(q);
+        m.copy(turn).multiply(tilt).multiply(scale.makeScale(ring.s, ring.s, ring.s));
+        this.mesh.setMatrixAt(n, m);
         const cell = ring.project < 0 ? cellFor(k % lists.length, ri + Math.floor(k / lists.length) * 2) : cellFor(ring.project, k * 3 + ri * 5);
         atlasRect.set(rect(cell), n * 4);
         spin[n] = (ri % 2 ? -1 : 1) * (0.035 + (ri % 3) * 0.008);
@@ -198,12 +203,12 @@ export class Tunnel {
     // Three stacked glows at different depths so the core keeps its volume as the camera closes in.
     const coreMat = new T.MeshBasicMaterial({ map: coreTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, fog: false });
     const core = new T.Group();
-    [[R * 2.05, 0], [R * 1.4, -2.2], [R * 0.9, -4.4]].forEach(([size, z]) => { const d = new T.Mesh(disc, coreMat); d.scale.setScalar(size); d.position.z = z; core.add(d); });
+    [[R * 1.7, -1.8], [R * 1.25, -0.9], [R * 0.85, 0]].forEach(([size, z]) => { const d = new T.Mesh(disc, coreMat); d.scale.setScalar(size); d.position.z = z; core.add(d); });
     core.position.z = this.coreZ;
     const halo = new T.Mesh(disc, new T.MeshBasicMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, fog: false }));
-    halo.scale.setScalar(R * 8); halo.position.z = this.coreZ - 5;
-    const back = new T.Mesh(new T.CircleGeometry(R * 1.4, 48), new T.MeshBasicMaterial({ color: CORE_DEEP.clone().multiplyScalar(0.25), toneMapped: false, fog: false }));
-    back.position.z = this.coreZ - 5.5;
+    halo.scale.setScalar(R * 8); halo.position.z = this.coreZ - 3;
+    const back = new T.Mesh(new T.CircleGeometry(R * 0.98, 48), new T.MeshBasicMaterial({ color: CORE_DEEP.clone().multiplyScalar(0.25), toneMapped: false, fog: false }));
+    back.position.z = this.coreZ - 2.4;
     this.group.add(back, halo, core);
 
     // Starfield around the whole entrance.

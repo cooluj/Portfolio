@@ -395,13 +395,14 @@ export class GalleryEngine {
   private flyCamera(act: Act, local: number, baseFov: number) {
     const tunnel = this.tunnel!, { pos, look } = this.fly;
     const tanV = Math.tan(T.MathUtils.degToRad(baseFov / 2)), tanH = tanV * this.camera.aspect;
-    const fit = (tunnel.bellRadius * 1.12) / Math.min(tanV, tanH);
+    const fit = (tunnel.bellRadius * (this.camera.aspect < 1 ? 0.95 : 1.12)) / Math.min(tanV, tanH);
     let fov = baseFov, roll = 0;
     if (act === 'ring') {
       const e = smooth(0, 1, local), t = this.time;
       // Nearly head-on, so the ring reads as concentric screens falling away to the core; on wide screens the ring sits right of the name.
       const side = this.camera.aspect > 1.2 ? fit * 0.2 : 0;
-      pos.set(fit * 0.1 + Math.sin(t * 0.09) * 0.7, fit * 0.07 + Math.sin(t * 0.07 + 1) * 0.35, fit * 0.98);
+      const lean = this.camera.aspect < 1 ? 0.035 : 0.1;
+      pos.set(fit * lean + Math.sin(t * 0.09) * 0.7, fit * lean * 0.7 + Math.sin(t * 0.07 + 1) * 0.35, fit * 0.98);
       pos.lerp(new T.Vector3(0, 0, 3.2), e);
       look.set(mix(-side, 0, e), mix(-fit * 0.02, 0, e), mix(-12, -26, e));
       roll = Math.sin(t * 0.05) * 0.03 * (1 - e);
