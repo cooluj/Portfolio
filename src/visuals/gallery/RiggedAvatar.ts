@@ -10,10 +10,11 @@ type VectorSkin = { source: T.SkinnedMesh; display: T.Mesh; positions: T.BufferA
  * surface into flat tones: a deep, saturated shadow (violet on the clothes, warm red-brown on the
  * skin) that covers a good share of every form, the lit colour and a small highlight band. A baked
  * occlusion mask (the vertex colour, used only as a mask) adds hard shadow shapes under the collar,
- * the shirt hem, the arms and between the legs. The shadow carries a line tone drawn on the body
- * itself, so it never swims as he moves, and it fades to an even tone where its lines would be
- * finer than a few pixels. The hair shows its painted highlights on the lit side only. A crisp blue
- * rim on the far edge separates the black shirt and hair from the room. Band edges are antialiased
+ * the shirt hem, the arms and between the legs. The core shadows carry a light line tone drawn on
+ * the body itself, so it never swims as he moves, and it fades to an even tone where its lines would
+ * be finer than a few pixels. The hair shows its painted highlight slivers on the lit side only. A
+ * crisp blue rim on the far edge separates the black shirt from the room; on the hair it is only a
+ * thin, dim sliver, and the woven trim keeps its colours at the edge. Band edges are antialiased
  * with fwidth. Directions are in view space, so he stays lit as he walks and turns; the room's
  * lights add a small coloured tint.
  */
@@ -51,8 +52,10 @@ const FIGURE_LIGHT = /* glsl */`
   #endif
   float avTop = smoothstep( 0.7 - avW, 0.7 + avW, avNL ) * avLit;
   float avHairM = 0.0;
+  float avTrimM = 0.0;
   #if defined( FIGURE_OUTFIT ) && defined( USE_MAP )
     avHairM = step( 0.5, vMapUv.x ) * step( vMapUv.x, 0.75 );
+    avTrimM = step( 0.755, vMapUv.x );
     // painted highlight slivers on the hair: kept on the lit side, the base black elsewhere
     float avHiK = avHairM * smoothstep( 0.03, 0.08, avLum );
     float avHairLit = smoothstep( -0.05 - avW, -0.05 + avW, avNL );
@@ -90,6 +93,8 @@ const FIGURE_LIGHT = /* glsl */`
     float avRimT = mix( 0.56, 0.76, avHairM );
     float avRim = mix( 0.6, 0.22, avHairM ) * smoothstep( avRimT - avRimW, avRimT + avRimW, avRimV );
   #endif
+  // the woven trim keeps its colours at the silhouette edge (it runs down the outer seam)
+  avRim *= 1.0 - 0.75 * avTrimM;
   avColor = mix( avColor, vec3( 0.26, 0.5, 1.0 ) * ( 0.55 + avLum ), avRim * ( 1.0 - avEyes ) );
   avColor = mix( avColor, 0.64 + 0.36 * ( 1.0 - exp( -( avColor - 0.64 ) / 0.36 ) ), step( 0.64, avColor ) );
   outgoingLight = avColor + totalEmissiveRadiance;
