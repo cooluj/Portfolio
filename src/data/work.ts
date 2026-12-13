@@ -1,5 +1,5 @@
 export type CaseStudy = {
-  slug: 'eventully' | 'superpowr' | 'painsights';
+  slug: 'eventully' | 'superpowr' | 'painsights' | 'hands-free-reading';
   title: string;
   cat: string;
   year: string;
@@ -31,6 +31,14 @@ export const caseStudies: CaseStudy[] = [
     year: 'Mar 2026',
     sum: 'Pain is the one thing in medicine that is only self-reported. A clinician platform that reads it directly, so a doctor can see where it hurts and how much, even when the patient cannot say.',
     thumb: { src: 'painsights-scan.webp', alt: 'PainSights body map after a scan, with pain regions glowing', pos: '40% 20%' },
+  },
+  {
+    slug: 'hands-free-reading',
+    title: 'Hands-free reading',
+    cat: 'Voice, gesture and behavioral prototyping',
+    year: 'Two-week studio project',
+    sum: 'A Wizard of Oz study of voice and gesture controls for reading in bed, with three participants and a ceiling-projected interface.',
+    thumb: { src: 'ebook-ceiling-projection.webp', alt: 'An eBook library projected onto the ceiling during behavioral testing', pos: '50% 50%' },
   },
 ];
 

@@ -1,6 +1,6 @@
 # Ujjawal Agrawal · Portfolio
 
-React + Vite + TypeScript, plain CSS on design tokens. Home, three case studies, and a design lab.
+React + Vite + TypeScript, plain CSS on design tokens. Home, four case studies, and a design lab.
 
 ```
 npm install
@@ -10,7 +10,7 @@ node scripts/lab-list.mjs   # regenerate LAB.md from the lab registry
 ```
 
 - `/` home: hero, selected work, about, tools, timeline, contact
-- `/work/eventully`, `/work/superpowr`, `/work/painsights`
+- `/work/eventully`, `/work/superpowr`, `/work/painsights`, `/work/hands-free-reading`
 - `/lab` the design lab: every exploration of the site, numbered, switchable live
 
 ## The design lab
@@ -43,4 +43,5 @@ What each figure on the site is. Captures are screenshots of the real thing; moc
 - PainSights scan result and patient queue (`painsights-scan.webp`, `painsights-queue.webp`): captures from the Figma prototype.
 - PainSights EEG prop and team photo (`painsights-eeg.webp`, `painsights-team.webp`): photos from FigBuild 2026.
 - PainSights body map and caseload: in-page mocks with illustrative readings, labeled as such.
+- Hands-free reading setup, simulated reading environment and ceiling projection (`ebook-control-setup.webp`, `ebook-reading-environment.webp`, `ebook-ceiling-projection.webp`): original project photos supplied by Ujjawal. The video and findings come from the supplied project write-up and transcript. Recognition was simulated by a hidden teammate in a Wizard of Oz study with three participants.
 - Portrait and photos on the home page: photos of Ujjawal.

@@ -1,0 +1,70 @@
+.ebook-feature { display: grid; gap: 2rem; margin-top: 4rem; padding-block: 2.5rem; border-block: 1px solid var(--line); align-items: center; }
+.ebook-feature-image { display: block; overflow: hidden; border: 1px solid var(--line); border-radius: 0.75rem; background: #111; }
+.ebook-feature-image img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+.ebook-feature h3 { margin-top: 1rem; font-size: clamp(1.75rem, 3.4vw, 3rem); font-weight: 700; line-height: 1.05; letter-spacing: -0.04em; }
+.ebook-feature > div > p:not(.mono-label) { margin-top: 1rem; max-width: 49ch; font-size: 1.0625rem; line-height: 1.7; color: var(--muted-fg); }
+.ebook-read-link { display: inline-block; margin-top: 1.5rem; padding-bottom: 0.3rem; border-bottom: 1px solid currentColor; font-size: 0.9375rem; line-height: 1.5; }
+.ebook-read-link:hover { color: var(--ember); }
+.ebook-cover { margin-top: 2.5rem; }
+.ebook-cover .cs-fig img { width: 100%; }
+.ebook-video-link { display: inline-flex; gap: 0.75rem; align-items: center; margin-top: 1.5rem; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 0.375rem; font-size: 1rem; }
+.ebook-video-link:hover { border-color: var(--fg); }
+.ebook-video-link svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.25; }
+.ebook-video-link svg path { fill: currentColor; stroke: none; }
+.ebook-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 2.5rem; border-block: 1px solid var(--line); }
+.ebook-summary > div { padding: 1.5rem 1rem 1.5rem 0; }
+.ebook-summary > div + div { padding-left: 1.5rem; border-left: 1px solid var(--line); }
+.ebook-summary strong { display: block; font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1; letter-spacing: -0.04em; }
+.ebook-summary span { display: block; margin-top: 0.75rem; font-size: 0.9375rem; color: var(--muted-fg); line-height: 1.5; }
+.ebook-nav { position: sticky; top: 4rem; z-index: 40; display: flex; gap: 1.75rem; padding: 1.1rem 0; background: var(--bg); border-bottom: 1px solid var(--line); overflow-x: auto; }
+.ebook-nav a { font-size: 0.875rem; color: var(--muted-fg); white-space: nowrap; padding: 0.25rem 0; }
+.ebook-nav a:hover { color: var(--fg); }
+.ebook-case .cs-block { scroll-margin-top: 8rem; padding-block: 3.5rem; }
+.ebook-case .cs-block > div { min-width: 0; }
+.ebook-case .cs-block > h2 { font-family: var(--sans); font-size: clamp(1.35rem, 2.1vw, 1.75rem); font-weight: 600; line-height: 1.2; letter-spacing: -0.025em; text-transform: none; color: var(--fg); }
+.ebook-case .cs-block > h2 .n { font-family: var(--mono); font-size: 0.8125rem; letter-spacing: 0.12em; color: var(--ember); margin-bottom: 1rem; }
+.ebook-case .cs-fig figcaption { font-family: var(--sans); font-size: 0.875rem; line-height: 1.6; letter-spacing: 0; }
+.ebook-setup { display: grid; gap: 1.5rem; margin-top: 2rem; align-items: start; }
+.ebook-setup .cs-fig img { width: 100%; max-height: 30rem; object-fit: contain; background: #111; }
+.ebook-flow { display: grid; gap: 1rem; margin-top: 2rem; list-style: none; padding: 0; }
+.ebook-flow li, .ebook-modes > div, .ebook-findings > div { padding: 1.5rem; border: 1px solid var(--line); border-radius: 0.75rem; background: linear-gradient(145deg, color-mix(in srgb, var(--fg) 3%, transparent), transparent); min-width: 0; }
+.ebook-flow .mono-label, .ebook-modes .mono-label, .ebook-findings .mono-label { color: var(--ember); font-size: 0.75rem; letter-spacing: 0.12em; }
+.ebook-flow h3, .ebook-modes h3, .ebook-findings h3 { margin-top: 0.85rem; font-size: 1.25rem; line-height: 1.25; letter-spacing: -0.025em; }
+.ebook-flow p, .ebook-modes p, .ebook-findings p { margin-top: 0.75rem; font-size: 1rem; line-height: 1.6; color: var(--muted-fg); }
+.ebook-video { margin-top: 2rem; aspect-ratio: 16 / 9; border: 1px solid var(--line); border-radius: 0.75rem; overflow: hidden; background: #111; }
+.ebook-video iframe { display: block; width: 100%; height: 100%; border: 0; }
+.ebook-modes { display: grid; gap: 1rem; margin-bottom: 1.75rem; }
+.ebook-modes h3 { font-size: clamp(1.5rem, 2.5vw, 2rem); }
+.ebook-mode-note { display: block; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: 0.875rem; line-height: 1.6; color: var(--muted-fg); }
+.ebook-evidence { color: var(--muted-fg); font-size: 0.9375rem; }
+.ebook-findings { display: grid; gap: 1rem; margin-top: 1.5rem; }
+.ebook-quotes { display: grid; gap: 1.5rem; margin-top: 2rem; }
+.ebook-quotes figure { padding-left: 1.25rem; border-left: 2px solid var(--ember); }
+.ebook-quotes blockquote { font-size: 1.5rem; line-height: 1.25; letter-spacing: -0.025em; }
+.ebook-quotes figcaption { margin-top: 1rem; color: var(--muted-fg); font-size: 0.875rem; line-height: 1.5; }
+.ebook-quotes a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ebook-table-wrap { margin-top: 2rem; border: 1px solid var(--line); border-radius: 0.75rem; overflow: hidden; }
+.ebook-iterations { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: left; }
+.ebook-iterations th { font-size: 0.875rem; font-weight: 500; background: var(--card); }
+.ebook-iterations th, .ebook-iterations td { padding: 1.1rem 1.25rem; line-height: 1.6; vertical-align: top; overflow-wrap: anywhere; }
+.ebook-iterations td { font-size: 1rem; color: var(--muted-fg); border-top: 1px solid var(--line); }
+.ebook-iterations td + td, .ebook-iterations th + th { border-left: 1px solid var(--line); }
+.ebook-case .cs-reflect { padding-block: 3.5rem; }
+.ebook-case .cs-reflect p { max-width: 43ch; font-size: clamp(1.5rem, 2.8vw, 2.6rem); line-height: 1.25; }
+.ebook-original { display: flex; flex-wrap: wrap; gap: 1.5rem; padding-bottom: 2rem; color: var(--muted-fg); font-size: 0.875rem; }
+.ebook-original a { text-decoration: underline; text-underline-offset: 4px; }
+@media (min-width: 768px) {
+  .ebook-feature { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 3rem; }
+  .ebook-setup { grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.65fr); }
+  .ebook-flow, .ebook-findings { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ebook-modes, .ebook-quotes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .ebook-case .cs-block { grid-template-columns: 13rem minmax(0, 1fr); gap: 3rem; }
+  .ebook-case .cs-block > h2 { top: 10rem; }
+}
+@media (max-width: 480px) {
+  .ebook-summary > div + div { padding-left: 1rem; }
+  .ebook-iterations th, .ebook-iterations td { padding: 0.85rem; }
+  .ebook-flow li, .ebook-modes > div, .ebook-findings > div { padding: 1.25rem; }
+}

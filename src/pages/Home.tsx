@@ -1,8 +1,10 @@
+import { Link } from 'react-router-dom';
 import CopyEmail from '../components/CopyEmail';
 import { useHead } from '../components/useHead';
 import Toolkit from '../components/Toolkit';
 import { useReveal } from '../components/useReveal';
 import { otherWork } from '../data/work';
+import '../styles/ebook.css';
 import { photos, timeline } from '../data/home';
 import { HeroSwitch, WorkSwitch } from '../lab/switch';
 
@@ -25,6 +27,18 @@ export default function Home() {
         </div>
 
         <WorkSwitch />
+
+        <article className="ebook-feature rv" aria-labelledby="ebook-feature-title">
+          <Link to="/work/hands-free-reading" className="ebook-feature-image" aria-label="Read the Hands-Free eBook Reading case study">
+            <img src={`${import.meta.env.BASE_URL}images/ebook-ceiling-projection.webp`} width={2048} height={1149} loading="lazy" alt="An eBook interface projected onto the ceiling during a voice and gesture prototype test" />
+          </Link>
+          <div>
+            <p className="mono-label">Interaction exploration · HCDE studio</p>
+            <h3 id="ebook-feature-title"><Link to="/work/hands-free-reading">Hands-free eBook reading</Link></h3>
+            <p>Voice for book actions. Gestures for turning pages. A two-week behavioral prototype that tested comfort, intuition and desirability before building recognition technology.</p>
+            <Link to="/work/hands-free-reading" className="ebook-read-link">Read the case study</Link>
+          </div>
+        </article>
 
         <div className="hm-other rv">
           <h3>Also</h3>
