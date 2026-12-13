@@ -95,6 +95,29 @@ for (let j = 0; j < CHt; j++) for (let i = 0; i < CWd; i++) {
   const k = j * CWd + i;
   cSd[k] = sd; cN[k * 3] = nx / nl; cN[k * 3 + 1] = ny / nl; cN[k * 3 + 2] = nz / nl; cFar[k] = far;
 }
+// Soften the seams where one sphere wins over another: box-blur the normals twice.
+{
+  const tmp = new Float32Array(cN.length);
+  for (let pass = 0; pass < 2; pass++) {
+    for (let j = 0; j < CHt; j++) for (let i = 0; i < CWd; i++) {
+      let sx = 0, sy = 0, sz = 0, n = 0;
+      for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) {
+        const jj = j + dj, ii = i + di;
+        if (jj < 0 || ii < 0 || jj >= CHt || ii >= CWd) continue;
+        const k = jj * CWd + ii;
+        if (cSd[k] < -1) continue;
+        sx += cN[k * 3]; sy += cN[k * 3 + 1]; sz += cN[k * 3 + 2]; n++;
+      }
+      const k = j * CWd + i;
+      if (!n) { tmp[k * 3] = cN[k * 3]; tmp[k * 3 + 1] = cN[k * 3 + 1]; tmp[k * 3 + 2] = cN[k * 3 + 2]; continue; }
+      const l = Math.hypot(sx, sy, sz) || 1;
+      tmp[k * 3] = sx / l; tmp[k * 3 + 1] = sy / l; tmp[k * 3 + 2] = sz / l;
+    }
+    cN.set(tmp);
+  }
+}
+const sunOff = new Float32Array(LW);
+for (let x = 0; x < LW; x++) sunOff[x] = 14 * fbm(x * 0.02, 3.3, 0.7, 3);
 const Lsun = (() => { const v = [-0.9, -0.3, 0.32]; const l = Math.hypot(...v); return v.map((a) => a / l); })();
 const GOLD = hex('#ffc98a'), HI = hex('#fff0d0'), SHAD = hex('#7a5a8e'), DEEP = hex('#4c4282'), ROSE = hex('#d98aa6'), WARMSH = hex('#c0708e');
 
@@ -206,12 +229,12 @@ window.__render = (t) => {
           if (a > 0) {
             const nx = cN[k * 3], ny = cN[k * 3 + 1], nz = cN[k * 3 + 2];
             const lam = nx * Lsun[0] + ny * Lsun[1] + nz * Lsun[2] + 0.22 * n;
-            const sunline = 112 + 0.18 * (x - 300) + 6 * n;
-            const sun = smooth(sunline + 16, sunline - 14, y) * (1 - cFar[k]);
+            const sunline = 116 + 0.16 * (x - 300) + sunOff[x] + 18 * (lam - 0.3) + 5 * n;
+            const sun = smooth(sunline + 20, sunline - 18, y) * (1 - cFar[k]);
             const lit = smooth(-0.05, 0.45, lam);
             const sunC = mixc(mixc(WARMSH, GOLD, lit), HI, smooth(0.5, 0.95, lam));
             const amb = smooth(-0.4, 0.6, lam - ny * 0.35);
-            let shC = mixc(mixc(DEEP, SHAD, amb), ROSE, smooth(0.35, 0.9, amb) * 0.7);
+            let shC = mixc(mixc(DEEP, SHAD, smooth(0, 0.7, amb)), ROSE, smooth(0.45, 1, amb) * 0.6);
             // Bounce from the bright horizon lights the underside a little.
             shC = mixc(shC, hex('#e7a0a8'), smooth(150, 206, y) * smooth(-0.2, 0.6, ny) * 0.5);
             let cc = mixc(shC, sunC, sun);
