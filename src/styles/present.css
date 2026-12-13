@@ -1,93 +1,40 @@
 /* ============ Presenter mode: html[data-present], written by <Presenter /> on case study routes ============ */
 
-/*
- * No root font bump. From 1024px each type token takes its height-based presenter value, so every stop fits the
- * frame by construction: usable height = 100svh - 56px bar - 48px top - 32px bottom (764px at 900, 944px at 1080).
- * Below 1024px the presenter keeps the scroll tokens.
- */
-@media (min-width: 1024px) {
-  html[data-present] .cs {
-    --t0: clamp(4.5rem, 11vh, 8.5rem);
-    --t0l: clamp(3.5rem, 8.5vh, 6.5rem);
-    --t1: clamp(2.5rem, 7.2vh, 5.25rem);
-    --t2: clamp(2rem, 4.4vh, 3.25rem);
-    --t3: clamp(1.5rem, 3vh, 1.875rem);
-    --t4: clamp(1.5rem, 3.1vh, 2rem);
-    --t5: clamp(1.125rem, 2.2vh, 1.375rem);
-    --t6: 1.125rem;
-    --t7: 0.875rem;
-    --t8: clamp(4.5rem, 10vh, 7rem);
-    --t9: clamp(1.5rem, 3.6vh, 2.25rem);
-    --t10: clamp(2rem, 5vh, 3.5rem);
-    --k-gap: clamp(1rem, 2.2vh, 1.5rem);
-    --h-gap: clamp(1.25rem, 2.8vh, 2rem);
-    --x-gap: clamp(2rem, 4.4vh, 3.5rem);
-    --row-pad: clamp(0.875rem, 2vh, 1.25rem);
-    --media-h: calc(100svh - 136px);
-    --stage-pad: 1.5rem;
-  }
-}
+/* type up about 12 percent on screens wide enough to share */
+@media (min-width: 1024px) { html[data-present] { font-size: 112.5%; } }
+/* no CSS scroll snapping: the presenter places every step itself, and a snap would pull it back to a stop's top */
 
-/* every stop fills the screen, its content centred in the usable height */
+/* every stop fills the screen with its content centred */
 html[data-present] .cs { padding-top: 0; }
-html[data-present] .beat { padding: 0; }
-html[data-present] .scene + .scene { margin-top: 0; }
-html[data-present] :is(.cs-head, .glance, .scene, .cs-block, .cs-reflect, .cs-next) {
-  min-height: 100vh; min-height: 100svh; margin-block: 0;
-  padding-block: 48px calc(32px + 56px);
-  align-content: center;
+html[data-present] :is(.cs-head, .glance, .beat, .cs-block, .cs-reflect, .cs-next) {
+  min-height: 100vh; min-height: 100svh;
+  display: flex; flex-direction: column; justify-content: center;
+  margin-block: 0;
+  padding-block: clamp(2.5rem, 6vh, 4.5rem) calc(clamp(2.5rem, 6vh, 4.5rem) + 3.5rem);
 }
-html[data-present] .glance { display: flex; flex-direction: column; justify-content: center; }
-html[data-present] .cs-next { display: grid; border-top: 0; box-shadow: inset 0 3px 0 var(--case); }
-html[data-present] .cs-block { align-content: center; }
-html[data-present] [data-present-hide] { display: none !important; }
-html[data-present] .cs-head .cs-topline { display: none; }
+html[data-present] .glance + .beat { border-top: 1px solid var(--line); }
+@media (min-width: 1100px) { html[data-present] .beat { display: grid; align-content: center; } }
+@media (min-width: 1024px) { html[data-present] .cs-block { display: grid; align-content: center; } }
+html[data-present] .cs-next { gap: 3rem; }
 
-/* builds swap in place: the headline stays, the exhibit crossfades over 240ms */
-html[data-present] .builds[data-swap] { row-gap: 0; }
-html[data-present] .builds[data-swap] > .build { grid-area: 1 / 1; transition: opacity 0.24s var(--expo), visibility 0s linear 0.24s; }
-html[data-present] .builds[data-swap] > .build[data-on] { transition: opacity 0.24s var(--expo); }
-html[data-present] .builds[data-swap] > .build:not([data-on]),
-html[data-present] .builds[data-swap]:not(:has([data-on])) > .build:not(:first-child) { opacity: 0; visibility: hidden; }
+/* headlines scale for the room explicitly (the vw term would otherwise keep them where they were) */
+html[data-present] .beat-title { font-size: clamp(2.5rem, 4vw, 4.75rem); max-width: 20ch; }
+html[data-present] .decision-q { font-size: clamp(2rem, 2.6vw, 3.25rem); max-width: 26ch; }
+html[data-present] .lead p { font-size: clamp(1.25rem, 0.9rem + 0.5vw, 1.5rem); }
 
-@media (min-width: 1024px) {
-  /* the cover: title on top, then lede and a 2x2 fact grid in columns 1 to 5 beside the medium in 6 to 12 */
-  html[data-present] .cs-head .cs-count { margin-top: 0; }
-  html[data-present] .cs-head .cs-lede { grid-column: 1 / 6; grid-row: 4; }
-  html[data-present] .cs-head .cs-facts { grid-column: 1 / 6; grid-row: 5; display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--gap); }
-  html[data-present] .cs-head .cs-cover-media { grid-column: 6 / 13; grid-row: 4 / span 2; align-self: center; }
-  html[data-present] .cs-head .cs-cover-media .fig-media { width: min(100%, calc((100svh - 430px) * 1.6)); }
-
-  /* the tour: the film as large as the height allows, centred */
-  html[data-present] .sc-tour .stage { width: fit-content; max-width: 100%; margin-inline: auto; }
-  html[data-present] .sc-tour .film { width: min(calc(100vw - 2 * var(--margin) - 3rem), calc((100svh - 390px) * 1.6)); }
-
-  /* split exhibits and builds never outgrow the frame */
-  html[data-present] .sc-split .fig.is-sized > .fig-media { width: min(100%, calc((100svh - 200px) * var(--ar, 1.6)), var(--maxw, 100%)); }
-
-  /* walkthroughs: headline and steps in columns 1 to 4, the stage in 5 to 12; one step is one build */
-  html[data-present] .cs .scene.sc-walk { grid-template-rows: auto 1fr; align-items: start; }
-  html[data-present] .cs .scene.sc-walk > .sc-text { display: block; grid-column: 1 / 5; grid-row: 1; }
-  html[data-present] .cs .scene.sc-walk .sc-kicker, html[data-present] .cs .scene.sc-walk .sc-title { grid-column: auto; grid-row: auto; }
-  html[data-present] .cs .scene.sc-walk .sc-title { margin-top: var(--k-gap); font-size: min(var(--t1), 4.4vw); }
-  html[data-present] .cs .scene.sc-walk .sc-lead { display: none; }
-  html[data-present] .cs .scene.sc-walk :is(.sc-x, .wt) { display: contents; }
-  html[data-present] .cs .scene.sc-walk .wt-steps { grid-column: 1 / 5; grid-row: 2; margin-top: var(--h-gap); align-self: start; }
-  html[data-present] .cs .scene.sc-walk .wt-step { min-height: 0; padding-block: 0.5rem; display: block; }
-  html[data-present] .cs .scene.sc-walk .wt-step + .wt-step { margin-top: 0; }
-  html[data-present] .cs .scene.sc-walk .wt-step:not(.is-on) :is(.wt-body, .wt-count, .fig-full) { display: none; }
-  html[data-present] .cs .scene.sc-walk .wt-step .wt-title { margin-top: 0; }
-  html[data-present] .cs .scene.sc-walk .wt-step.is-on .wt-title { margin-top: 0.25rem; }
-  html[data-present] .cs .scene.sc-walk .wt-side { grid-column: 5 / 13; grid-row: 1 / span 2; position: static; align-self: center; }
-  html[data-present] .cs .scene.sc-walk .wt-stage { width: min(100%, calc((100svh - 200px) * 1.6)); }
-  html[data-present] .cs .scene.sc-walk .wt-cap-inline { display: none; }
-}
-
-/* below 1024px a walkthrough presents one step at a time, still above its text */
-@media (max-width: 1023px) {
-  html[data-present] .wt-step:not([data-on]) { display: none; }
-  html[data-present] .wt-step + .wt-step { margin-top: 0; }
-  html[data-present] .wt-steps:not(:has([data-on])) > .wt-step:not(:first-child) { display: none; }
+/* the cover: words on the left, the capture on the right */
+@media (min-width: 1100px) {
+  html[data-present] .cs-head.has-cover {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-rows: auto 1fr; column-gap: clamp(2.5rem, 4vw, 5rem); align-content: center;
+  }
+  html[data-present] .cs-head.has-cover .cs-topline { grid-column: 1 / -1; }
+  html[data-present] .cs-head.has-cover .cs-cover-text { align-self: center; }
+  html[data-present] .cs-head.has-cover .cs-cover-media { align-self: center; margin-top: 2.5rem; }
+  html[data-present] .cs-head.has-cover .cs-title { font-size: clamp(3rem, 6.5vw, 6.5rem); }
+  html[data-present] .cs-head.has-cover .cs-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-present] .cs-head.has-cover .cs-meta div:nth-child(odd) { padding-left: 0; border-left: 0; }
+  html[data-present] .cs-head.has-cover .cs-fig.fit img { width: 100%; }
 }
 
 /* nothing competes with the story: no site header, lab button, custom cursor, reading bar or footer note */
@@ -101,41 +48,52 @@ html[data-present] body.cur-hide * { cursor: revert !important; }
 .pr-bar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 150;
   display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-  min-height: 56px; padding: 0.5rem 1rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+  padding: 0.6rem 1rem calc(0.6rem + env(safe-area-inset-bottom, 0px));
   background: var(--bg);
   border-top: 1px solid var(--line-50);
-  font-family: var(--mono); font-size: 0.75rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-fg);
+  font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted-fg);
 }
 @media (min-width: 768px) { .pr-bar { padding-inline: 2rem; } }
 .pr-where { display: flex; align-items: center; gap: 0.75rem; min-width: 0; white-space: nowrap; overflow: hidden; }
-.pr-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; }
 .pr-title { color: var(--fg); }
-.pr-count, .pr-build { color: var(--fg); font-variant-numeric: tabular-nums; }
+.pr-count { color: var(--fg); font-variant-numeric: tabular-nums; }
 .pr-of { color: var(--faint); }
 .pr-sep { color: var(--faint); }
-.pr-kicker { overflow: hidden; text-overflow: ellipsis; color: var(--muted-fg); }
+.pr-kicker { overflow: hidden; text-overflow: ellipsis; color: var(--ember); }
 .pr-ctl { display: flex; align-items: center; gap: 0.4rem; flex: none; }
 .pr-btn {
-  display: grid; place-items: center; width: 2.5rem; height: 2.5rem;
+  display: grid; place-items: center; width: 2.25rem; height: 2.25rem;
   border: 1px solid var(--line); border-radius: 50%; color: var(--muted-fg);
-  transition: color 0.2s, border-color 0.2s;
+  transition: color 0.3s, border-color 0.3s;
 }
 .pr-btn svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.5; }
 .pr-exit {
-  display: inline-flex; align-items: center; gap: 0.55rem; height: 2.5rem; padding-inline: 0.95rem;
+  display: inline-flex; align-items: center; gap: 0.55rem; height: 2.25rem; padding-inline: 0.95rem;
   border: 1px solid var(--line); border-radius: 9999px;
-  font-family: var(--mono); font-size: 0.75rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg);
-  transition: border-color 0.2s;
+  font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg);
+  transition: border-color 0.3s;
 }
-.pr-exit kbd { font-family: inherit; font-size: 0.75rem; color: var(--faint); }
+.pr-exit kbd { font-family: inherit; font-size: 0.625rem; color: var(--faint); }
 .pr-btn:hover, .pr-exit:hover { color: var(--fg); border-color: var(--fg); }
+.pr-bar::before {
+  /* content scrolling under the bar fades out instead of reading as sliced */
+  content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 1.5rem; pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 0%, transparent), var(--bg));
+}
 .pr-track { position: absolute; left: 0; right: 0; top: -1px; height: 2px; pointer-events: none; }
-.pr-track i { display: block; height: 100%; background: var(--ember); transform-origin: left; transition: transform 0.52s var(--expo); }
+.pr-track i { display: block; height: 100%; background: var(--ember); transform-origin: left; transition: transform 0.6s var(--expo); }
 @media (max-width: 600px) {
   .pr-title, .pr-title + .pr-sep, .pr-exit kbd { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .pr-track i, .pr-btn, .pr-exit { transition: none; }
-  html[data-present] .builds[data-swap] > .build { transition: none; }
 }
 @media print { .pr-bar { display: none; } }
+
+/* a block a step would leave cut by the bar waits, faded out, for the next press */
+html[data-present] [data-pr-wait] { opacity: 0; transition: opacity 0.25s; }
+html[data-present] :is(.beat-body, .beat, .cs-head, .glance, .cs-reflect, .cs-next) > * { transition: opacity 0.45s var(--expo); }
+@media (prefers-reduced-motion: reduce) {
+  html[data-present] [data-pr-wait],
+  html[data-present] :is(.beat-body, .beat, .cs-head, .glance, .cs-reflect, .cs-next) > * { transition: none; }
+}

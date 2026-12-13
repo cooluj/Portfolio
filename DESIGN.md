@@ -1,3 +1,5 @@
+> **Parked, Dec 13.** Ujjawal likes the case studies as they are on the live site, so this redesign is on hold and `main` keeps the live case pages. The half-built implementation (type scale, grid, presenter fit, FilmPlayer, Walkthrough, Eventully rebuild) is saved on branch `claude/case-design-pass`. Nothing here is binding until he asks to resume.
+
 # Case-study design system (binding)
 
 Scope: `/work/{eventully,superpowr,painsights,hands-free-reading,artisancrafts}`. The home page, hero, orbit, lab and Codex's home styles are out of scope.
