@@ -8,8 +8,18 @@ const img = (name: string) => `${import.meta.env.BASE_URL}images/${name}`;
 const STATS: { n: number; label: string }[] = [
   { n: 1231, label: 'registered organizations' },
   { n: 18, label: 'categories indexed' },
-  { n: 2, label: 'primary user groups' },
+  { n: 20, label: 'students in usability testing (20+)' },
 ];
+
+function InsightGrid({ items }: { items: { label: string; title: string; detail: string }[] }) {
+  return <div className="grid gap-4 md:grid-cols-3" style={{ margin: '2rem 0' }}>
+    {items.map(item => <div key={item.label} className="border border-line rounded-md p-5">
+      <span className="mono-label" style={{ color: 'var(--ember)' }}>{item.label}</span>
+      <h3 className="mt-3 text-xl leading-snug">{item.title}</h3>
+      <p className="mt-3 leading-relaxed">{item.detail}</p>
+    </div>)}
+  </div>;
+}
 
 export default function Eventully() {
   useHead('Eventully · Ujjawal Agrawal', 'A campus platform for discovering and engaging with 1,231 UW student organizations across 18 categories, with personalized matching, events, and officer tools.');
@@ -47,10 +57,10 @@ export default function Eventully() {
             </li>
           ))}
         </ul>
-        <span className="stats-src mono-label">The directory contained 1,231 UW organizations across 18 categories. Audience count is a product-scope descriptor, not an adoption metric.</span>
+        <span className="stats-src mono-label">The directory contained 1,231 UW organizations across 18 categories. Helped hundreds of students discover campus organizations they might otherwise have overlooked (founder-reported).</span>
       </div>
 
-      <Block n="01" title="Finding community">
+      <Block n="01" title="More choices did not mean better discovery">
         <div className="prose">
           <p>When I arrived at UW, I struggled to find a community. HuskyLink offered a directory of student organizations, but the number of options was overwhelming. I wanted to find clubs that fit my interests, major, and available time.</p>
           <p>After joining clubs, I encountered another problem: finding meeting times that worked for everyone and coordinating with teammates. Discovery was an occasional need; participation was an ongoing one.</p>
@@ -58,14 +68,15 @@ export default function Eventully() {
         </div>
       </Block>
 
-      <Block n="02" title="Research and early prototype">
+      <Block n="02" title="Interest alone was not enough">
         <div className="prose">
-          <p>I spoke with prospective members and club leaders to see whether others shared my frustrations. Students described feeling overwhelmed by the directory, while leaders struggled with scheduling, attendance, and coordination.</p>
+          <p>I began with a student survey about club satisfaction and discovery barriers, followed by interviews with approximately 30 students and outreach to approximately 30 club officers. Students described feeling overwhelmed by the directory, while leaders struggled with scheduling, attendance, and coordination.</p>
           <p>Eventully began as a class project to prototype software that would be useful to me. My initial student experience offered a preference survey, direct club search, and a calendar of upcoming information sessions. Research and prototyping encouraged me to develop the idea into a working application.</p>
         </div>
+        <InsightGrid items={[{label:"01 / Exploring",title:"I don’t know where to start",detail:"Guided preferences and categories make the first step easier."},{label:"02 / Searching",title:"I know what fits my schedule",detail:"Time commitment, experience requirements and interests shape the shortlist."},{label:"03 / Connected",title:"I found my club through friends",detail:"Personal networks helped students discover opportunities the directory did not surface."}]} />
       </Block>
 
-      <Block n="03" title="Choosing the right discovery interaction">
+      <Block n="03" title="Different students needed different starting points">
         <div className="prose">
           <p>I explored an AI-first search alongside structured discovery. A blank prompt offers flexibility, but assumes students know how to describe what they want. For students still exploring, categories and guided preferences provide a clearer starting point.</p>
         </div>
@@ -91,7 +102,7 @@ export default function Eventully() {
         </div>
       </Block>
 
-      <Block n="04" title="From prototype to interface">
+      <Block n="04" title="Turning research into a usable interface">
         <div className="prose">
           <p>Through Clubly, an HCDE design project exploring the same problem, I developed the information architecture and refined the student experience from mid- to high-fidelity. The prototypes explored a directory, preference survey, match explanations, profiles, and an information-session calendar.</p>
           <p>These are design explorations, not production screenshots.</p>
@@ -99,12 +110,13 @@ export default function Eventully() {
         </div>
       </Block>
 
-      <Block n="05" title="Engineering personalized discovery">
+      <Block n="05" title="A good match is more than a keyword">
         <div className="prose">
           <p>I built the application with Flask and Tailwind CSS. Structured onboarding captures interests, major, and desired time commitment. The matching system ranks organizations against those preferences and explains the recommendations. Keyword search and category filters provide a more direct path for students who know what they want.</p>
           <p>Both paths use the same directory, allowing students to move between guided discovery and direct browsing without committing to a single interaction model.</p>
         </div>
 
+        <InsightGrid items={[{label:"Input",title:"5 hours per week",detail:"A student specifies interests, major and preferred commitment."},{label:"Trade-off",title:"8-hour club",detail:"A higher commitment reduces fit, but strong interest alignment can compensate."},{label:"Output",title:"Ranked recommendations",detail:"Show relevant organizations and explain why they match. Illustrative example, not a measured score."}]} />
         <div className="paths" role="group" aria-label="Two discovery paths into the Eventully directory">
           <ol className="grid gap-4 md:grid-cols-[1fr_auto_1fr] md:items-center">
             <li className="border border-line rounded-md p-4">
@@ -145,14 +157,20 @@ export default function Eventully() {
         </div>
       </Block>
 
-      <Block n="06" title="Beyond discovery">
+      <Block n="06" title="Discovery was only the beginning">
         <div className="prose">
           <p>Finding a club is only the beginning. I designed the officer experience around maintaining club information and communicating opportunities, while students could save clubs, join organizations, and discover events.</p>
           <p>Scheduling and coordination motivated this broader direction. Memberships, events, RSVPs, and messaging extended the product beyond a static directory.</p>
         </div>
+        <InsightGrid items={[{label:"Discover",title:"Find your fit",detail:"Explore recommendations or search directly."},{label:"Connect",title:"Take the next step",detail:"Save organizations and discover upcoming information sessions."},{label:"Participate",title:"Stay involved",detail:"Memberships, events, RSVPs and messaging support ongoing engagement."}]} />
       </Block>
 
-      <Block n="07" title="Outcome">
+      <Block n="07" title="From endless scrolling to meaningful matches">
+        <div className="prose"><p>In usability testing with 20+ students, I observed students identify clubs they wanted to attend within minutes using Eventully. With HuskyLink, students struggled to narrow their choices and repeatedly scrolled through listings.</p></div>
+        <InsightGrid items={[{label:"HuskyLink",title:"Browse → scroll → repeat",detail:"Students had to sift through listings to assess fit."},{label:"Eventully",title:"Preferences → shortlist → explore",detail:"Students identified organizations they wanted to attend within minutes."},{label:"Evidence",title:"20+ students",detail:"Qualitative usability observations; no precise time savings or controlled effect size claimed."}]} />
+      </Block>
+
+      <Block n="08" title="From class prototype to deployed product">
         <div className="cs-figs two" style={{ marginTop: 0, marginBottom: '2.5rem' }}>
           <Figure
             src={img('eventully-earlier.webp')}
@@ -174,13 +192,13 @@ export default function Eventully() {
             The production build brought together <strong>1,231 UW student organizations across 18 categories</strong>, preference-based recommendations, keyword search, category filters, memberships, saved clubs, events, RSVPs, messaging, and officer tools. The product was previously deployed at eventully.org; that hosted instance is currently offline.
           </p>
           <p>
-            These figures describe the scope of the implementation, not user adoption or measured impact.
+            The platform reached hundreds of students, according to my recollection. The organization count describes directory coverage, not active club accounts.
           </p>
         </div>
       </Block>
 
       <Reflection>
-        Building Eventully taught me to choose interactions based on the user's needs rather than the novelty of the technology. Guided preferences help students who are exploring, while direct search and filters preserve control for students with a specific goal. My next step would be to evaluate discovery success and ongoing participation with real usage data.
+        Building Eventully taught me to choose interactions based on the user's needs rather than the novelty of the technology. Guided preferences help students who are exploring, while direct search and filters preserve control for students with a specific goal. My next step would be to measure discovery success and ongoing participation systematically, building on the qualitative usability findings.
       </Reflection>
 
       <NextCase slug="eventully" />
