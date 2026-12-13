@@ -1,5 +1,5 @@
 import CopyEmail from '../components/CopyEmail';
-import Inventory, { OffClockTeaser } from '../components/Inventory';
+import Inventory from '../components/Inventory';
 import { useHead } from '../components/useHead';
 import Toolkit from '../components/Toolkit';
 import TunnelSound from '../components/TunnelSound';
@@ -99,7 +99,6 @@ export default function Home() {
               <div><dt>Graduating</dt><dd>June 2027</dd></div>
               <div><dt>Certifications</dt><dd>IBM UX Design Capstone, Google UX Design, AWS Academy Cloud Foundations, PMI Project Leadership</dd></div>
               <div><dt>Resume</dt><dd><a href={RESUME} target="_blank" rel="noopener noreferrer" className="other-link">Download PDF</a></dd></div>
-              <OffClockTeaser />
             </dl>
           </div>
           <div className="hm-portrait rv">
