@@ -111,7 +111,7 @@
 .gallery-still .gallery-sky { z-index: -1; }
 .gallery-still .gallery-hud { position: relative; top: auto; left: auto; right: auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; }
 .gallery-still .gallery-skip { position: static; }
-.gallery-still .gallery-introduction { position: relative; left: auto; bottom: auto; margin-top: clamp(3rem, 12vh, 7.5rem); opacity: 1; transform: none; }
+.gallery-still .gallery-introduction { position: relative; left: auto; right: auto; bottom: auto; margin-top: clamp(3rem, 12vh, 7.5rem); opacity: 1; transform: none; }
 .gallery-still .gallery-letter { transform: none; }
 .gallery-still-label { margin-top: clamp(3rem, 9vh, 5rem); padding-top: 1rem; border-top: 1px solid var(--hero-rule); }
 .gallery-still-list { list-style: none; margin: 1.3rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 2.2rem 1.4rem; }
@@ -179,4 +179,45 @@ body:has(.gallery-hero) #header:not(.scrolled) .wordmark, body:has(.gallery-hero
   .gallery-letter, .gallery-introduction, .gallery-card-story, .gallery-tunnel-line { transform: none; }
   .gallery-card-copy, .gallery-loading span, .gallery-cue i::after { animation: none; }
   .gallery-scrim, .gallery-tunnel-line, .gallery-card-story, .gallery-controls button, .gallery-project-nav button, .gallery-project-nav i, .gallery-card-links a { transition: none; }
+}
+
+/* Keep the skip link and the last project stop clear of the fixed lab button (bottom right). */
+.gallery-sticky > .gallery-skip { right: calc(var(--hero-x) + 2.5rem); }
+.gallery-project-nav { right: calc(var(--hero-x) + 14rem); }
+@media (max-width: 650px) {
+  .gallery-sticky > .gallery-skip { right: var(--hero-x); }
+  .gallery-project-nav { right: calc(var(--hero-x) + 4.4rem); }
+}
+/* The site reading bar sits over the hero: blue while this hero is on the page. */
+body:has(.gallery-hero) .ft-progress { --ember: #5b9dff; }
+
+/* Caption sequencing (Muse, Dec 13): exactly one caption set per act.
+   Opacity vars alone left every layer readable at the top in Ujjawal's
+   screenshot (act line, cue, tunnel line, topline, card and nav colliding
+   top-left). data-act is the hard gate; the vars still do the fading
+   inside each act. Tunnel/scene untouched. */
+.gallery-hero[data-mode='story'][data-act='ring'] .gallery-tunnel-line,
+.gallery-hero[data-mode='story'][data-act='ring'] .gallery-card-story,
+.gallery-hero[data-mode='story'][data-act='tunnel'] .gallery-introduction,
+.gallery-hero[data-mode='story'][data-act='tunnel'] .gallery-cue,
+.gallery-hero[data-mode='story'][data-act='tunnel'] .gallery-card-story,
+.gallery-hero[data-mode='story'][data-act='gallery'] .gallery-introduction,
+.gallery-hero[data-mode='story'][data-act='gallery'] .gallery-cue,
+.gallery-hero[data-mode='story'][data-act='gallery'] .gallery-tunnel-line {
+  opacity: 0; visibility: hidden; pointer-events: none;
+}
+.gallery-hero[data-mode='story'] .gallery-hud { top: calc(var(--hero-hd) + 1.6rem); left: max(var(--hero-x), 1.5rem); right: max(var(--hero-x), 1.5rem); }
+.gallery-hero[data-mode='story'] .gallery-introduction { left: max(var(--hero-x), 1.5rem); max-width: min(44rem, 62vw); }
+.gallery-hero[data-mode='story'] .gallery-tunnel-line { right: max(5%, 1.5rem); max-width: min(24rem, 38vw); }
+.gallery-hero[data-mode='story'] .gallery-card-story { left: max(var(--hero-x), 1.5rem); width: min(38rem, 44vw); z-index: 6; }
+.gallery-hero[data-mode='story'] .gallery-project-nav { left: max(var(--hero-x), 1.5rem); }
+.gallery-hero[data-mode='story'] .gallery-nav-hint { opacity: 0; }
+.gallery-hero[data-mode='story'] .gallery-project-nav:focus-within .gallery-nav-hint { opacity: 1; }
+/* Skip link only on keyboard focus, not a stray line at the top-left. */
+.gallery-hero[data-mode='story'] .gallery-skip { width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+.gallery-hero[data-mode='story'] .gallery-skip:focus-visible { width: auto; height: auto; overflow: visible; clip: auto; clip-path: none; }
+@media (max-width: 650px) {
+  .gallery-hero[data-mode='story'] .gallery-card-story { width: auto; right: max(var(--hero-x), 1.25rem); }
+  .gallery-hero[data-mode='story'] .gallery-tunnel-line { left: max(var(--hero-x), 1.25rem); right: max(var(--hero-x), 1.25rem); max-width: none; }
+  .gallery-hero[data-mode='story'] .gallery-introduction { max-width: none; right: max(var(--hero-x), 1.25rem); }
 }
