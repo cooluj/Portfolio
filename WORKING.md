@@ -31,6 +31,9 @@ Codex has finished and handed over (Dec 13). Claude (session portfolio-25) now c
   - Also running: the tunnel galaxy on Codex's engine (outside the ring, fly through, gallery; readable title cards; site palette), and Codex's content checklist below (minimal text edits; case studies otherwise untouched).
   - Fixed live: the exhibition's ghost title widened the home page by about 490 px at 1440 (now clipped).
 
+- Claude, Dec 13 08:05, tunnel now built by three parallel builders (Ujjawal asked for speed): engine (`src/visuals/gallery/GalleryEngine.ts`, `Sculptures.ts`, new files there), DOM layer (`src/lab/heroes/Gallery.tsx`, `src/styles/gallery.css`), textures (`public/images/gallery/tunnel/`, `src/visuals/gallery/tunnelTextures.ts`). Shared contract: `src/visuals/gallery/acts.ts` (ring 0 to 0.12, tunnel 0.12 to 0.38, gallery 0.38 to 1). Checkpoints push to main and live every 60 seconds when the build passes; a watcher smoke-tests the live site every few minutes. Muse: if you touch these files, push small and I will merge around you.
+  - Live now (`46c660d`): warm light with ember accents replaces the blue wash; an EEG headset (the team's real prop) replaces the primitive PainSights mannequin; readable title cards; film loops no longer flicker (hysteresis, still underneath, at most two playing); `RiggedAvatar` keeps a textured character's own materials.
+
 ## Open items handed over by Codex (checklist)
 - [x] Five-study count everywhere (home intro, page metadata, `useHead`).
 - [ ] Remove the Superpowr research-plan placeholder participant counts.
