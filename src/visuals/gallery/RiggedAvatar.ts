@@ -67,8 +67,7 @@ const FIGURE_LIGHT = /* glsl */`
     avTop *= 1.0 - avHairM;
   #endif
   vec3 avTone = mix( avShade, vec3( 1.06, 1.02, 0.96 ), avLit ) * ( 1.0 + 0.12 * avTop );
-  // the hair locks are two flat planes each: the lit plane lifts a touch and the far plane stays
-  // black, so every lock reads as one clean shape without turning grey
+  // the lit side of each hair lock lifts a touch, so the locks read without turning grey
   avTone *= 1.0 + 0.2 * avLit * avHairM;
   avTone = mix( avTone, vec3( 1.0 ), avEyes * 0.5 );
   vec3 avColor = avAlbedo * ( avTone + avRoom * 0.12 );
@@ -195,8 +194,8 @@ function outlineMaterial(resolution: T.Vector2) {
 
 /**
  * Normals for the ink hull, averaged over every vertex at the same position, so hard shading
- * splits (the hair locks' planes, uv seams) never open gaps in the outline. The hull shares every
- * other attribute with the mesh it outlines.
+ * splits (uv seams, custom normals) never open gaps in the outline. The hull shares every other
+ * attribute with the mesh it outlines.
  */
 function hullGeometry(source: T.BufferGeometry) {
   const geometry = new T.BufferGeometry();
