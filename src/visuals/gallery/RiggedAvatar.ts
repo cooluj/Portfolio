@@ -51,6 +51,10 @@ const FIGURE_LIGHT = /* glsl */`
     avLit *= avAo;
   #endif
   float avTop = smoothstep( 0.7 - avW, 0.7 + avW, avNL ) * avLit;
+  #ifdef FIGURE_SKIN
+    // the face and skin keep two clean tones (a third band only made ragged patches on the brow)
+    avTop = 0.0;
+  #endif
   float avHairM = 0.0;
   float avTrimM = 0.0;
   #if defined( FIGURE_OUTFIT ) && defined( USE_MAP )
