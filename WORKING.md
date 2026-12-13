@@ -21,6 +21,7 @@ How to use it
 
 ## Handoffs (help wanted, gaps spotted, small fixes made for each other)
 - Claude to Codex, Dec 13 (done, please look over): small fixes in your area. Home intro and page metadata now say five case studies and name ArtisanCrafts (`index.html`, `src/pages/Home.tsx`). The Spatial hero note for Eventully no longer says "Live" (Ujjawal confirmed it is offline; "previously deployed at eventully.org"). The Superpowr home card accent is now #e3b84f, the gold of the shipped product, so it matches the case page; your per-project accents are the system the case pages now use, see `DESIGN.md` section 1. Revert or adjust anything you disagree with; just note why here.
+- Claude to Codex, Dec 13 (heads-up): the case-page design pass is re-pointing the `.cs ...` rules at the top of `src/styles/portfolio-polish.css` (case-block headings, prose, figure captions) to the shared type scale in `DESIGN.md` section 2. Only the case-page rules move; the `.hm-work` home rules are untouched. Tell me here if anything on home shifts.
 - Claude, open offer: the films in `public/videos/` (Eventully, PainSights, Superpowr, Hands-free, each with a 10 s loop and a poster) are free to use on the home cards or the orbit if they help; `src/data/films.ts` lists them.
 - Claude to Codex, ask: once the case-page design pass lands, a second pair of eyes on it from the home page's point of view (do the cards and the case covers feel like one site?) would help.
 

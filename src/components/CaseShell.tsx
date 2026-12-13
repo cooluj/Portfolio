@@ -16,8 +16,10 @@ import {
 } from 'react';
 import { Link } from 'react-router-dom';
 import { caseStudies, type CaseStudy } from '../data/work';
-import { loops } from '../data/films';
+import { loops, type Film } from '../data/films';
 import CountUp from './CountUp';
+import FilmPlayer from './FilmPlayer';
+import type { SourceTag } from './Figure';
 import { prefersReducedMotion, useReveal } from './useReveal';
 import { setPresenting, usePresenting } from './Presenter';
 
@@ -261,6 +263,31 @@ export function Beat({ n, kicker, title, lead, layout, span, children, id }: Bea
         {body}
       </section>
     </BeatContext.Provider>
+  );
+}
+
+/**
+ * "The tour": the full film as its own beat right after At a glance, headed "The 62-second tour" (from the film's duration).
+ * One stop; it never autoplays, and ArrowDown moves on and pauses it.
+ */
+export function Tour({ film, tag = 'FILM', caption }: { film: Film; tag?: SourceTag; caption?: ReactNode }) {
+  const secs = Math.round(film.duration);
+  return (
+    <section id="tour" className="beat beat-tour" aria-labelledby="tour-h">
+      <div className="scene sc-tour rv" data-beat="The tour">
+        <div className="sc-text">
+          <p className="sc-kicker" aria-hidden="true">
+            <span>The tour</span>
+          </p>
+          <h2 id="tour-h" className="sc-title sc-title-t2">
+            The {secs}-second tour
+          </h2>
+        </div>
+        <div className="sc-x sp-full">
+          <FilmPlayer film={film} tag={tag} caption={caption} />
+        </div>
+      </div>
+    </section>
   );
 }
 
