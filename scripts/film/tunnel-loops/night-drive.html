@@ -51,8 +51,10 @@ function streak(x, yTop, yBot, w, col, a, t, seed) {
   for (let y = yTop; y < yBot; y += step) {
     const s = (y - yTop) / (yBot - yTop);
     const env = Math.sin(Math.PI * Math.pow(s, 0.7)) ;
-    const rip = 0.55 + 0.45 * Math.sin(y * 0.33 + seed + TAU * 3 * t / T);
-    const wob = Math.sin(y * 0.09 + seed * 2 + TAU * 2 * t / T) * w * 0.5;
+    const rip = 0.7 + 0.3 * Math.sin(y * 0.21 + seed + TAU * 3 * t / T);
+    const wob = Math.sin(y * 0.05 + seed * 2 + TAU * 2 * t / T) * w * 0.12;
+    ctx.fillStyle = rgba(col, a * env * rip * 0.35);
+    ctx.fillRect(x - w * 1.2 + wob, y, w * 2.4, step);
     ctx.fillStyle = rgba(col, a * env * rip);
     ctx.fillRect(x - w / 2 + wob, y, w, step);
   }

@@ -44,10 +44,10 @@ const sky = canvas(W, H);
 const rows = [];
 const NR = 54;
 for (let i = 0; i < NR; i++) {
-  const q = (i + 1) / NR, yb = HZ + 4 + (H + 260 - HZ) * Math.pow(q, 2.3), s = (yb - HZ) / (H - HZ);
+  const q = (i + 1) / NR, yb = HZ + 4 + (H + 110 - HZ) * Math.pow(q, 2.3), s = (yb - HZ) / (H - HZ);
   const dx = Math.max(2.2, 30 * s);
   const st = [];
-  for (let x = -30; x < W + 30; x += dx * (0.6 + R() * 0.8)) st.push({ x, h: (12 + 300 * s) * (0.8 + R() * 0.4), p: R() * TAU, lean: (R() - 0.5) * 0.12, grp: R() < 0.5 ? 0 : 1 });
+  for (let x = -30; x < W + 30; x += dx * (0.6 + R() * 0.8)) st.push({ x, h: (10 + 190 * s) * (0.8 + R() * 0.4), p: R() * TAU, lean: (R() - 0.5) * 0.12, grp: R() < 0.5 ? 0 : 1 });
   rows.push({ yb, s, st });
 }
 const motes = Array.from({ length: 70 }, () => ({ x: R() * W, y: HZ - 40 + R() * 260, r: 0.8 + R() * 1.8, p: R() * TAU, q: R() * TAU, a: R() }));
@@ -68,18 +68,18 @@ window.__render = (t) => {
       const tx = k.x + Math.sin(b) * k.h, ty = row.yb - Math.cos(b) * k.h;
       const cx = k.x + Math.sin(b * 0.4) * k.h * 0.5, cy = row.yb - k.h * 0.55;
       stems.moveTo(k.x, row.yb); stems.quadraticCurveTo(cx, cy, tx, ty);
-      const hl = k.h * 0.2, ux = Math.sin(b * 1.15), uy = -Math.cos(b * 1.15);
+      const hl = k.h * 0.13, ux = Math.sin(b * 1.15), uy = -Math.cos(b * 1.15);
       paths[k.grp].moveTo(tx - ux * hl, ty - uy * hl); paths[k.grp].lineTo(tx, ty);
-      if (s > 0.35) for (let j = 0; j < 5; j++) {
-        const f = j / 4, ax = tx - ux * hl * f, ay = ty - uy * hl * f, L2 = hl * 0.9;
+      if (s > 0.45) for (let j = 0; j < 5; j++) {
+        const f = j / 4, ax = tx - ux * hl * f, ay = ty - uy * hl * f, L2 = hl * 0.55;
         for (const sgn of [-1, 1]) { awns.moveTo(ax, ay); awns.lineTo(ax + (ux + sgn * 0.35 * -uy) * L2, ay + (uy + sgn * 0.35 * ux) * L2); }
       }
     }
     ctx.strokeStyle = rgba(stalk, 0.9); ctx.lineWidth = Math.max(0.6, 2.2 * s); ctx.stroke(stems);
-    ctx.lineWidth = Math.max(1.2, 7 * s + 0.5);
+    ctx.lineWidth = Math.max(1.1, 4.2 * s + 0.5);
     ctx.strokeStyle = rgba(headA, 1); ctx.stroke(paths[0]);
     ctx.strokeStyle = rgba(headB, 1); ctx.stroke(paths[1]);
-    if (s > 0.35) { ctx.strokeStyle = rgba([255, 214, 150], 0.45); ctx.lineWidth = 0.7; ctx.stroke(awns); }
+    if (s > 0.45) { ctx.strokeStyle = rgba([255, 220, 160], 0.3); ctx.lineWidth = 0.6; ctx.stroke(awns); }
   }
   // Sun spill over the field and floating seeds in the light.
   ctx.globalCompositeOperation = 'screen';

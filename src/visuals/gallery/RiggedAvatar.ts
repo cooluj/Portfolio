@@ -30,7 +30,7 @@ function toonMaterial(source: T.Material, ramp: T.Texture, eyes: boolean) {
     color: old.map ? 0xffffff : old.color?.clone() ?? new T.Color(0xffffff),
     map: old.map ?? null,
     gradientMap: ramp,
-    emissive: eyes ? 0xffffff : 0xffffff,
+    emissive: 0xffffff,
     emissiveMap: old.map ?? null,
     emissiveIntensity: eyes ? 0.35 : 0,
   });
