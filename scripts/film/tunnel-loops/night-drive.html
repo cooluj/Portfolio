@@ -1,0 +1,209 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Night drive</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c" width="960" height="600"></canvas>
+<script src="lib.js"></script>
+<script>
+// First-person night drive down a wet avenue. The camera advances exactly D metres per loop, and every object
+// along the road repeats with a spacing that divides D, so the street at t = 5 is the street at t = 0.
+const { T, TAU, rng, clamp, smooth, mix, canvas, rgba, bloom, vignette } = L;
+const W = 960, H = 600, CX = W / 2, CY = H * 0.45, F = 560;
+const D = 60, FAR = 230;
+const ctx = document.getElementById('c').getContext('2d');
+const R = rng(3);
+let camX = 1.75, camH = 1.3;
+const P = (X, Y, z) => [CX + ((X - camX) * F) / z, CY + ((camH - Y) * F) / z];
+const fog = (z) => Math.exp(-z / 95);
+const NEON = [[255, 60, 170], [70, 225, 255], [255, 170, 70], [130, 110, 255]];
+const hash = (a, b = 0, c = 0) => { const x = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return x - Math.floor(x); };
+
+// Static sky and distant skyline at the vanishing point.
+const skyC = canvas(W, H);
+{
+  const g = skyC.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, CY + 4);
+  gr.addColorStop(0, '#03040c'); gr.addColorStop(0.55, '#0b1030'); gr.addColorStop(0.9, '#27204a'); gr.addColorStop(1, '#3a2a5a');
+  g.fillStyle = gr; g.fillRect(0, 0, W, CY + 4);
+  const glow = g.createRadialGradient(CX, CY, 0, CX, CY, 360);
+  glow.addColorStop(0, 'rgba(120,90,200,0.35)'); glow.addColorStop(1, 'rgba(60,40,120,0)');
+  g.fillStyle = glow; g.fillRect(0, 0, W, CY + 4);
+  for (let x = CX - 170; x < CX + 170; x += 4 + R() * 10) {
+    const w = 6 + R() * 16, h = 8 + Math.pow(R(), 2) * 60 * (1 - Math.abs(x - CX) / 200);
+    g.fillStyle = '#100f26'; g.fillRect(x, CY - h, w, h + 2);
+    for (let wy = CY - h + 3; wy < CY - 2; wy += 3) for (let wx = x + 1; wx < x + w - 1; wx += 2.5)
+      if (R() < 0.22) { g.fillStyle = R() < 0.6 ? 'rgba(255,200,140,0.55)' : 'rgba(150,190,255,0.55)'; g.fillRect(wx, wy, 1, 1); }
+  }
+}
+// Building heights per 15 m segment, sign per segment; all indexed mod 4 so they repeat every 60 m.
+const SEG = 15;
+const bld = [0, 1].map((side) => Array.from({ length: 4 }, (_, i) => ({
+  h: 10 + hash(i, side) * 16, tone: 8 + hash(i, side, 2) * 10,
+  sign: hash(i, side, 3) < 0.75 ? { c: NEON[Math.floor(hash(i, side, 4) * 4)], y0: 3.4 + hash(i, side, 5) * 1.6, len: 4 + hash(i, side, 6) * 6, blade: hash(i, side, 7) < 0.5 } : null,
+})));
+
+function quad(pts, style) { ctx.fillStyle = style; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); ctx.fill(); }
+
+function streak(x, yTop, yBot, w, col, a, t, seed) {
+  // Vertical reflection on wet asphalt: broken into bands that ripple.
+  if (yBot <= yTop) return;
+  const step = 2;
+  for (let y = yTop; y < yBot; y += step) {
+    const s = (y - yTop) / (yBot - yTop);
+    const env = Math.sin(Math.PI * Math.pow(s, 0.7)) ;
+    const rip = 0.55 + 0.45 * Math.sin(y * 0.33 + seed + TAU * 3 * t / T);
+    const wob = Math.sin(y * 0.09 + seed * 2 + TAU * 2 * t / T) * w * 0.5;
+    ctx.fillStyle = rgba(col, a * env * rip);
+    ctx.fillRect(x - w / 2 + wob, y, w, step);
+  }
+}
+
+window.__render = (t) => {
+  const zc = (D * t) / T;
+  camX = 1.75 + 0.08 * Math.sin(TAU * t / T);
+  camH = 1.3 + 0.015 * Math.sin(TAU * 2 * t / T);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(skyC, 0, 0);
+  // Ground base.
+  const gg = ctx.createLinearGradient(0, CY, 0, H);
+  gg.addColorStop(0, '#2c2550'); gg.addColorStop(0.08, '#141734'); gg.addColorStop(0.4, '#0a0d1e'); gg.addColorStop(1, '#06070f');
+  ctx.fillStyle = gg; ctx.fillRect(0, CY, W, H - CY);
+
+  const lights = []; // {X, Y, z, col, a, w}
+  // Buildings, far to near, both sides.
+  const sides = [{ X: -12, s: 0 }, { X: 11, s: 1 }];
+  const first = Math.floor(zc / SEG) * SEG;
+  for (let zw = first + Math.ceil(FAR / SEG) * SEG; zw >= first; zw -= SEG) {
+    for (const side of sides) {
+      const idx = ((Math.round(zw / SEG) % 4) + 4) % 4;
+      const b = bld[side.s][idx];
+      const z0 = Math.max(zw - zc, 1.2), z1 = zw + SEG - zc;
+      if (z1 <= 1.2 || z0 > FAR) continue;
+      const fz = fog((z0 + z1) / 2);
+      const a0 = P(side.X, 0, z0), a1 = P(side.X, 0, z1), b0 = P(side.X, b.h, z0), b1 = P(side.X, b.h, z1);
+      const tone = b.tone;
+      quad([a0, a1, b1, b0], `rgb(${tone * 0.8 + 20 * (1 - fz)},${tone + 16 * (1 - fz)},${tone * 2 + 38 * (1 - fz)})`);
+      // windows
+      for (let wz = 1.5; wz < SEG - 1; wz += 2.6) for (let wy = 3; wy < b.h - 1.5; wy += 3) {
+        const hv = hash(idx * 31 + side.s * 7, Math.round(wz * 10), wy);
+        if (hv > 0.42) continue;
+        const zz0 = zw + wz - zc, zz1 = zz0 + 1.3;
+        if (zz0 < 1.2 || zz0 > FAR) continue;
+        const warm = hv < 0.28;
+        const c = warm ? [255, 190, 120] : [140, 180, 255];
+        quad([P(side.X, wy, zz0), P(side.X, wy, zz1), P(side.X, wy + 1.4, zz1), P(side.X, wy + 1.4, zz0)], rgba(c, (0.35 + hv) * fog(zz0) * 0.8));
+      }
+      if (b.sign) {
+        const s = b.sign, zs = zw + 3 - zc;
+        if (zs > 1.5 && zs < FAR) {
+          const f = fog(zs);
+          ctx.globalCompositeOperation = 'lighter';
+          if (s.blade) {
+            const dir = Math.sign(-side.X);
+            const p0 = P(side.X, s.y0 + 5, zs), p1 = P(side.X + dir * 1.6, s.y0, zs);
+            const x0 = Math.min(p0[0], p1[0]), y0 = p0[1], w = Math.abs(p1[0] - p0[0]), h = p1[1] - p0[1];
+            ctx.fillStyle = rgba(s.c, 0.18 * f); ctx.fillRect(x0, y0, w, h);
+            for (const [lw, al] of [[Math.max(1, 9 * 6 / zs), 0.08], [Math.max(1, 3 * 6 / zs), 0.3], [Math.max(0.8, 1.2 * 6 / zs), 0.95]]) {
+              ctx.strokeStyle = rgba(s.c, al * f); ctx.lineWidth = lw; ctx.strokeRect(x0, y0, w, h);
+            }
+            lights.push({ X: side.X + dir * 0.8, Y: s.y0 + 2.5, z: zs, col: s.c, a: 0.5 * f, w: 1.2 });
+          } else {
+            const q = [P(side.X + 0.05 * Math.sign(-side.X), s.y0, zs), P(side.X, s.y0, zs + s.len), P(side.X, s.y0 + 0.9, zs + s.len), P(side.X, s.y0 + 0.9, zs)];
+            quad(q, rgba(s.c, 0.25 * f));
+            for (const [lw, al] of [[Math.max(1, 10 * 6 / zs), 0.07], [Math.max(1, 3.5 * 6 / zs), 0.3], [Math.max(0.8, 1.3 * 6 / zs), 0.95]]) {
+              ctx.strokeStyle = rgba(s.c, al * f); ctx.lineWidth = lw;
+              ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); for (const p of q.slice(1)) ctx.lineTo(p[0], p[1]); ctx.closePath(); ctx.stroke();
+            }
+            lights.push({ X: side.X, Y: s.y0 + 0.45, z: zs + s.len / 2, col: s.c, a: 0.55 * f, w: 1.6 });
+          }
+          ctx.globalCompositeOperation = 'source-over';
+        }
+      }
+    }
+  }
+  // Ground: sidewalks and road, drawn over the building bases.
+  const zn = 1.2;
+  quad([P(-12, 0, zn), P(-12, 0, FAR), P(11, 0, FAR), P(11, 0, zn)], '#0b0d1c');
+  const rg = ctx.createLinearGradient(0, CY, 0, H);
+  rg.addColorStop(0, '#3a3466'); rg.addColorStop(0.05, '#1d1d3c'); rg.addColorStop(0.3, '#0e1126'); rg.addColorStop(1, '#090a16');
+  quad([P(-7, 0, zn), P(-7, 0, FAR), P(7, 0, FAR), P(7, 0, zn)], rg);
+
+  // Streetlights every 30 m, staggered.
+  for (let k = 0; k < 2; k++) {
+    const X = k ? 7.8 : -8.8, arm = k ? 5.6 : -6.6, off = k ? 15 : 0;
+    for (let zw = Math.floor((zc - off) / 30) * 30 + off; zw - zc < FAR; zw += 30) {
+      const z = zw - zc; if (z < 1.5) continue;
+      lights.push({ X: arm, Y: 8, z, col: [215, 230, 255], a: 0.75 * fog(z), w: 2.2, lamp: true, pole: X });
+    }
+  }
+  // Car ahead (tail lights) and an oncoming car that passes once per loop.
+  const carZ = 30 + 1.2 * Math.sin(TAU * t / T), carX = 1.75 + 0.12 * Math.sin(TAU * t / T + 1);
+  const oz = 210 - 42 * t;
+  // Reflections first (on the road), then the light sources.
+  ctx.save();
+  ctx.beginPath(); const gq = [P(-12, 0, zn), P(-12, 0, FAR), P(11, 0, FAR), P(11, 0, zn)];
+  ctx.moveTo(gq[0][0], gq[0][1]); for (const p of gq.slice(1)) ctx.lineTo(p[0], p[1]); ctx.closePath(); ctx.clip();
+  ctx.globalCompositeOperation = 'lighter';
+  const refl = (X, Y, z, col, a, w, seed) => {
+    const [x, yb] = P(X, 0, z);
+    const ym = CY + ((camH + Y) * F) / z;
+    const ww = Math.max(1.5, (w * F) / z * 0.35);
+    streak(x, yb + 1, Math.min(H + 2, ym + (ym - yb) * 1.6), ww, col, a, t, seed);
+  };
+  for (const l of lights) refl(l.X, l.Y, l.z, l.col, l.a * 0.5, l.w, l.X + l.z);
+  refl(carX - 0.7, 0.9, carZ, [255, 40, 50], 0.45, 0.8, 1); refl(carX + 0.7, 0.9, carZ, [255, 40, 50], 0.45, 0.8, 2);
+  if (oz > 2) { const f = smooth(210, 160, oz) * fog(oz) * 1.4; refl(-1.9 - 0.6, 0.7, oz, [235, 240, 255], 0.5 * f, 1, 3); refl(-1.9 + 0.6, 0.7, oz, [235, 240, 255], 0.5 * f, 1, 4); }
+  // Light pools under lamps.
+  for (const l of lights) if (l.lamp) {
+    const [x, y] = P(l.X, 0, l.z); const rx = (7 * F) / l.z, ry = ((camH * F) / (l.z * l.z)) * 7;
+    ctx.save(); ctx.translate(x, y); ctx.scale(1, Math.max(0.02, ry / rx));
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+    g.addColorStop(0, rgba([150, 170, 230], 0.22 * fog(l.z))); g.addColorStop(1, 'rgba(120,140,220,0)');
+    ctx.fillStyle = g; ctx.fillRect(-rx, -rx, rx * 2, rx * 2); ctx.restore();
+  }
+  ctx.restore();
+
+  // Lane markings: dashes every 10 m, solid edge lines.
+  ctx.globalCompositeOperation = 'source-over';
+  const dash = (X, z0, z1, w, col, a) => {
+    z0 = Math.max(z0, zn); if (z1 <= z0) return;
+    quad([P(X - w, 0, z0), P(X - w, 0, z1), P(X + w, 0, z1), P(X + w, 0, z0)], rgba(col, a * fog((z0 + z1) / 2)));
+  };
+  for (let zw = Math.floor(zc / 10) * 10; zw - zc < FAR; zw += 10) for (const X of [-3.5, 3.5]) dash(X, zw - zc, zw - zc + 3, 0.08, [220, 228, 255], 0.55);
+  dash(-0.15, zn, FAR, 0.06, [255, 190, 90], 0.6); dash(0.15, zn, FAR, 0.06, [255, 190, 90], 0.6);
+  dash(-6.8, zn, FAR, 0.08, [210, 220, 255], 0.35); dash(6.8, zn, FAR, 0.08, [210, 220, 255], 0.35);
+
+  // Poles and lamps, far to near.
+  const lamps = lights.filter((l) => l.lamp).sort((a, b) => b.z - a.z);
+  for (const l of lamps) {
+    const f = fog(l.z);
+    const [px, py0] = P(l.pole, 0, l.z), [, py1] = P(l.pole, 8.2, l.z), [ax, ay] = P(l.X, 8.1, l.z);
+    ctx.strokeStyle = `rgba(${10 + 30 * (1 - f)},${12 + 30 * (1 - f)},${28 + 50 * (1 - f)},1)`;
+    ctx.lineWidth = Math.max(1, (0.22 * F) / l.z);
+    ctx.beginPath(); ctx.moveTo(px, py0); ctx.lineTo(px, py1); ctx.lineTo(ax, ay); ctx.stroke();
+  }
+  ctx.globalCompositeOperation = 'lighter';
+  const glow = (x, y, r, col, a) => {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, rgba([255, 255, 255], Math.min(1, a))); g.addColorStop(0.12, rgba(col, a * 0.7)); g.addColorStop(0.4, rgba(col, a * 0.15)); g.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+  };
+  for (const l of lamps) { const [x, y] = P(l.X, 8, l.z); glow(x, y, Math.max(6, (2.6 * F) / l.z), l.col, l.a * 1.2); }
+  // car body and tail lights
+  ctx.globalCompositeOperation = 'source-over';
+  {
+    const [x0, y0] = P(carX - 0.95, 1.45, carZ), [x1, y1] = P(carX + 0.95, 0.25, carZ);
+    ctx.fillStyle = '#07080f'; ctx.beginPath(); ctx.roundRect(x0, y0, x1 - x0, y1 - y0, 3); ctx.fill();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const dx of [-0.7, 0.7]) { const [x, y] = P(carX + dx, 0.9, carZ); glow(x, y, 16, [255, 40, 50], 0.9); }
+    const [bx, by] = P(carX, 0.9, carZ); glow(bx, by, 60, [255, 30, 40], 0.12);
+  }
+  if (oz > 2) {
+    const f = smooth(210, 160, oz) * Math.min(1, fog(oz) * 1.6);
+    for (const dx of [-0.6, 0.6]) { const [x, y] = P(-1.9 + dx, 0.7, oz); glow(x, y, Math.max(8, (2.2 * F) / oz), [220, 232, 255], 1.1 * f); }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  bloom(ctx, 0.7, 6);
+  vignette(ctx, 0.55, 0.5);
+};
+</script>

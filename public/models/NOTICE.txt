@@ -1,1 +1,12 @@
-The approved portrait-derived character is being reconstructed and rigged. The temporary stock guide was removed and is not a likeness of Ujjawal. Final mesh attribution and processing notes will be recorded here when the actual character asset is ready.
+human-guide.glb
+
+A stylised 3D build of Ujjawal Agrawal's approved character design, drawn in a manga style inspired by the look of JoJo's Bizarre Adventure. It is an original character, not a copy of any existing character, and it is not a scan of anyone.
+
+Made from:
+- The MakeHuman base mesh, shape targets and eye proxy (CC0 1.0, makehumancommunity/makehuman).
+- The MPFB2 game skeleton and its skin weights (CC0 1.0, makehumancommunity/mpfb2 data files only).
+- Clothing, hair, painted textures and the idle, walk and turn clips, all made by the build scripts in scripts/character/ from the approved design.
+
+Tools: Blender 5.0.1 as a Python module (bpy) and numpy for the build; three.js for the toon shading and ink outline on the site.
+
+Full sources, commits and licences: scripts/character/SOURCES.md

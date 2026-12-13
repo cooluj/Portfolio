@@ -1,0 +1,135 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Comet sky</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c" width="960" height="600"></canvas>
+<script src="lib.js"></script>
+<script>
+// Painterly twilight: a deep blue to violet-pink sky, soft clouds that drift (a seamless noise blend), a comet
+// whose tail splits into a straight blue ion tail and a curved, warmer dust tail, and quiet hills.
+const { T, TAU, rng, fbm, noise3, clamp, smooth, mix, mixc, ramp, loopW, canvas, bloom, vignette } = L;
+const W = 960, H = 600, LW = 480, LH = 300;
+const ctx = document.getElementById('c').getContext('2d');
+const R = rng(7);
+const field = canvas(LW, LH), fx = field.getContext('2d'), img = fx.createImageData(LW, LH);
+const sky = [
+  [0.0, [9, 14, 44]], [0.28, [24, 32, 92]], [0.5, [62, 54, 138]], [0.64, [120, 78, 160]],
+  [0.74, [196, 112, 164]], [0.81, [238, 150, 158]], [0.87, [252, 192, 160]],
+];
+const skyCache = [];
+for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) {
+  const u = x / LW, v = y / LH;
+  let c = ramp(sky, v + 0.03 * Math.sin(u * 3.1 + 1));
+  const glow = Math.exp(-((u - 0.24) ** 2) * 4 - ((v - 0.86) ** 2) * 30);
+  c = mixc(c, [255, 196, 150], glow * 0.45);
+  skyCache.push(c);
+}
+// Stars: pixel positions with twinkle.
+const stars = Array.from({ length: 260 }, () => ({ x: Math.floor(R() * LW), y: Math.floor(Math.pow(R(), 1.6) * LH * 0.62), b: 0.25 + Math.pow(R(), 3) * 0.75, k: 1 + Math.floor(R() * 3), p: R() * TAU }));
+const starBuf = new Float32Array(LW * LH);
+// Hills.
+function ridge(base, amp, freq, seed) {
+  const pts = [];
+  for (let x = 0; x <= W; x += 4) pts.push([x, base + amp * (fbm(x / freq, seed, 0.5, 4) + 0.35 * Math.sin(x / 260 + seed))]);
+  return pts;
+}
+const far = ridge(H * 0.835, 34, 260, 1.7), near = ridge(H * 0.905, 30, 190, 5.3);
+const lights = Array.from({ length: 7 }, (_, i) => { const x = 80 + R() * 800; const p = near[Math.round(x / 4)]; return { x, y: p[1] + 8 + R() * 18, p: R() * TAU }; });
+
+const COMET = { x: W * 0.66, y: H * 0.27 };
+function tailPath(kind, s) {
+  // s in [0, 1] from the head outward. Ion tail: straight; dust tail: diverges and curves.
+  const L1 = kind === 'ion' ? 600 : 470;
+  const ang = kind === 'ion' ? -2.62 : -2.84 - 0.32 * s;
+  const d = s * L1;
+  return [COMET.x + Math.cos(ang) * d, COMET.y + Math.sin(ang) * d];
+}
+
+window.__render = (t) => {
+  const [wa, wb, wn] = loopW(t);
+  starBuf.fill(0);
+  for (const s of stars) starBuf[s.y * LW + s.x] += s.b * (0.55 + 0.45 * Math.sin(TAU * s.k * t / T + s.p));
+  const d = img.data;
+  for (let y = 0; y < LH; y++) {
+    const v = y / LH;
+    const envA = smooth(0.1, 0.25, v) * (1 - smooth(0.42, 0.56, v));
+    const envB = smooth(0.48, 0.6, v) * (1 - smooth(0.74, 0.8, v));
+    for (let x = 0; x < LW; x++) {
+      const u = x / LW;
+      let dens = 0, lit = 0.5;
+      if (envA > 0.01) {
+        const f = (tt) => fbm(u * 2.6 - 0.05 * tt + 0.3, v * 8.5, 0.07 * tt, 5);
+        const n = (wa * f(t) + wb * f(t - T)) * wn;
+        dens = Math.max(dens, smooth(0.02, 0.38, n + 0.08) * envA * 0.85);
+        lit = 0.55 + 0.45 * smooth(0.2, 0.55, v);
+      }
+      if (envB > 0.01) {
+        const f = (tt) => fbm(u * 3.4 - 0.08 * tt + 4.1, v * 10, 0.09 * tt + 2, 5);
+        const n = (wa * f(t) + wb * f(t - T)) * wn;
+        const db = smooth(-0.05, 0.32, n + 0.05) * envB;
+        if (db > dens) { dens = db; lit = 0.3 + 0.7 * smooth(0.55, 0.78, v) + 0.25 * (1 - db); }
+      }
+      const i = y * LW + x;
+      let c = skyCache[i];
+      const sb = starBuf[i] * (1 - smooth(0.35, 0.7, v)) * (1 - dens);
+      if (dens > 0) {
+        const shade = mixc([52, 46, 112], [120, 74, 140], smooth(0.2, 0.75, v));
+        const light = mixc([236, 150, 186], [255, 186, 160], smooth(0.4, 0.8, v));
+        const cc = mixc(shade, light, clamp(lit * (0.45 + 0.55 * (1 - dens))));
+        c = mixc(c, cc, Math.min(1, dens * 1.05));
+      }
+      const o = i * 4;
+      d[o] = c[0] + sb * 230; d[o + 1] = c[1] + sb * 235; d[o + 2] = c[2] + sb * 255; d[o + 3] = 255;
+    }
+  }
+  fx.putImageData(img, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(field, 0, 0, W, H);
+
+  // Comet.
+  ctx.globalCompositeOperation = 'lighter';
+  for (const kind of ['dust', 'ion']) {
+    const n = 200;
+    for (let k = n; k >= 1; k--) {
+      const s = k / n;
+      let [x, y] = tailPath(kind, s);
+      const stri = 1 + 0.28 * Math.sin(TAU * (s * (kind === 'ion' ? 7 : 4) - 2 * t / T));
+      if (kind === 'ion') { const w = 5 * s * Math.sin(TAU * (s * 1.5 - t / T)); x += -0.5 * w; y += 0.87 * w; }
+      const r = kind === 'ion' ? 4 + s * 18 : 6 + s * 56;
+      const a = (kind === 'ion' ? 0.085 : 0.075) * Math.pow(1 - s, 1.25) * stri;
+      const col = kind === 'ion' ? '150,196,255' : '255,226,214';
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`);
+      ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+    }
+  }
+  const br = 1 + 0.06 * Math.sin(TAU * t / T);
+  const coma = ctx.createRadialGradient(COMET.x, COMET.y, 0, COMET.x, COMET.y, 40 * br);
+  coma.addColorStop(0, 'rgba(255,255,255,1)'); coma.addColorStop(0.08, 'rgba(235,245,255,0.9)');
+  coma.addColorStop(0.3, 'rgba(170,205,255,0.35)'); coma.addColorStop(1, 'rgba(120,160,255,0)');
+  ctx.fillStyle = coma; ctx.fillRect(COMET.x - 60, COMET.y - 60, 120, 120);
+
+  // Hills.
+  ctx.globalCompositeOperation = 'source-over';
+  const fill = (pts, top, bot) => {
+    const g = ctx.createLinearGradient(0, H * 0.78, 0, H);
+    g.addColorStop(0, top); g.addColorStop(1, bot);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, H);
+    for (const [x, y] of pts) ctx.lineTo(x, y);
+    ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+  };
+  fill(far, '#5a4685', '#2a2552');
+  fill(near, '#171634', '#0b0b1e');
+  ctx.globalCompositeOperation = 'lighter';
+  for (const l of lights) {
+    const a = 0.75 + 0.25 * Math.sin(TAU * t / T * 2 + l.p);
+    const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, 6);
+    g.addColorStop(0, `rgba(255,200,140,${0.9 * a})`); g.addColorStop(0.25, `rgba(255,170,110,${0.35 * a})`); g.addColorStop(1, 'rgba(255,150,90,0)');
+    ctx.fillStyle = g; ctx.fillRect(l.x - 9, l.y - 9, 18, 18);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  bloom(ctx, 0.35, 6);
+  vignette(ctx, 0.4, 0.6);
+};
+</script>

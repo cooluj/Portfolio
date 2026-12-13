@@ -1,0 +1,122 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Space</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c" width="960" height="600"></canvas>
+<script src="lib.js"></script>
+<script>
+// Deep starfield, faint nebula dust and a wireframe tesseract in a double rotation (XW and YZ planes).
+// Each plane turns a quarter turn per loop, a symmetry of the hypercube, so the end frame equals the first.
+const { T, TAU, rng, fbm, clamp, smooth, mix, canvas, bloom, vignette } = L;
+const W = 960, H = 600;
+const ctx = document.getElementById('c').getContext('2d');
+const R = rng(41);
+
+// Static background: deep gradient, nebula band, faint stars.
+const bg = canvas(W, H);
+{
+  const g = bg.getContext('2d');
+  const gr = g.createRadialGradient(W * 0.52, H * 0.5, 0, W * 0.5, H * 0.5, W * 0.75);
+  gr.addColorStop(0, '#0a1230'); gr.addColorStop(0.5, '#060a1d'); gr.addColorStop(1, '#020309');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const nw = 320, nh = 200, nc = canvas(nw, nh), nx = nc.getContext('2d'), im = nx.createImageData(nw, nh);
+  for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) {
+    const u = x / nw, v = y / nh;
+    const c = 0.78 - 0.62 * u; const d = v - c; const band = Math.exp(-(d * d) / 0.05);
+    const n = fbm(u * 3.4, v * 2.2, 0.37, 6), n2 = fbm(u * 7 + 3.1, v * 4.4 + 1.7, 2.2, 4);
+    const dens = smooth(-0.2, 0.5, n + 0.3 * band) * (0.25 + 0.75 * band);
+    const lane = 1 - smooth(0.05, 0.3, n2) * 0.75 * band;
+    const k = clamp(0.5 + n2 * 1.6);
+    const r = mix(26, 120, k * k), gg = mix(70, 54, k), b = mix(190, 200, k);
+    const a = dens * lane * 0.62;
+    const o = (y * nw + x) * 4;
+    im.data[o] = r * a; im.data[o + 1] = gg * a; im.data[o + 2] = b * a; im.data[o + 3] = 255;
+  }
+  nx.putImageData(im, 0, 0);
+  g.globalCompositeOperation = 'lighter';
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(nc, 0, 0, W, H);
+  g.filter = 'blur(22px)'; g.globalAlpha = 0.7; g.drawImage(nc, 0, 0, W, H); g.filter = 'none'; g.globalAlpha = 1;
+  for (let i = 0; i < 1300; i++) {
+    const x = R() * W, y = R() * H;
+    const c = 0.78 - 0.62 * (x / W), d = y / H - c, near = Math.exp(-(d * d) / 0.03);
+    if (R() > 0.35 + 0.65 * near) continue;
+    const m = Math.pow(R(), 3);
+    const warm = R() < 0.15;
+    g.fillStyle = warm ? `rgba(255,220,190,${0.25 + 0.5 * m})` : `rgba(200,220,255,${0.22 + 0.55 * m})`;
+    g.beginPath(); g.arc(x, y, 0.55 + 1.0 * m, 0, TAU); g.fill();
+  }
+}
+
+// Bright twinkling stars, drawn each frame.
+const stars = Array.from({ length: 70 }, () => ({ x: R() * W, y: R() * H, r: 0.9 + R() * 1.6, k: 1 + Math.floor(R() * 3), p: R() * TAU, warm: R() < 0.2 }));
+// Dust motes that drift outward and fade, each on a lifetime equal to the loop.
+const motes = Array.from({ length: 46 }, () => { const a = R() * TAU; return { a, d0: 60 + R() * 260, len: 40 + R() * 70, off: R(), r: 0.8 + R() * 1.6 }; });
+
+const verts = [];
+for (let i = 0; i < 16; i++) verts.push([(i & 1) ? 1 : -1, (i & 2) ? 1 : -1, (i & 4) ? 1 : -1, (i & 8) ? 1 : -1]);
+const edges = [];
+for (let i = 0; i < 16; i++) for (let j = i + 1; j < 16; j++) { const x = i ^ j; if ((x & (x - 1)) === 0) edges.push([i, j]); }
+const ry = 0.62, rx = -0.42;
+function project(t) {
+  const a = (Math.PI / 2) * (t / T), b = (Math.PI / 2) * (t / T);
+  const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+  return verts.map((v) => {
+    let x = v[0] * ca - v[3] * sa, w = v[0] * sa + v[3] * ca;
+    let y = v[1] * cb - v[2] * sb, z = v[1] * sb + v[2] * cb;
+    const k = 1 / (2.7 - w); x *= k; y *= k; z *= k;
+    const x1 = x * Math.cos(ry) + z * Math.sin(ry), z1 = -x * Math.sin(ry) + z * Math.cos(ry);
+    const y2 = y * Math.cos(rx) - z1 * Math.sin(rx), z2 = y * Math.sin(rx) + z1 * Math.cos(rx);
+    const s = 560 / (3.4 - z2);
+    return { X: W * 0.5 + x1 * s, Y: H * 0.5 + y2 * s, w, z: z2 };
+  });
+}
+
+window.__render = (t) => {
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(bg, 0, 0);
+  ctx.globalCompositeOperation = 'lighter';
+  for (const s of stars) {
+    const tw = 0.6 + 0.4 * Math.sin(TAU * s.k * t / T + s.p);
+    const c = s.warm ? '255,226,200' : '205,225,255';
+    const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 3.2);
+    g.addColorStop(0, `rgba(${c},${0.95 * tw})`); g.addColorStop(0.22, `rgba(${c},${0.5 * tw})`); g.addColorStop(0.5, `rgba(${c},${0.08 * tw})`); g.addColorStop(1, `rgba(${c},0)`);
+    ctx.fillStyle = g; ctx.fillRect(s.x - s.r * 4, s.y - s.r * 4, s.r * 8, s.r * 8);
+  }
+  for (const m of motes) {
+    const ph = (m.off + t / T) % 1;
+    const d = m.d0 + ph * m.len;
+    const x = W / 2 + Math.cos(m.a) * d * 1.5, y = H / 2 + Math.sin(m.a) * d;
+    const a = Math.pow(Math.sin(Math.PI * ph), 2) * 0.35;
+    ctx.fillStyle = `rgba(150,190,255,${a})`;
+    ctx.beginPath(); ctx.arc(x, y, m.r, 0, TAU); ctx.fill();
+  }
+  // halo behind the hypercube
+  const hg = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, 300);
+  hg.addColorStop(0, 'rgba(60,110,255,0.20)'); hg.addColorStop(0.5, 'rgba(40,70,200,0.07)'); hg.addColorStop(1, 'rgba(20,40,120,0)');
+  ctx.fillStyle = hg; ctx.fillRect(0, 0, W, H);
+
+  const P = project(t);
+  ctx.lineCap = 'round';
+  const passes = [[13, 0.035, '70,120,255'], [6, 0.09, '100,150,255'], [2.6, 0.32, '150,195,255'], [1.2, 0.95, '225,238,255']];
+  for (const [lw, al, col] of passes) {
+    ctx.lineWidth = lw;
+    for (const [i, j] of edges) {
+      const a = P[i], b = P[j];
+      const depth = clamp(((a.w + b.w) / 2 + 1.42) / 2.84);
+      const f = 0.38 + 0.62 * depth;
+      ctx.strokeStyle = `rgba(${col},${al * f})`;
+      ctx.beginPath(); ctx.moveTo(a.X, a.Y); ctx.lineTo(b.X, b.Y); ctx.stroke();
+    }
+  }
+  for (const p of P) {
+    const f = 0.4 + 0.6 * clamp((p.w + 1.42) / 2.84);
+    const g = ctx.createRadialGradient(p.X, p.Y, 0, p.X, p.Y, 14 * f);
+    g.addColorStop(0, `rgba(235,244,255,${0.95 * f})`); g.addColorStop(0.2, `rgba(140,185,255,${0.45 * f})`); g.addColorStop(1, 'rgba(60,110,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(p.X - 14, p.Y - 14, 28, 28);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  bloom(ctx, 0.55, 5);
+  vignette(ctx, 0.6, 0.5);
+};
+</script>
