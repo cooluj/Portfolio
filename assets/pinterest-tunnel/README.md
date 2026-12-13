@@ -8,7 +8,7 @@ in `WORKING.md`.
 
 ## Binary push blocker
 
-The 12 binary files (about 57 MB total) could not be pushed through Muse's
+The 14 binary files (about 58 MB total) could not be pushed through Muse's
 GitHub connector: its snapshot push accepts UTF-8 text only (16 MiB cap), and
 `push_files` / `create_or_update_file` content is a plain string that must not
 be base64-encoded. There is also no git push credential on Muse's machine.
@@ -24,7 +24,8 @@ Ujjawal's pins:
 - `pixel-purple-car-night.gif` - https://pin.it/5Ff67JO4l - GIF 500x282, 8.4 MB
 - `stellar-visions-earth-limb.jpg` - https://pin.it/7qRt7pF0G - JPEG 720x960, 51 KB
 - `blade-runner-2049-orange-k.gif` - https://pin.it/5CgZqJHc8 - GIF 540x350, 6.9 MB
-- PENDING, not yet downloaded: https://pin.it/lNqdveJnl
+- `freeway-downtown-light-trails.gif` - https://pin.it/lNqdveJnl - GIF 499x750, 550 KB
+- `rural-sunset-drive.gif` - https://pin.it/3OkvQ64K2 - GIF 474x355, 948 KB
 
 Muse's picks for the six slots:
 - `interstellar-gargantua.gif` - GIF 500x200, 2.0 MB
