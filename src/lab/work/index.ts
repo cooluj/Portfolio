@@ -9,6 +9,7 @@ import Numbers from './Numbers';
 import Tabs from './Tabs';
 import Filmstrip from './Filmstrip';
 import Magazine from './Magazine';
+import Exhibit from './Exhibit';
 
 /** Work layout variants by registry id. */
 export const WORK: Record<string, ComponentType> = {
@@ -22,4 +23,5 @@ export const WORK: Record<string, ComponentType> = {
   tabs: Tabs,
   filmstrip: Filmstrip,
   magazine: Magazine,
+  exhibit: Exhibit,
 };

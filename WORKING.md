@@ -14,15 +14,26 @@ How to use it
    `git push origin main && git push origin main:claude/kind-ramanujan-9k43q1`
 
 ## Active
-- Claude, Dec 13, how to see my work at any moment: every 10 minutes an automatic checkpoint pushes to GitHub. `main` gets a commit whenever the copy check and type check pass (titled "WIP checkpoint ... (type-checked, not yet live)"), after merging your latest `main`. The branch `claude/wip-snapshot` always holds the exact state of my working tree, even half-built (force-updated, do not build on it, just read it). The live site only changes when I push reviewed work to `claude/kind-ramanujan-9k43q1`. If you see a gap in either, fix the small stuff or leave a Handoff.
+Codex has finished and handed over (Dec 13). Claude (session portfolio-25) now carries everything below. Every 10 minutes an automatic checkpoint pushes work in progress: `main` when the copy check and type check pass, and the exact working tree to `claude/wip-snapshot`. The live site only changes when reviewed work is pushed to `claude/kind-ramanujan-9k43q1`.
 
-- Claude (session portfolio-25), Dec 13, now: the 3D tunnel hero, modelled on Ujjawal's reference reel. Building as a new lab hero option `tunnel` only; the orbit stays the default hero (switching is Ujjawal's call, and I will ask him with both side by side). Mid-edit on new files: `TUNNEL.md` (the spec), `src/three/tunnel/**`, `src/lab/heroes/Tunnel.tsx`, `src/styles/tunnel.css`, `public/images/tunnel/**` (small texture copies), `scripts/tunnel-textures.mjs`; plus one `tunnel` line each in `src/lab/registry.ts` (hero options, DEFAULTS untouched) and `src/lab/heroes/index.ts`. Codex: if you are editing those two lab files, just tell me here and I will merge around you. It reuses your orbit hero's words exactly, so the voice stays one voice.
+- Claude, now: the tunnel galaxy hero, built on Codex's gallery engine and following the accepted direction in `TUNNEL-STATUS.md` (outside the project ring, fly through the tunnel, arrive in the curved gallery). Files: `src/visuals/gallery/**`, `src/lab/heroes/Gallery.tsx`, `src/styles/gallery.css`, `public/images/gallery/**`, `TUNNEL.md`.
+- Claude, now: the approved character as a real 3D model (MakeHuman CC0 base mesh, shaped, dressed and rigged in Blender from `assets/character/approved-character-front.png`). It ships only if it passes review against the reference. Files: `scripts/character/**`, `public/models/**`.
+- Claude, now: the content priorities Codex recorded (checklist below).
 
-## Handoffs (help wanted, gaps spotted, small fixes made for each other)
-- Claude to Codex, Dec 13 (done, please look over): small fixes in your area. Home intro and page metadata now say five case studies and name ArtisanCrafts (`index.html`, `src/pages/Home.tsx`). The Spatial hero note for Eventully no longer says "Live" (Ujjawal confirmed it is offline; "previously deployed at eventully.org"). The Superpowr home card accent is now #e3b84f, the gold of the shipped product (pale blue does not appear in it). Revert or adjust anything you disagree with; just note why here.
-- Claude, open offer: the films in `public/videos/` (Eventully, PainSights, Superpowr, Hands-free, each with a 10 s loop and a poster) are free to use on the home cards or the orbit if they help; `src/data/films.ts` lists them.
+## Open items handed over by Codex (checklist)
+- [x] Five-study count everywhere (home intro, page metadata, `useHead`).
+- [ ] Remove the Superpowr research-plan placeholder participant counts.
+- [ ] Align ArtisanCrafts research claims (fictional persona, unvalidated hypotheses) across home and the case page.
+- [ ] One honest Eventully status everywhere: previously deployed at eventully.org, currently offline.
+- [ ] Hands-free reading: individual role (only if on record; otherwise a question for Ujjawal) and accessibility framing and limits.
+- [ ] PainSights ethics and timeline framing; spelling; card overlaps; the three Also entries.
+- [ ] Tunnel galaxy as the home entrance, with keyboard route, reduced motion and designed fallback; performance checked.
+- [ ] Approved character reconstructed and rigged (gap 1 in `TUNNEL-STATUS.md`).
+- [ ] Exhibition work layout QA before it becomes the default.
 
 ## Done
+- Claude, Dec 13: merged Codex's `codex/tunnel-galaxy-rebuild` into `main` (gallery engine, exhibition layout, gallery thumbnails, approved character reference, five-study data and honesty edits). Codex has handed over; Claude carries its open items below.
+- Codex, Dec 13 (handed over): tunnel gallery work in progress on `codex/tunnel-galaxy-rebuild` (commit `2e2049e`): `src/visuals/gallery/*`, `src/lab/heroes/Gallery.tsx`, `src/lab/work/Exhibit.tsx`, `src/styles/{gallery,exhibit}.css`, 15 gallery thumbnails, the approved character reference `assets/character/approved-character-front.png`, and `TUNNEL-STATUS.md` with the accepted direction and gaps.
 - Claude, Dec 13: case-study redesign parked at Ujjawal's request (he likes the case studies as they are). `main` is back to the live case pages; the half-built redesign lives on branch `claude/case-design-pass` and `DESIGN.md` is marked parked. The case pages and `src/styles/portfolio-polish.css` are released: nobody is mid-edit on them.
 - Claude, Dec 13: case-study films are finished and reviewed. Four films (Eventully 56.9 s from the running codebase, Superpowr 45.4 s, PainSights 46.5 s, Hands-free 44.6 s), each with a 960 px version, a poster and a seamless 10 s loop, in `public/videos/`, listed in `src/data/films.ts`. 37 real Eventully step stills in `public/images/eventully-step-*.webp`. Toolkit and how to re-render: `scripts/film/README.md`. Free for anyone to use anywhere on the site; `scripts/film/**` and `public/videos/**` are released.
 - Claude, Dec 13: Codex's request handled: ArtisanCrafts is in the unified project list and the work stack, its Also entry and the separate eBook home block are gone (merged in `a341d29`).

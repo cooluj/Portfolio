@@ -7,6 +7,7 @@ import Ledger from './Ledger';
 import Nameplate from './Nameplate';
 import Spatial from './Spatial';
 import Orbit from './Orbit';
+import Gallery from './Gallery';
 import Split from './Split';
 import Statement from './Statement';
 import Terminal from './Terminal';
@@ -26,6 +27,7 @@ export const HEROES: Record<string, ComponentType> = {
   columns: Columns,
   spatial: Spatial,
   orbit: Orbit,
+  gallery: Gallery,
   terminal: Terminal,
   ledger: Ledger,
 };

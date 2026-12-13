@@ -3,12 +3,12 @@ export type Featured = {
   image: { src: string; alt: string; pos: string };
 };
 
-/** The case studies, each with the problem in one line and the decision that mattered. */
+/** All five case studies, each with the problem and the decision that mattered. */
 export const featured: Featured[] = [
   {
     slug: 'eventully',
     title: 'Eventully',
-    kicker: 'Founder · previously deployed · 2024 to now',
+    kicker: 'Founder · previously deployed at eventully.org · since 2024',
     problem: 'UW has 1,231 student organizations and students still said there was nothing to do. Supply was never the problem. Discovery was.',
     call: 'User testing shaped two discovery paths: search and filters for students with a goal, guided preferences for students still exploring, and explainable recommendations from the same campus directory.',
     image: { src: 'eventully-landing.webp', alt: 'Eventully landing page: Find Your People, Run Your Club, with an AI search preview and a club match score', pos: '0% 35%' },
@@ -37,14 +37,21 @@ export const featured: Featured[] = [
     call: 'Test the behavior before building recognition. In a Wizard of Oz study, a hidden teammate played the system for three participants: voice for book actions, gestures for page turns, the book on the ceiling. Comfort was promising; interest was mixed.',
     image: { src: 'ebook-ceiling-projection.webp', alt: 'An eBook library projected onto the ceiling of a darkened room during a Wizard of Oz test', pos: '52% 40%' },
   },
+  {
+    slug: 'artisancrafts', title: 'ArtisanCrafts',
+    kicker: 'IBM UX Design capstone · marketplace concept · 2026',
+    problem: 'Buying handmade online can hide the maker, material and process behind an object.',
+    call: 'Use the course brief and a fictional buyer persona to connect discovery, maker stories and checkout. The prototype makes a design hypothesis tangible; it has not been validated in a shopper study.',
+    image: { src: 'artisan-cover.webp', alt: 'ArtisanCrafts handmade marketplace Figma concept', pos: '50% 0%' },
+  },
 ];
 
 export const timeline = [
   { when: '2026', what: 'Superpowr.ai, Product Design & Development Intern', note: 'June to September. Led the end-to-end redesign of an AI career-discovery platform and shipped it as production front-end.' },
   { when: '2026', what: 'FigBuild, PainSights', note: 'Designed the clinical dashboard and built the hi-fi Figma prototype. Presented at FigBuild.' },
-  { when: '2026', what: 'IBM UX Design Capstone, ArtisanCrafts', note: 'Research, personas, IA and hi-fi prototypes for a handmade-goods marketplace.' },
+  { when: '2026', what: 'IBM UX Design capstone, ArtisanCrafts', note: 'Course brief analysis, a fictional buyer persona, information architecture and an interactive marketplace prototype. Research hypotheses await validation.' },
   { when: '2025', what: 'University of Washington, UX Research Assistant', note: 'March to August. Synthesized 100+ studies on resilience in aviation into visualizations for a peer-reviewed publication.' },
-  { when: '2024', what: 'Eventully, Founder', note: 'June onward. Research, design system, Flask and Tailwind build, launch and iteration.' },
+  { when: '2024', what: 'Eventully, Founder', note: 'June onward. Research, design and a Flask and Tailwind build. Previously deployed at eventully.org; the public service is currently offline.' },
   { when: '2024', what: 'Pathways Bloodworks, Data & UX Research Intern', note: 'June to September. Mapped the donor journey, built retention dashboards, ran segmentation in Python and SQL for campaigns tied to a 35% rise in donor turnout.' },
   { when: '2023', what: 'Started HCDE at the University of Washington', note: 'Research methods paired with front-end code from the first year.' },
 ];

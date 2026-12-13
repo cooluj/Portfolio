@@ -1,0 +1,305 @@
+import * as T from 'three';
+import { CSS3DObject, CSS3DRenderer } from 'three/addons/renderers/CSS3DRenderer.js';
+import { CanvasGeometryRenderer } from './CanvasGeometryRenderer';
+import { Avatar, type Surface } from './RiggedAvatar';
+import { createSculpture, type Sculpture } from './Sculptures';
+import { caseStudies } from '../../data/work';
+
+export type GalleryControls = { paused: boolean; wireframe: boolean; exploded: boolean };
+export type GalleryState = { progress: number; active: number; ready: boolean; renderer: 'webgl' | 'vector' };
+type Panel = { group: T.Group; html: CSS3DObject; base: T.Vector3; order: number; angle: number };
+const clamp = T.MathUtils.clamp;
+const smooth = (a: number, b: number, x: number) => T.MathUtils.smoothstep(x, a, b);
+const mix = T.MathUtils.lerp;
+const images = [
+  ['eventully-landing.webp', 'eventully-directory.webp', 'clubly-survey.webp'],
+  ['superpowr-dark.webp', 'superpowr-landing-after.webp', 'superpowr-landing-before.webp'],
+  ['painsights-scan.webp', 'painsights-queue.webp', 'painsights-team.webp'],
+  ['ebook-ceiling-projection.webp', 'ebook-control-setup.webp', 'ebook-reading-environment.webp'],
+  ['artisan-cover.webp', 'artisan-product.webp', 'artisan-checkout.webp'],
+];
+const colors = [0xa58bff, 0xe7c26b, 0xf28b75, 0xcab494, 0x9cbc9b];
+
+/** One scene, one camera script, one character clock. CSS3D surfaces are actual image planes in the same world. */
+export class GalleryEngine {
+  readonly scene = new T.Scene();
+  readonly camera = new T.PerspectiveCamera(43, 1, 0.1, 140);
+  private renderer: T.WebGLRenderer | CanvasGeometryRenderer;
+  private css = new CSS3DRenderer();
+  private media = new T.Scene();
+  private panels: Panel[] = [];
+  private objects: Sculpture[] = [];
+  private avatar: Avatar;
+  private blueLight: T.PointLight;
+  private target = new T.Vector3();
+  private gaze = new T.Vector3();
+  private cameraGoal = new T.Vector3();
+  private avatarGoal = new T.Vector3();
+  private observer: ResizeObserver;
+  private viewport: IntersectionObserver;
+  private motion = matchMedia('(prefers-reduced-motion: reduce)');
+  private frame = 0;
+  private last = 0;
+  private time = 0;
+  private progress = 0;
+  private open = 0;
+  private active = -1;
+  private visible = true;
+  private disposed = false;
+  private pointer = new T.Vector2();
+  private drag = { x: 0, down: false, offset: 0, target: 0, moved: false };
+  private webgl = false;
+  private environment: T.WebGLRenderTarget | null = null;
+  private lastState = 0;
+  private wireframe = false;
+  private frames = 0;
+  private elapsed = 0;
+  private adaptive = false;
+  private performanceStart = 0;
+  private performanceFrames = 0;
+
+  constructor(private host: HTMLElement, private controls: () => GalleryControls, private state: (s: GalleryState) => void) {
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('webgl2', { antialias: true, alpha: true, powerPreference: 'low-power' });
+    if (context) {
+      const renderer = new T.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+      renderer.setClearColor(0x020408, 0);
+      renderer.outputColorSpace = T.SRGBColorSpace;
+      renderer.toneMapping = T.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = T.PCFSoftShadowMap;
+      renderer.domElement.addEventListener('webglcontextlost', this.contextLost);
+      this.renderer = renderer; this.webgl = true;
+      this.makeStudio(renderer);
+    } else {
+      this.renderer = new CanvasGeometryRenderer();
+    }
+    this.renderer.domElement.classList.add('gallery-geometry');
+    this.renderer.domElement.setAttribute('aria-hidden', 'true');
+    this.css.domElement.className = 'gallery-css-scene';
+    host.append(this.css.domElement, this.renderer.domElement);
+    host.dataset.renderer = this.webgl ? 'webgl' : 'vector';
+    this.scene.fog = new T.FogExp2(0x020408, 0.018);
+
+    const surface: Surface = (color, metal = 0, rough = 0.5, glow = 0) => this.webgl
+      ? new T.MeshPhysicalMaterial({ color, metalness: metal, roughness: rough, clearcoat: metal > 0.7 ? 0.8 : 0.15, emissive: glow, emissiveIntensity: glow ? 0.45 : 0 })
+      : new T.MeshPhongMaterial({ color: color === 0xb78464 ? 0x665953 : color, shininess: (1 - rough) * 80, specular: 0x637ca3, emissive: glow });
+    this.scene.add(new T.AmbientLight(0xaac3e8, this.webgl ? 0.55 : 0.62));
+    const key = new T.DirectionalLight(0xd1e2ff, this.webgl ? 2.7 : 1.25); key.position.set(-4, 8, 6); this.scene.add(key);
+    const rim = new T.DirectionalLight(0x518aff, this.webgl ? 3.8 : 0.9); rim.position.set(5, 6, -6); this.scene.add(rim);
+    const warm = new T.DirectionalLight(0xf2bf98, this.webgl ? 1.3 : 0.5); warm.position.set(-7, 3, -4); this.scene.add(warm);
+    const spot = new T.SpotLight(0x8fb8ff, 160, 30, 0.65, 0.8, 1.7); spot.position.set(0, 9, 2); spot.target.position.set(0, 0, 0);
+    spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0002; this.scene.add(spot, spot.target);
+    this.blueLight = new T.PointLight(0x327cff, this.webgl ? 36 : 1.7, 12, 1.4); this.blueLight.position.set(0, 0.5, 1); this.scene.add(this.blueLight);
+
+    this.makeFloor(surface);
+    this.makeStars();
+    this.makePanels(surface);
+    this.avatar = new Avatar(surface, this.webgl, () => { this.wireframe = !this.controls().wireframe; this.wake(); }); this.avatar.root.position.set(0.7, 0.02, 0.6); this.scene.add(this.avatar.root);
+    for (let i = 0; i < 5; i++) {
+      const a = (i - 2) * Math.PI / 9;
+      const podium = new T.Group(); podium.position.set(Math.sin(a) * 4.7, 0, -Math.cos(a) * 4.7);
+      const base = new T.Mesh(new T.CylinderGeometry(0.66, 0.76, 0.22, 32), surface(0x101b2c, 0.65, 0.3)); base.position.y = 0.11; base.receiveShadow = true; podium.add(base);
+      if (this.webgl) { const halo = new T.Mesh(new T.TorusGeometry(0.68, 0.012, 6, 64), new T.MeshBasicMaterial({ color: colors[i], transparent: true, opacity: 0.7 })); halo.rotation.x = Math.PI / 2; halo.position.y = 0.027; podium.add(halo); }
+      else podium.add(this.groundRing(0.68, colors[i], 0.7));
+      const sculpture = createSculpture(i, surface); sculpture.group.position.y += 0.23; podium.add(sculpture.group); this.objects.push(sculpture);
+      this.scene.add(podium);
+      if (this.webgl) { const lamp = new T.PointLight(colors[i], 6, 3, 1.6); lamp.position.set(podium.position.x, 0.8, podium.position.z); this.scene.add(lamp); }
+    }
+    this.camera.position.set(0, 4.6, 14.5); this.gaze.set(0, 1.8, -1.5);
+    this.observer = new ResizeObserver(this.resize); this.observer.observe(host);
+    this.viewport = new IntersectionObserver(([e]) => { this.visible = e.isIntersecting; if (this.visible) this.wake(); }, { rootMargin: '100px' }); this.viewport.observe(host);
+    host.addEventListener('pointermove', this.pointerMove);
+    host.addEventListener('pointerleave', this.pointerLeave);
+    host.addEventListener('pointerdown', this.pointerDown);
+    host.addEventListener('click', this.onClick, true);
+    window.addEventListener('pointerup', this.pointerUp);
+    window.addEventListener('scroll', this.wake, { passive: true });
+    document.addEventListener('visibilitychange', this.wake);
+    this.motion.addEventListener('change', this.wake);
+    this.resize();
+    host.dataset.ready = 'true';
+    this.state({ progress: 0, active: 0, ready: true, renderer: this.webgl ? 'webgl' : 'vector' });
+    if (this.webgl) (this.renderer as T.WebGLRenderer).compileAsync(this.scene, this.camera).catch(() => undefined);
+  }
+
+  private makeStudio(renderer: T.WebGLRenderer) {
+    const studio = new T.Scene(); studio.background = new T.Color(0x080a12);
+    const softbox = (w: number, h: number, power: number, p: number[], color: number) => {
+      const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(power), side: T.DoubleSide }));
+      m.position.set(p[0], p[1], p[2]); m.lookAt(0, 1, 0); studio.add(m);
+    };
+    softbox(7, 5, 3, [-5, 9, 5], 0xe1edff);
+    softbox(1.2, 9, 6, [7, 4, 2], 0x4b8fff);
+    softbox(1, 8, 4, [-7, 3, -3], 0xffd3a8);
+    const pmrem = new T.PMREMGenerator(renderer); this.environment = pmrem.fromScene(studio, 0.04);
+    this.scene.environment = this.environment.texture;
+    pmrem.dispose(); studio.traverse(o => { if (o instanceof T.Mesh) { o.geometry.dispose(); (o.material as T.Material).dispose(); } });
+  }
+
+  private makeFloor(surface: Surface) {
+    const floorMat = surface(0x071b36, 0.72, 0.26) as T.MeshPhysicalMaterial;
+    // A translucent stage lets the scene retain its depth against the dark field.
+    floorMat.transparent = true; floorMat.opacity = 0.84;
+    const floor = new T.Mesh(new T.CylinderGeometry(8.15, 8.15, 0.08, 96), floorMat); floor.position.y = -0.06; floor.receiveShadow = true; this.scene.add(floor);
+    for (const [radius, opacity] of [[8.12, 0.8], [7.95, 0.16], [2.8, 0.13], [0.82, 0.25]]) {
+      if (this.webgl) { const r = new T.Mesh(new T.TorusGeometry(radius, radius > 7 ? 0.018 : 0.008, 6, 128), new T.MeshBasicMaterial({ color: 0x458cff, transparent: true, opacity })); r.rotation.x = Math.PI / 2; r.position.y = 0.012; this.scene.add(r); }
+      else this.scene.add(this.groundRing(radius, 0x458cff, opacity));
+    }
+    const lines = new T.Group();
+    for (let i = 0; i < 20; i++) {
+      const a = i / 20 * Math.PI * 2;
+      const line = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(Math.sin(a) * 2.8, 0.005, Math.cos(a) * 2.8), new T.Vector3(Math.sin(a) * 8, 0.005, Math.cos(a) * 8)]), new T.LineBasicMaterial({ color: 0x476b9f, transparent: true, opacity: 0.13 })); lines.add(line);
+    }
+    this.scene.add(lines);
+    const shadow = new T.Mesh(new T.CircleGeometry(0.45, 32), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.scale.y = 0.65; shadow.position.set(0.7, 0.016, 0.6); shadow.name = 'contact-shadow'; this.scene.add(shadow);
+  }
+
+  private groundRing(radius: number, color: number, opacity: number) {
+    const points = Array.from({ length: 100 }, (_, i) => { const a = i / 100 * Math.PI * 2; return new T.Vector3(Math.sin(a) * radius, 0.023, Math.cos(a) * radius); });
+    return new T.LineLoop(new T.BufferGeometry().setFromPoints(points), new T.LineBasicMaterial({ color, transparent: true, opacity }));
+  }
+
+  private makeStars() {
+    const n = this.webgl ? 1700 : 300, positions = new Float32Array(n * 3), colorsArray = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.399963, y = 0.2 + ((i * 83) % 1000) / 1000 * 15, radius = 14 + ((i * 47) % 100) / 6;
+      positions.set([Math.cos(a) * radius, y, Math.sin(a) * radius], i * 3);
+      const c = new T.Color(i % 9 === 0 ? 0xc89a75 : 0x647b9f); colorsArray.set([c.r, c.g, c.b], i * 3);
+    }
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(positions, 3)); geo.setAttribute('color', new T.BufferAttribute(colorsArray, 3));
+    const stars = new T.Points(geo, new T.PointsMaterial({ size: this.webgl ? 0.028 : 0.032, vertexColors: true, transparent: true, opacity: 0.7, sizeAttenuation: true })); this.scene.add(stars);
+  }
+
+  private makePanels(surface: Surface) {
+    const frame = surface(0x243247, 0.86, 0.25);
+    const trim = new T.MeshBasicMaterial({ color: 0x77a5e1, transparent: true, opacity: 0.32 });
+    for (let row = 0; row < 2; row++) for (let col = 0; col < 13; col++) {
+      const index = (col - 4 + 10) % 5, project = caseStudies[index];
+      const angle = (col - 6) * Math.PI / 9 + (row ? 0.025 : 0);
+      const group = new T.Group(), radius = row ? 7.7 : 7.5;
+      group.position.set(Math.sin(angle) * radius, 1.93 + row * 1.94, -Math.cos(angle) * radius);
+      group.rotation.y = -angle;
+      const width = 2.54, height = 1.68;
+      const bar = (w: number, h: number, x: number, y: number) => { const m = new T.Mesh(new T.BoxGeometry(w, h, 0.095), frame); m.position.set(x, y, 0); group.add(m); };
+      bar(width + 0.06, 0.045, 0, height / 2); bar(width + 0.06, 0.045, 0, -height / 2);
+      bar(0.045, height, -width / 2, 0); bar(0.045, height, width / 2, 0);
+      const edge = new T.Mesh(new T.BoxGeometry(width * 0.52, 0.009, 0.1), trim); edge.position.y = height / 2 + 0.03; group.add(edge);
+      this.scene.add(group);
+
+      const anchor = document.createElement('a'); anchor.href = `${import.meta.env.BASE_URL}work/${project.slug}`;
+      anchor.className = 'gallery-screen'; anchor.tabIndex = -1; anchor.setAttribute('aria-hidden', 'true'); anchor.dataset.project = project.slug;
+      const image = document.createElement('img'); image.src = `${import.meta.env.BASE_URL}images/gallery/${images[index][row ? (col % 2 ? 1 : 2) : 0]}`; image.alt = ''; image.draggable = false;
+      if (index === 4) image.style.objectPosition = '50% 0%';
+      const title = document.createElement('span'); title.className = 'gallery-screen-label'; title.textContent = project.title;
+      const detail = document.createElement('span'); detail.className = 'gallery-screen-detail'; detail.textContent = row ? 'Process & prototype' : project.cat;
+      anchor.append(image, title, detail);
+      const html = new CSS3DObject(anchor); html.position.copy(group.position); html.rotation.copy(group.rotation); html.scale.setScalar(width / 960);
+      this.media.add(html);
+      this.panels.push({ group, html, base: group.position.clone(), order: col / 12, angle });
+    }
+  }
+
+  private resize = () => {
+    const w = this.host.clientWidth, h = this.host.clientHeight;
+    this.camera.aspect = w / Math.max(1, h);
+    this.camera.fov = w < 600 ? 56 : 43;
+    this.camera.updateProjectionMatrix(); this.renderer.setSize(w, h); this.css.setSize(w, h); this.wake();
+  };
+  private pointerMove = (e: PointerEvent) => {
+    const b = this.host.getBoundingClientRect(); this.pointer.set((e.clientX - b.left) / b.width - 0.5, (e.clientY - b.top) / b.height - 0.5);
+    if (this.drag.down) { const delta = (e.clientX - this.drag.x) / Math.max(400, b.width); this.drag.target = clamp(this.drag.offset - delta * 1.6, -0.65, 0.65); if (Math.abs(delta) > 0.006) this.drag.moved = true; }
+    this.wake();
+  };
+  private pointerLeave = () => { this.pointer.set(0, 0); };
+  private pointerDown = (e: PointerEvent) => { if (e.pointerType === 'touch') return; this.drag = { x: e.clientX, down: true, offset: this.drag.target, target: this.drag.target, moved: false }; this.host.dataset.dragging = 'true'; this.wake(); };
+  private pointerUp = () => { this.drag.down = false; delete this.host.dataset.dragging; };
+  private onClick = (e: MouseEvent) => { if (this.drag.moved) { e.preventDefault(); e.stopPropagation(); this.drag.moved = false; } };
+  private contextLost = (e: Event) => { e.preventDefault(); this.switchToVector(); };
+  private switchToVector() {
+    if (!this.webgl) return;
+    (this.renderer as T.WebGLRenderer).dispose(); this.renderer.domElement.remove();
+    this.renderer = new CanvasGeometryRenderer(); this.renderer.domElement.classList.add('gallery-geometry'); this.renderer.domElement.setAttribute('aria-hidden', 'true'); this.host.append(this.renderer.domElement);
+    this.webgl = false; this.host.dataset.renderer = 'vector'; this.resize();
+  }
+  wake = () => { if (!this.frame && !this.disposed && this.visible && !document.hidden) this.frame = requestAnimationFrame(this.draw); };
+  private draw = (now: number) => {
+    this.frame = 0;
+    if (this.disposed || !this.visible || document.hidden) { this.last = 0; return; }
+    if (!this.webgl && this.last && now - this.last < 32) { this.wake(); return; }
+    const dt = this.last ? Math.min((now - this.last) / 1000, 0.08) : 0.016; this.last = now;
+    const still = this.motion.matches, control = this.controls();
+    const animated = !still && !control.paused;
+    if (animated) this.time += dt;
+    const hero = this.host.closest<HTMLElement>('.gallery-hero')!;
+    const raw = clamp(-hero.getBoundingClientRect().top / Math.max(1, hero.offsetHeight - innerHeight), 0, 1);
+    const easing = still ? 1 : 1 - Math.exp(-dt * 5.5);
+    this.progress = mix(this.progress, raw, easing);
+    const p = this.progress, entered = still ? 0 : smooth(0.03, 0.27, p), leave = still ? 0 : smooth(0.88, 1, p);
+    const chapter = clamp((p - 0.23) / 0.62 * 5, 0, 4.999);
+    const index = Math.min(4, Math.floor(chapter));
+    const a = mix(0, (clamp(chapter - 0.3, 0, 4) - 2) * Math.PI / 9, entered) + this.drag.target;
+    const mobile = this.host.clientWidth < 600;
+    const distance = mix(mobile ? 18 : 14.5, mobile ? 9.5 : 7.2, entered);
+    this.cameraGoal.set(-Math.sin(a) * distance, mix(4.6, 3.0, entered) + leave * 6, Math.cos(a) * distance + leave * 2);
+    if (!still) { this.cameraGoal.x += this.pointer.x * 0.55; this.cameraGoal.y -= this.pointer.y * 0.25; }
+    this.camera.position.lerp(this.cameraGoal, easing);
+    this.target.set(Math.sin(a) * entered * 2.4, mix(1.8, 1.9, entered), -1.5 - entered * 1.8);
+    this.gaze.lerp(this.target, easing); this.camera.lookAt(this.gaze); this.camera.updateMatrixWorld();
+    this.scene.environmentRotation.set(this.pointer.y * 0.1, this.pointer.x * 0.3, 0);
+    this.open = mix(this.open, control.exploded ? 1 : leave * 0.7, easing);
+    for (const panel of this.panels) {
+      const stagger = smooth((1 - panel.order) * 0.28, 0.72 + (1 - panel.order) * 0.28, this.open);
+      panel.group.position.copy(panel.base).addScaledVector(new T.Vector3(Math.sin(panel.angle) * 2.6, 1.2 + panel.order * 1.5, -Math.cos(panel.angle) * 2.6), stagger);
+      panel.group.rotation.z = stagger * (panel.order - 0.5) * 0.14;
+      panel.html.position.copy(panel.group.position); panel.html.rotation.copy(panel.group.rotation);
+      const facing = new T.Vector3(0, 0, 1).applyQuaternion(panel.group.quaternion).dot(this.camera.position.clone().sub(panel.group.position).normalize());
+      panel.html.element.style.opacity = String(smooth(-0.15, 0.23, facing));
+      panel.html.element.style.pointerEvents = facing > 0.2 ? 'auto' : 'none';
+    }
+    const activeAngle = (index - 2) * Math.PI / 9;
+    this.avatarGoal.set(mix(0.7, Math.sin(activeAngle) * 2.6 + 0.6, entered), 0.02, mix(0.6, -Math.cos(activeAngle) * 2.45, entered));
+    const gap = this.avatar.root.position.distanceTo(this.avatarGoal);
+    if (!control.paused || still) {
+      const direction = this.avatarGoal.clone().sub(this.avatar.root.position);
+      if (gap > 0.035) this.avatar.root.rotation.y = T.MathUtils.lerp(this.avatar.root.rotation.y, Math.atan2(direction.x, direction.z), easing * 0.5);
+      else this.avatar.root.rotation.y = mix(this.avatar.root.rotation.y, 0.25 + activeAngle * 0.5, easing * 0.3);
+      this.avatar.root.position.lerp(this.avatarGoal, still ? 1 : Math.min(1, dt * 0.7, dt * 0.8 / Math.max(0.001, gap)));
+    }
+    this.avatar.pose(this.time, animated ? clamp(gap * 2.3, 0, 1) : 0, this.pointer.x * 0.5, still);
+    const shadow = this.scene.getObjectByName('contact-shadow'); if (shadow) { shadow.position.x = this.avatar.root.position.x; shadow.position.z = this.avatar.root.position.z; }
+    this.objects.forEach((o, i) => { o.animate(this.time, this.open); const size = i === index && entered > 0.5 ? 1.15 : 0.87; o.group.scale.lerp(new T.Vector3(size, size, size), easing); });
+    this.blueLight.intensity = this.webgl ? 36 + Math.sin(this.time * 0.8) * 3 : 1.7;
+    if (this.wireframe !== control.wireframe) {
+      this.wireframe = control.wireframe;
+      this.scene.traverse(o => { if (o instanceof T.Mesh) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if ('wireframe' in m) m.wireframe = control.wireframe; }); } });
+    }
+    hero.style.setProperty('--gallery-p', p.toFixed(4));
+    hero.style.setProperty('--intro-out', smooth(0.04, 0.22, p).toFixed(4));
+    hero.style.setProperty('--outro-in', smooth(0.88, 0.97, p).toFixed(4));
+    hero.style.setProperty('--tour-in', (smooth(0.14, 0.27, p) * (1 - smooth(0.88, 0.95, p))).toFixed(4));
+    hero.style.setProperty('--chapter-p', (chapter % 1).toFixed(4));
+    this.css.render(this.media, this.camera);
+    this.renderer.render(this.scene, this.camera);
+    this.performanceFrames++;
+    if (!this.performanceStart) this.performanceStart = now;
+    if (now - this.performanceStart > 1500) { this.host.dataset.fps = (this.performanceFrames * 1000 / (now - this.performanceStart)).toFixed(1); this.performanceFrames = 0; this.performanceStart = now; }
+    if (this.active !== index || now - this.lastState > 100) { this.active = index; this.lastState = now; this.state({ progress: p, active: index, ready: true, renderer: this.webgl ? 'webgl' : 'vector' }); }
+    if (animated && !this.adaptive) { this.frames++; this.elapsed += dt; if (this.elapsed > 4) { if (this.webgl && this.frames / this.elapsed < 38) { (this.renderer as T.WebGLRenderer).setPixelRatio(1); (this.renderer as T.WebGLRenderer).shadowMap.enabled = false; } this.adaptive = true; } }
+    if (animated || Math.abs(raw - p) > 0.0003 || (!control.paused && gap > 0.03) || Math.abs(this.open - (control.exploded ? 1 : leave * 0.7)) > 0.001 || this.camera.position.distanceTo(this.cameraGoal) > 0.005) this.wake(); else this.last = 0;
+  };
+
+  dispose() {
+    this.disposed = true; cancelAnimationFrame(this.frame); this.observer.disconnect(); this.viewport.disconnect();
+    this.avatar.dispose();
+    this.host.removeEventListener('pointermove', this.pointerMove); this.host.removeEventListener('pointerleave', this.pointerLeave); this.host.removeEventListener('pointerdown', this.pointerDown); this.host.removeEventListener('click', this.onClick, true);
+    window.removeEventListener('pointerup', this.pointerUp); window.removeEventListener('scroll', this.wake); document.removeEventListener('visibilitychange', this.wake); this.motion.removeEventListener('change', this.wake);
+    const geometries = new Set<T.BufferGeometry>(), materials = new Set<T.Material>();
+    this.scene.traverse(o => { if (o instanceof T.Mesh || o instanceof T.Line || o instanceof T.Points) { geometries.add(o.geometry); (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => materials.add(m)); } });
+    geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); this.environment?.dispose();
+    if (this.webgl) { this.renderer.domElement.removeEventListener('webglcontextlost', this.contextLost); (this.renderer as T.WebGLRenderer).dispose(); }
+    this.renderer.domElement.remove(); this.css.domElement.remove(); delete this.host.dataset.ready;
+  }
+}

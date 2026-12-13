@@ -11,7 +11,7 @@ export const caseStudies: CaseStudy[] = [
   {
     slug: 'eventully',
     title: 'Eventully',
-    cat: 'Founder · Product design and build',
+    cat: 'Founder · previously deployed at eventully.org',
     year: 'Since 2024',
     sum: 'UW has 1,231 student organizations and students still said there was nothing to do. I built the platform that fixes discovery, and testing told me it had two kinds of user, not one.',
     thumb: { src: 'eventully-landing.webp', alt: 'Eventully landing page', pos: '0% 30%' },
@@ -28,8 +28,8 @@ export const caseStudies: CaseStudy[] = [
     slug: 'painsights',
     title: 'PainSights',
     cat: 'FigBuild · Speculative design',
-    year: 'Mar 2026',
-    sum: 'Pain is the one thing in medicine that is only self-reported. A clinician platform that reads it directly, so a doctor can see where it hurts and how much, even when the patient cannot say.',
+    year: 'FigBuild 2026',
+    sum: 'A speculative clinical dashboard exploring how a clinician might interpret hypothetical pain signals when a patient cannot self-report. The sensing technology and clinical conclusions are unvalidated.',
     thumb: { src: 'painsights-scan.webp', alt: 'PainSights body map after a scan, with pain regions glowing', pos: '40% 20%' },
   },
   {

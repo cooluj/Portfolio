@@ -70,18 +70,20 @@ export const DIMENSIONS: Dimension[] = [
       { id: 'columns', name: 'Photo columns', desc: 'The claim, with two columns of photos drifting past in the corner.' },
       { id: 'spatial', name: 'Constellation', desc: 'The work as a globe of connected ideas: drag it, hover a theme, open a project.' },
       { id: 'orbit', name: 'My universe', desc: 'A live 3D globe, portrait and five orbiting projects. Rotate, pause, or explore the wireframe.' },
+      { id: 'gallery', name: 'A world of work', desc: 'Enter a three-dimensional gallery: modeled character, custom project sculptures, image walls and a camera directed by the scroll.' },
       { id: 'covers', name: 'Covers', desc: 'The three case study screens fan out under the headline.' },
       { id: 'terminal', name: 'Prompt', desc: 'The hero is a terminal that prints the intro line by line.' },
       { id: 'ledger', name: 'Ledger', desc: 'A compact fact table: role, location, studies, latest, contact.' },
     ],
   },
   {
-    id: 'work', name: 'Work layout', desc: 'How the three case studies are presented.',
+    id: 'work', name: 'Work layout', desc: 'How the five case studies are presented.',
     options: [
       { id: 'blocks', name: 'Alternating blocks', desc: 'Screenshot one side, problem and call the other. Where the site started.' },
       { id: 'covers', name: 'Full-bleed covers', desc: 'Each project is a full-width image with the title set over it.' },
       { id: 'strip', name: 'Horizontal strip', desc: 'The three projects side by side; scrolls sideways on small screens.' },
       { id: 'stack', name: 'Sticky stack', desc: 'Cards pin and stack as you scroll.' },
+      { id: 'exhibit', name: 'The exhibition', desc: 'A camera-like entrance, word-by-word reading, a deliberate hold, and a different visual treatment for every project.' },
       { id: 'list', name: 'Index list', desc: 'A dense list; hovering a row previews its image.' },
       { id: 'grid', name: 'Grid', desc: 'Three equal cards with the call on the back on hover or focus.' },
       { id: 'numbers', name: 'Big numbers', desc: 'Each project led by a huge index numeral.' },
@@ -193,7 +195,7 @@ export const DIMENSIONS: Dimension[] = [
 ];
 
 export const DEFAULTS: Record<string, string> = {
-  type: 'schibsted', theme: 'void', texture: 'grain', hero: 'orbit', work: 'stack', transition: 'fade',
+  type: 'schibsted', theme: 'void', texture: 'grain', hero: 'gallery', work: 'exhibit', transition: 'fade',
   reveal: 'mask', images: 'plain', cursor: 'trail', layout: 'wide', copy: 'current', case: 'default',
   features: 'palette progress tabtitle print clock konami',
 };
