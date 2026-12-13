@@ -54,9 +54,11 @@ const C = {
 
 // ---------- 01 The queue ----------
 const Q = C.queue;
-const zFlag = cam.rect(B.queue.top, 0.14, 2.0);
+// The flagged card and its neighbour whole: the left edge falls in the gutter after the first column (x 618 to 632),
+// the bottom between the second row's names and their tags, so no line is cut.
+const zFlag = cam.at(1161, 355, 1.56);
 D.seg({ id: 'queue', slug: 'queue', t0: 4.8, url: 'Patient queue', xin: 0,
-  cam: (t) => S.k(t, [[0, cam.scroll(0)], [Q + 1.5, cam.scroll(0)], [Q + 3.3, zFlag, 'expoInOut'], [Q + 5.6, cam.rect(B.queue.top, 0.1, 2.08), 'linear']]) });
+  cam: (t) => S.k(t, [[0, cam.scroll(0)], [Q + 1.5, cam.scroll(0)], [Q + 3.3, zFlag, 'expoInOut'], [Q + 5.6, cam.at(1164, 357, 1.58), 'linear']]) });
 const nameP = [B.queue.name.x + 50, B.queue.name.y + 12];
 D.cursorIn(Q + 3.4, [1180, 780]);
 D.move(Q + 4.6, 'queue', [B.queue.flag.x + 120, B.queue.flag.y + 36], 'expoInOut', 1.0);
@@ -94,8 +96,9 @@ D.click(T3 + 6.2, 'ready', startP);
 // ---------- 04 The pain map ----------
 const M = C.map;
 const glows = S.union(B.scan.head, B.scan.shoulder, B.scan.chest);
-const zGlow = cam.rect(glows, 0.1, 1.42);
-const zGlow2 = { ...zGlow, cy: zGlow.cy + 16, s: 1.48 };
+// Between the left panel (to x 310) and the pain list (from x 1318), so neither is cut mid-word.
+const zGlow = cam.at(815, 468, 1.775);
+const zGlow2 = cam.at(815, 478, 1.8);
 const zList = cam.rect(S.union(glows, B.scan.list, B.scan.report), 0.04, 1.6);
 D.seg({ id: 'scan', slug: 'scan', t0: M - 0.05, url: 'Scan', xin: 0.8,
   cam: (t) => S.k(t, [[0, cam.at(740, 560, 1.18)], [M + 0.9, cam.at(740, 560, 1.18)], [M + 2.8, zGlow, 'expoInOut'], [M + 5.2, zGlow2, 'linear'], [M + 6.8, zList, 'expoInOut'], [C.report + 0.2, { ...zList, s: zList.s * 1.02 }, 'linear']]) });

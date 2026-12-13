@@ -23,6 +23,7 @@
 /* A three-bar level: flat when off, a slow breathing when on. */
 .ts-meter { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; }
 .ts-meter i { width: 2px; height: 3px; background: currentColor; opacity: 0.7; transform-origin: bottom; }
+.ts-meter i:nth-child(2) { height: 5px; }
 .ts-sound[aria-pressed='true'] .ts-meter i { background: var(--ts-accent-hi); opacity: 1; animation: tsLevel 1.6s ease-in-out infinite alternate; }
 .ts-sound[aria-pressed='true'] .ts-meter i:nth-child(1) { height: 6px; animation-delay: -0.4s; }
 .ts-sound[aria-pressed='true'] .ts-meter i:nth-child(2) { height: 10px; animation-delay: -1.1s; }
@@ -66,7 +67,7 @@
 
 @media (max-width: 650px) {
   /* The hero's row drops under the name on phones and starts at the left; this one follows under it. */
-  .ts-dock { --ts-hd: 3.5rem; --ts-x: 1.25rem; --ts-top: calc(var(--ts-hd) + 1.6rem + 1rem + 0.6rem + 38px + 0.5rem); }
+  .ts-dock { --ts-hd: 3.5rem; --ts-x: 1.5rem; --ts-top: calc(var(--ts-hd) + 1.6rem + 1rem + 0.6rem + 38px + 0.5rem); }
   .ts-bar { left: var(--ts-x); right: auto; }
   .ts-btn { font-size: 0.62rem; padding: 0 0.7rem; }
   .ts-roi { left: var(--ts-x); right: var(--ts-x); width: auto; }
