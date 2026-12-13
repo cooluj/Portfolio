@@ -63,6 +63,9 @@ const FIGURE_LIGHT = /* glsl */`
     avTop *= 1.0 - avHairM;
   #endif
   vec3 avTone = mix( avShade, vec3( 1.06, 1.02, 0.96 ), avLit ) * ( 1.0 + 0.12 * avTop );
+  // the hair locks are two flat planes each: the lit plane lifts a touch and the far plane stays
+  // black, so every lock reads as one clean shape without turning grey
+  avTone *= 1.0 + 0.2 * avLit * avHairM;
   avTone = mix( avTone, vec3( 1.0 ), avEyes * 0.5 );
   vec3 avColor = avAlbedo * ( avTone + avRoom * 0.12 );
   #if defined( FIGURE_OUTFIT ) && defined( FIGURE_HATCH )
@@ -90,8 +93,8 @@ const FIGURE_LIGHT = /* glsl */`
   #else
     // on the hair only a thin, dim sliver of rim stays at the very edge, so it reads as inked
     // black hair rather than a glossy band
-    float avRimT = mix( 0.56, 0.76, avHairM );
-    float avRim = mix( 0.6, 0.22, avHairM ) * smoothstep( avRimT - avRimW, avRimT + avRimW, avRimV );
+    float avRimT = mix( 0.56, 0.86, avHairM );
+    float avRim = mix( 0.6, 0.2, avHairM ) * smoothstep( avRimT - avRimW, avRimT + avRimW, avRimV );
   #endif
   // the woven trim keeps its colours at the silhouette edge (it runs down the outer seam)
   avRim *= 1.0 - 0.75 * avTrimM;
