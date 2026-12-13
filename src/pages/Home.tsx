@@ -1,10 +1,8 @@
-import { Link } from 'react-router-dom';
 import CopyEmail from '../components/CopyEmail';
 import { useHead } from '../components/useHead';
 import Toolkit from '../components/Toolkit';
 import { useReveal } from '../components/useReveal';
 import { otherWork } from '../data/work';
-import '../styles/ebook.css';
 import { photos, timeline } from '../data/home';
 import { HeroSwitch, WorkSwitch } from '../lab/switch';
 
@@ -13,7 +11,7 @@ const RESUME = `${import.meta.env.BASE_URL}Ujjawal-Agrawal-Resume.pdf`;
 
 export default function Home() {
   useReveal();
-  useHead('Ujjawal Agrawal · Designer who builds', 'Product designer in Seattle who writes the front-end. Eventully, Superpowr.ai and PainSights case studies.');
+  useHead('Ujjawal Agrawal · Designer who builds', 'Product designer in Seattle who writes the front-end. Four case studies: Eventully, Superpowr.ai, PainSights and Hands-free reading.');
 
   return (
     <>
@@ -23,22 +21,10 @@ export default function Home() {
       <section id="work" className="hm-work gutter" aria-labelledby="work-h">
         <div className="hm-sec-head">
           <h2 id="work-h">Selected work</h2>
-          <p>What broke, the call, what shipped.</p>
+          <p>Four case studies, each told the same way: the problem, then the call that mattered.</p>
         </div>
 
         <WorkSwitch />
-
-        <article className="ebook-feature rv" aria-labelledby="ebook-feature-title">
-          <Link to="/work/hands-free-reading" className="ebook-feature-image" aria-label="Read the Hands-Free eBook Reading case study">
-            <img src={`${import.meta.env.BASE_URL}images/ebook-ceiling-projection.webp`} width={2048} height={1149} loading="lazy" alt="An eBook interface projected onto the ceiling during a voice and gesture prototype test" />
-          </Link>
-          <div>
-            <p className="mono-label">Interaction exploration · HCDE studio</p>
-            <h3 id="ebook-feature-title"><Link to="/work/hands-free-reading">Hands-free eBook reading</Link></h3>
-            <p>Voice for book actions. Gestures for turning pages. A two-week behavioral prototype that tested comfort, intuition and desirability before building recognition technology.</p>
-            <Link to="/work/hands-free-reading" className="ebook-read-link">Read the case study</Link>
-          </div>
-        </article>
 
         <div className="hm-other rv">
           <h3>Also</h3>

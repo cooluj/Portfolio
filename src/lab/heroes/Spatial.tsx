@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent as RPointerEvent } from 'react';
 import { useHref, useNavigate } from 'react-router-dom';
 import { prefersReducedMotion } from '../../components/useReveal';
-import { EDGES, NEIGHBOURS, NODES, ORDERED, PROJECTS_OF, THEMES_OF, type SpatialNode } from '../../data/spatial';
+import { EDGES, NEIGHBOURS, NODES, ORDERED, PROJECT_NODES, PROJECTS_OF, THEMES_OF, type SpatialNode } from '../../data/spatial';
 import { useVoice } from '../copy';
 import { Ctas } from './parts';
 
@@ -596,8 +596,8 @@ export default function Spatial() {
         </div>
       </div>
 
-      <ul className="sr-only">
-        {NODES.filter((n) => n.kind === 'project').map((n) => (
+      <ul className="sr-only" aria-label="The four case studies and the themes each one used">
+        {PROJECT_NODES.map((n) => (
           <li key={n.id}>
             {n.label}: {THEMES_OF(n.slug as string).map((t) => t.label.toLowerCase()).join(', ')}.
           </li>

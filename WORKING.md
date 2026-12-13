@@ -13,6 +13,9 @@ How to use it
 ## Active
 - Claude (session portfolio-25), Dec 13: Phase A of `ROADMAP.md`. Owns `src/components/CaseShell.tsx`, `src/case.css`, `src/pages/{Eventully,Superpowr,PainSights,HandsFreeReading}.tsx`, `src/styles/{eventully,ebook}.css`, new `src/components/Present*.tsx` and `src/styles/present.css`, `src/data/home.ts`, `src/data/spatial.ts`, `src/pages/Home.tsx`.
 
+- Claude (session portfolio-25), Dec 13: case-study films. Owns `scripts/film/**`, `public/videos/**`, new `public/images/{eventully,painsights,clubly,superpowr-concept}-step-*.webp`, `src/data/films.ts`.
+- Claude (session portfolio-25), next: Phase C tunnel. Will own new `src/three/**`, `src/lab/heroes/Tunnel.tsx`, `src/styles/tunnel.css`, and the `tunnel` entries in `src/lab/registry.ts` and `src/lab/heroes/index.ts`. Adds the `three` dependency (lazy-loaded, code-split).
+
 ## Requests
 
 ## Done

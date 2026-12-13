@@ -3,7 +3,7 @@ export type Featured = {
   image: { src: string; alt: string; pos: string };
 };
 
-/** The three case studies, each with the problem in one line and the decision that mattered. */
+/** The four case studies, each with the problem in one line and the decision that mattered. */
 export const featured: Featured[] = [
   {
     slug: 'eventully',
@@ -28,6 +28,14 @@ export const featured: Featured[] = [
     problem: 'Pain is the one thing in medicine that is entirely self-reported. Sedated, unconscious and non-verbal patients cannot report it at all.',
     call: 'We designed for the clinician, not the patient. The patient wears the sensor; the doctor sees where it hurts, how much, and who to see first.',
     image: { src: 'painsights-scan.webp', alt: 'PainSights after a scan: a body model with pain regions glowing and a ranked list of detected pain points', pos: '40% 20%' },
+  },
+  {
+    slug: 'hands-free-reading',
+    title: 'Hands-free reading',
+    kicker: 'HCDE studio · two-week prototype · team of three',
+    problem: 'Holding a tablet in bed interrupts a comfortable reading position. Could someone lie back, keep their hands free, and still feel in control of a book?',
+    call: 'Test the behavior before building recognition. In a Wizard of Oz study, a hidden teammate played the system for three participants: voice for book actions, gestures for page turns, the book on the ceiling. Comfort was promising; interest was mixed.',
+    image: { src: 'ebook-ceiling-projection.webp', alt: 'An eBook library projected onto the ceiling of a darkened room during a Wizard of Oz test', pos: '52% 40%' },
   },
 ];
 

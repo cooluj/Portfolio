@@ -12,6 +12,7 @@ import './styles/tilt.css';
 import './styles/motion.css';
 import './styles/superpowr.css';
 import './styles/caseshell.css';
+import './styles/present.css';
 import './styles/home.css';
 import './styles/lab/panel.css';
 import './styles/lab/type.css';

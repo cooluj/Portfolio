@@ -7,7 +7,10 @@
 .wk { --g: 1rem; margin-top: 3.5rem; }
 @media (min-width: 768px) { .wk { --g: 4rem; } }
 @media (min-width: 1280px) { .wk { --g: 6rem; } }
-.wk .wb-kicker { flex-wrap: wrap; }
+.wk .wb-kicker { flex-wrap: nowrap; }
+/* The ceiling projection fills only the middle of its photo, so every layout crops in on it. `scale` composes with
+   the hover transforms the layouts already use. */
+.hm-work img[src$='/ebook-ceiling-projection.webp'] { scale: 1.4; transform-origin: 53% 40%; }
 
 /* ---------- covers: full-bleed 16:7 images, the title over a bottom scrim, the call rises on hover ---------- */
 .wk-covers { display: grid; gap: 0.75rem; margin-inline: calc(-1 * var(--g)); }
@@ -41,7 +44,7 @@
   .wkc-text { padding: 6rem var(--g) 2.5rem; }
 }
 
-/* ---------- strip: three columns, or a scroll-snap row on small screens ---------- */
+/* ---------- strip: two by two, four across on wide screens, or a scroll-snap row on small screens ---------- */
 .wks-row { position: relative; display: flex; gap: 1rem; margin-inline: calc(-1 * var(--g)); padding: 0.25rem var(--g); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--g); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .wks-row::-webkit-scrollbar { display: none; }
 .wks-card { flex: 0 0 min(84%, 24rem); min-width: 0; scroll-snap-align: start; }
@@ -58,10 +61,11 @@
 .wks-dot::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: var(--line); transition: background 0.3s; }
 .wks-dot[aria-current='true']::before { background: var(--fg); }
 @media (min-width: 900px) {
-  .wks-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem; margin-inline: 0; padding: 0; overflow: visible; scroll-snap-type: none; }
+  .wks-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3.5rem 2.5rem; margin-inline: 0; padding: 0; overflow: visible; scroll-snap-type: none; }
   .wks-card { flex: none; }
   .wks-nav { display: none; }
 }
+@media (min-width: 1600px) { .wks-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 /* ---------- stack: cards pin at 6rem and pile up as you scroll ---------- */
 .wk-stack { display: grid; gap: 3rem; padding-bottom: 3rem; }
@@ -117,7 +121,7 @@
   .wkl-pane-call { margin-top: 0.75rem; font-size: 0.9375rem; max-width: none; }
 }
 
-/* ---------- grid: three equal cards; the call slides up over the screenshot ---------- */
+/* ---------- grid: equal cards, two by two or four across; the call slides up over the screenshot ---------- */
 .wk-grid { display: grid; gap: 2.5rem 2rem; }
 .wkg-card { display: grid; align-content: start; min-width: 0; }
 .wkg-media { position: relative; overflow: hidden; border-radius: 0.875rem; isolation: isolate; }
@@ -135,7 +139,8 @@
 .wkg-toggle { font-family: var(--mono); font-size: 0.6875rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted-fg); background: none; border: 1px solid var(--line); border-radius: 9999px; padding: 0.4rem 0.8rem; cursor: pointer; transition: color 0.2s, border-color 0.2s, background 0.2s; }
 .wkg-toggle:hover { color: var(--fg); border-color: var(--fg); }
 .wkg-toggle[aria-pressed='true'] { color: var(--on-ember, var(--bg)); background: var(--ember); border-color: var(--ember); }
-@media (min-width: 720px) { .wk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 720px) { .wk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3.5rem 2.5rem; } }
+@media (min-width: 1600px) { .wk-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3rem 2rem; } }
 @media (hover: hover) and (min-width: 720px) { .wkg-toggle { display: none; } }
 
 /* ---------- numbers: a huge outlined numeral leads each project ---------- */

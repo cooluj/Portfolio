@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { featured } from '../../data/home';
 import { Frame, ReadLink, pad, to, useRevealIn } from './shared';
 
-/** Grid: three equal cards; the call slides up over the screenshot on hover, on focus-within, or with the tap toggle. */
+/** Grid: equal cards, two by two (four across on wide screens); the call slides up over the screenshot on hover, on focus-within, or with the tap toggle. */
 export default function Grid() {
   const ref = useRef<HTMLUListElement>(null);
   const [open, setOpen] = useState<string | null>(null);

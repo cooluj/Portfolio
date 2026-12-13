@@ -4,7 +4,7 @@ import { featured } from '../../data/home';
 import { prefersReducedMotion } from '../../components/useReveal';
 import { Frame, ReadLink, pad, to, useRevealIn } from './shared';
 
-/** Horizontal strip: three columns on desktop, a scroll-snap row with a position indicator on small screens. */
+/** Horizontal strip: two by two on desktop, four across on wide screens, a scroll-snap row with a position indicator on small screens. */
 export default function Strip() {
   const ref = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLOListElement>(null);
@@ -40,7 +40,7 @@ export default function Strip() {
 
   return (
     <div className="wk wk-strip" ref={ref}>
-      <ol className="wks-row" ref={row} tabIndex={0} aria-label="Three projects, side by side; scrolls sideways on small screens">
+      <ol className="wks-row" ref={row} tabIndex={0} aria-label="The projects, side by side; scrolls sideways on small screens">
         {featured.map((f, i) => (
           <li className="wks-card rv" key={f.slug}>
             <Frame f={f} i={i} className="wks-media" />

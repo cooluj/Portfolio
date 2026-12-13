@@ -1,6 +1,6 @@
 import { featured, type Featured } from './home';
 
-/** The constellation: three projects and the themes they share, each with a one-line note for hover and focus. */
+/** The constellation: four projects and the themes they share, each with a one-line note for hover and focus. */
 export type Kind = 'project' | 'methods' | 'craft' | 'code' | 'context';
 
 export type SpatialNode = {
@@ -23,12 +23,14 @@ const projects: Omit<SpatialNode, 'p'>[] = [
   { id: 'eventully', kind: 'project', label: 'Eventully', slug: 'eventully', featured: by('eventully'), note: 'Live campus platform indexing 1,231 UW student organizations, founded June 2024.' },
   { id: 'superpowr', kind: 'project', label: 'Superpowr.ai', slug: 'superpowr', featured: by('superpowr'), note: 'End-to-end redesign, shipped as the production front-end in summer 2026.' },
   { id: 'painsights', kind: 'project', label: 'PainSights', slug: 'painsights', featured: by('painsights'), note: 'Clinical dashboard for clinicians whose patients cannot report pain. FigBuild 2026, team of three.' },
+  { id: 'hands-free-reading', kind: 'project', label: 'Hands-free reading', slug: 'hands-free-reading', featured: by('hands-free-reading'), note: 'Voice and gesture reading in bed, tested as a two-week Wizard of Oz study with three participants.' },
 ];
 
 const themes: Omit<SpatialNode, 'p'>[] = [
   { id: 'interviews', kind: 'methods', label: 'User interviews', note: 'Talking to the people with the problem before drawing anything.' },
   { id: 'usability', kind: 'methods', label: 'Usability testing', note: 'Watching people use the thing, then fixing where they stall.' },
   { id: 'abtest', kind: 'methods', label: 'A/B testing', note: 'Two versions in front of real users; the numbers pick.' },
+  { id: 'behavioral', kind: 'methods', label: 'Behavioral prototyping', note: 'Letting people try an interaction before it exists. For hands-free reading, a hidden teammate simulated the system’s responses.' },
   { id: 'synthesis', kind: 'methods', label: 'Synthesis', note: 'Many sources into a few findings, the way 100+ studies became one publication at UW.' },
   { id: 'ia', kind: 'craft', label: 'Information architecture', note: 'How things are named, grouped and found.' },
   { id: 'motion', kind: 'craft', label: 'Motion', note: 'Transitions that explain what just changed, and nothing more.' },
@@ -46,25 +48,65 @@ const USED: Record<string, string[]> = {
   eventully: ['interviews', 'usability', 'abtest', 'ia', 'flask', 'tailwind', 'hcde', 'seattle'],
   superpowr: ['ia', 'motion', 'a11y', 'systems', 'react', 'usability'],
   painsights: ['interviews', 'synthesis', 'a11y', 'motion', 'seattle'],
+  'hands-free-reading': ['behavioral', 'usability', 'hcde'],
 };
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 
-/** Fibonacci sphere: evenly spread points. Projects sit a third of the sequence apart so they land far from each other. */
+/** The slots that keep the projects furthest apart: every choice of `k` slots out of `n` Fibonacci points is tried and
+ *  the one with the widest smallest gap wins (four projects among eighteen points land about 100 degrees apart). */
+function spreadSlots(n: number, k: number, at: (i: number) => [number, number, number]): number[] {
+  const pts = Array.from({ length: n }, (_, i) => at(i));
+  const dot = (a: number, b: number) => pts[a][0] * pts[b][0] + pts[a][1] * pts[b][1] + pts[a][2] * pts[b][2];
+  let best: number[] = [];
+  let bestDot = Infinity;
+  const pick: number[] = [];
+  const walk = (from: number, worst: number) => {
+    if (worst >= bestDot) return;
+    if (pick.length === k) {
+      best = [...pick];
+      bestDot = worst;
+      return;
+    }
+    for (let i = from; i <= n - (k - pick.length); i++) {
+      let w = worst;
+      for (const j of pick) w = Math.max(w, dot(i, j));
+      pick.push(i);
+      walk(i + 1, w);
+      pick.pop();
+    }
+  };
+  walk(0, -Infinity);
+  return best;
+}
+
+/** Hand-tuned project slots, in project order, for a given node count. With eighteen nodes these keep the four projects
+ *  at least 87 degrees apart on the sphere and, unlike the purely spherical best, also well apart on screen as the
+ *  globe turns, with Eventully near the front at load. Any other count falls back to spreadSlots. */
+const TUNED: Record<number, number[]> = { 18: [1, 14, 8, 15] };
+
+/** Fibonacci sphere: evenly spread points, with the projects on the slots that keep them furthest from each other. */
 function place(): SpatialNode[] {
   const n = projects.length + themes.length;
-  const slots: Omit<SpatialNode, 'p'>[] = [...themes];
-  const step = Math.floor(n / projects.length);
-  projects.forEach((p, i) => slots.splice(i * step + 1, 0, p));
-  return slots.map((node, i) => {
+  const at = (i: number): [number, number, number] => {
     const y = 1 - (2 * (i + 0.5)) / n;
     const r = Math.sqrt(1 - y * y);
     const t = GOLDEN * i;
-    return { ...node, p: [Math.cos(t) * r, y, Math.sin(t) * r] };
+    return [Math.cos(t) * r, y, Math.sin(t) * r];
+  };
+  const tuned = TUNED[n];
+  const slots = tuned && tuned.length === projects.length ? tuned : spreadSlots(n, projects.length, at);
+  const rest = [...themes];
+  return Array.from({ length: n }, (_, i) => {
+    const pi = slots.indexOf(i);
+    return { ...(pi >= 0 ? projects[pi] : (rest.shift() as Omit<SpatialNode, 'p'>)), p: at(i) };
   });
 }
 
 export const NODES: SpatialNode[] = place();
+
+/** The projects in case-study order (the order of `featured`), for the screen reader summary. */
+export const PROJECT_NODES: SpatialNode[] = projects.map((p) => NODES.find((n) => n.id === p.id) as SpatialNode);
 
 const KIND_ORDER: Kind[] = ['project', 'methods', 'craft', 'code', 'context'];
 

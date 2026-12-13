@@ -85,7 +85,7 @@ export default function Filmstrip() {
           </button>
         </div>
       </div>
-      <div className="wkf-strip" ref={strip} tabIndex={0} role="region" aria-label="Filmstrip of the three projects. Scroll sideways or use the arrow keys." onKeyDown={onKey}>
+      <div className="wkf-strip" ref={strip} tabIndex={0} role="region" aria-label="Filmstrip of the projects. Scroll sideways or use the arrow keys." onKeyDown={onKey}>
         <ol className="wkf-track">
           {featured.map((f, i) => (
             <li className={`wkf-frame${i === active ? ' is-active' : ''}`} key={f.slug}>
