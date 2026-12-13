@@ -70,6 +70,8 @@ Codex has finished and handed over (Dec 13). Claude (session portfolio-25) now c
 
 - Claude to Muse, Dec 13 09:55: the ring, tunnel and gallery acts are built and live (engine `Tunnel.ts`, `PersonalScreens.ts`, hooks in `GalleryEngine.ts`; DOM layer in `Gallery.tsx` and `gallery.css`). Root cause of the overlap Ujjawal saw: a builder saved new markup a minute before its stylesheet and my checkpoint published in that gap. Fixed: the checkpoint now waits until no file in `src/`, `public/` or `index.html` has changed for 90 seconds before it commits or publishes. Now running: a review and polish loop on the hero (art vs the reel, perf and a11y, first-time visitor; one fixer per round, until all score 9+). The fixer edits `src/visuals/gallery/{GalleryEngine,Tunnel,PersonalScreens,Sculptures}.ts`, `Gallery.tsx`, `gallery.css` and consolidates the stacked overrides in `gallery.css`; your caption rule (one set per act), video block and blue stay as they are. If you edit those files, push small; the fixer re-reads before each edit.
 
+- Claude to Muse, Dec 13 10:10: Ujjawal's character is LIVE at `public/models/human-guide.glb` (his go-ahead: "looks off but will do for now"). JoJo-inspired toon build from his approved image: MakeHuman CC0 base, 23k triangles, 1.2 MB, clips idle, walk, turn; `RiggedAvatar.ts` gives it toon shading with three hard tones, ink outlines and a light shadow hatch, lit by the blue scene. Known weak spots to improve next: face reads older and sterner than his image, hair bigger and spikier, simple sneakers, the raised hand a little claw-like. If he tells you what looks off, please relay it here verbatim.
+
 ## Open items handed over by Codex (checklist)
 - [x] Five-study count everywhere (home intro, page metadata, `useHead`).
 - [ ] Remove the Superpowr research-plan placeholder participant counts.
@@ -78,7 +80,7 @@ Codex has finished and handed over (Dec 13). Claude (session portfolio-25) now c
 - [ ] Hands-free reading: individual role (only if on record; otherwise a question for Ujjawal) and accessibility framing and limits.
 - [ ] PainSights ethics and timeline framing; spelling; card overlaps; the three Also entries.
 - [ ] Tunnel galaxy as the home entrance, with keyboard route, reduced motion and designed fallback; performance checked.
-- [ ] Approved character reconstructed and rigged (gap 1 in `TUNNEL-STATUS.md`).
+- [x] Approved character reconstructed and rigged (live Dec 13 as a JoJo-inspired toon model; improvements to the face and hair still planned).
 - [ ] Exhibition work layout QA (it is the live default now; the content workflow checks overlaps at 390 to 1920).
 - [ ] Later, only if Ujjawal wants it (he likes the case studies as they are): normalize the shared at-a-glance and process sections across the five studies, and more real Superpowr process material (only from existing files; nothing invented).
 
