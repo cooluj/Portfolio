@@ -10,39 +10,88 @@
 </head>
 <body>
 <script>
-/* Hero loop: the PainSights Figma prototype after a scan (a real capture of the team's prototype).
- * The camera reads each glowing region on the body next to its row in the detected pain list,
- * with the cursor on that row, then returns exactly to the opening frame. */
+/* Tunnel pop-up loop, 10 s. Every frame inside the window is a real frame of the team's FigBuild 2026
+ * Figma prototype (shots.js): the scan result first (the pain map, the project's best moment), Generate
+ * report, the report scrolling from its header to the recommended actions, then the queue, the flagged
+ * patient's profile and the ready-to-scan screen. The Start scan click at the end is answered by the hard
+ * cut at the wrap: the scan result and the ready screen are the same screen before and after the scan, so
+ * the last frame flows straight into the first.
+ * The report is a template in the prototype (its sample values differ from the profile), so the camera
+ * never centres on its patient fields or pain figures: it holds on the header, then scrolls past them. */
 const S = Stage;
 S.init({ width: 1440, height: 900 });
-const D = Director({ w: 1240, pageW: 1722, pageVH: 1107, dsf: 1, host: 'Figma prototype ·\u00a0', shots: PS.shots, base: '../../../public/' });
+const D = Director({ w: 1320, pageW: 1722, pageVH: 1107, dsf: 1, host: 'Figma prototype · ', shots: PS.shots, base: '../../../public/', dip: 6 / 30 });
 const { cam } = D;
-const B = PS.box.scan;
-const glows = S.union(B.head, B.shoulder, B.chest);
-const home = cam.rect(S.union(glows, B.list, B.report), 0.04, 1.6);
-const z = (region, item) => cam.rect(S.union(region, item), 0.05, 1.55);
-const g1 = z(B.head, B.item0);
-const g2 = z(B.shoulder, B.item1);
-const g3 = z(B.chest, B.item2);
-const drift = (c) => ({ ...c, s: c.s * 1.015 });
+const B = PS.box;
+const mid = (r) => S.center(r);
 const L = 10;
-D.seg({ id: 's', slug: 'scan', t0: 0, url: 'Scan', xin: 0,
-  cam: (t) => S.k(t, [[0, home], [0.6, home], [2.0, g1, 'expoInOut'], [3.0, drift(g1), 'linear'], [4.2, g2, 'expoInOut'], [5.2, drift(g2), 'linear'], [6.4, g3, 'expoInOut'], [7.4, drift(g3), 'linear'], [9.2, home, 'expoInOut']]) });
-const rest = [B.list.x + 190, B.list.y + B.list.h + 70];
-const row = (r) => [r.x + 150, r.y + 34];
-D.cursorIn(-1, [0, 0]);
-D.move(0.0, 's', rest, 'linear', 0.01);
-D.move(0.6, 's', rest, 'linear', 0.01);
-D.move(2.1, 's', row(B.item0), 'expoInOut', 1.4);
-D.move(3.0, 's', row(B.item0), 'linear', 0.01);
-D.move(4.3, 's', row(B.item1), 'expoInOut', 1.2);
-D.move(5.2, 's', row(B.item1), 'linear', 0.01);
-D.move(6.5, 's', row(B.item2), 'expoInOut', 1.2);
-D.move(7.4, 's', row(B.item2), 'linear', 0.01);
-D.move(9.3, 's', rest, 'expoInOut', 1.8);
+const T = { scan: 0, report: 2.55, queue: 5.05, profile: 7.0, ready: 8.5 };
+
+// The ready screen's closing camera, which is also the scan result's opening camera (same layout).
+const readyEnd = cam.at(820, 530, 1.05); // right edge past the pain list's badges once they appear
+const startP = mid(B.ready.start); // Start scan, the same place on both stills
+
+// ---------- 1 The pain map: the body's glowing regions and the detected pain list ----------
+const glows = S.union(B.scan.head, B.scan.shoulder, B.scan.chest);
+const zMap = cam.rect(S.union(glows, B.scan.list), 0.05, 1.24);
+const zMap2 = { ...zMap, s: zMap.s * 1.04, cy: zMap.cy - 6 };
+D.seg({ id: 's', slug: 'scan', t0: T.scan, url: 'Scan', xin: 0,
+  cam: (t) => S.k(t, [[0, readyEnd], [0.2, readyEnd], [1.35, zMap, 'expoInOut'], [2.55, zMap2, 'linear']]) });
+const row0 = [B.scan.item0.x + 150, B.scan.item0.y + 34];
+const genP = [1617, 44]; // Generate Report
+D.cursorIn(-1, startP);
+D.click(-0.15, 's', startP); // the Start scan click from the end of the loop, carried across the wrap
+D.move(0.3, 's', startP, 'linear', 0.01);
+D.move(1.3, 's', row0, 'expoInOut', 0.95);
+D.move(1.6, 's', row0, 'linear', 0.01);
+D.move(2.2, 's', genP, 'expoInOut', 0.55);
+D.click(2.32, 's', genP);
+
+// ---------- 2 The report: the header, then a scroll down to the recommended actions ----------
+const tr = T.report;
+// The whole blue header in view (x 60 to 1665); the end view runs from the gap between two risk-factor rows
+// (y 2415) to the gap above Medical history (y 3229), left edge on the card border, right edge in the rows' white space.
+const rTop = cam.at(861, 522, 1.04);
+const rEnd0 = cam.at(755, 2818, 1.32);
+const rEnd = cam.at(751, 2822, 1.36);
+D.seg({ id: 'report', slug: 'report', t0: tr, url: 'Patient report', xin: 0.4,
+  cam: (t) => S.k(t, [[tr, rTop], [tr + 0.85, { ...rTop, s: 1.07 }, 'linear'], [tr + 2.0, rEnd0, 'cubicInOut'], [T.queue, rEnd, 'linear']]) });
+D.move(tr + 2.1, 'report', [1250, 2905], 'cubicInOut', 1.0);
+
+// ---------- 3 The queue: every patient, then the one flagged Scan required ----------
+const tq = T.queue;
+const qWide = cam.scroll(0, 1.0);
+// The flagged card and its neighbour whole: left edge in the gutter after the first column (x 620), top above the
+// filter bar, bottom between the second row's names and their tags.
+const zCard = cam.at(1086, 395, 1.85);
+D.seg({ id: 'queue', slug: 'queue', t0: tq, url: 'Patient queue', xin: 0.4,
+  cam: (t) => S.k(t, [[tq, qWide], [tq + 0.3, qWide], [tq + 1.25, zCard, 'expoInOut'], [T.profile, cam.at(1092, 397, 1.87), 'linear']]) });
+const nameP = [B.queue.name.x + 50, B.queue.name.y + 12];
+D.move(tq + 1.1, 'queue', [B.queue.flag.x + 220, B.queue.flag.y + 40], 'expoInOut', 0.9);
+D.move(tq + 1.6, 'queue', nameP, 'cubicInOut', 0.4);
+D.click(tq + 1.75, 'queue', nameP);
+
+// ---------- 4 The flagged patient's profile: Scan required, Scan ----------
+const tp = T.profile;
+const pIn = cam.at(861, 1000, 1.0);
+// Left edge (x 500) in the gutter right of the vitals' values, so no figure is cut.
+const zStatus = cam.at(1106, 1131, 1.42);
+D.seg({ id: 'profile', slug: 'profile', t0: tp, url: 'Patient profile', xin: 0.4,
+  cam: (t) => S.k(t, [[tp, pIn], [tp + 1.0, zStatus, 'expoInOut'], [T.ready, cam.at(1112, 1136, 1.44), 'linear']]) });
+const scanP = mid(B.profile.scanBtn);
+D.move(tp + 1.1, 'profile', scanP, 'expoInOut', 0.85);
+D.click(tp + 1.3, 'profile', scanP);
+
+// ---------- 5 Ready to scan: Start scan (the wrap cuts to the result) ----------
+const ta = T.ready;
+D.seg({ id: 'ready', slug: 'ready', t0: ta, url: 'Scan', xin: 0.4,
+  cam: (t) => S.k(t, [[ta, cam.at(861, 553, 1.0)], [ta + 0.2, cam.at(861, 553, 1.0)], [L, readyEnd, 'cubicInOut']]) });
+D.move(ta + 1.1, 'ready', startP, 'expoInOut', 0.85);
+D.move(L - 0.2, 'ready', startP, 'linear', 0.01);
+D.click(L - 0.15, 'ready', startP);
 D.end(L + 1);
 
-window.__render = (t) => D.render(t % L);
+window.__render = (t) => D.render(((t % L) + L) % L);
 window.__duration = L;
 window.__ready = S.ready();
 </script>
