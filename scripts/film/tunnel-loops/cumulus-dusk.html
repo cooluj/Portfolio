@@ -115,6 +115,15 @@ for (let j = 0; j < CHt; j++) for (let i = 0; i < CWd; i++) {
     }
     cN.set(tmp);
   }
+  // Fine painted texture back on top of the smoothed lobes.
+  for (let j = 0; j < CHt; j++) for (let i = 0; i < CWd; i++) {
+    const k = j * CWd + i, x0 = CX0 + i, y0 = CY0 + j, e = 0.8, fq = 0.16;
+    const bx = fbm((x0 + e) * fq, y0 * fq, 8.1, 3) - fbm((x0 - e) * fq, y0 * fq, 8.1, 3);
+    const by = fbm(x0 * fq, (y0 + e) * fq, 8.1, 3) - fbm(x0 * fq, (y0 - e) * fq, 8.1, 3);
+    const nx = cN[k * 3] + bx * 0.55, ny = cN[k * 3 + 1] + by * 0.55, nz = cN[k * 3 + 2];
+    const l = Math.hypot(nx, ny, nz);
+    cN[k * 3] = nx / l; cN[k * 3 + 1] = ny / l; cN[k * 3 + 2] = nz / l;
+  }
 }
 const sunOff = new Float32Array(LW);
 for (let x = 0; x < LW; x++) sunOff[x] = 14 * fbm(x * 0.02, 3.3, 0.7, 3);
@@ -256,6 +265,17 @@ window.__render = (t) => {
           const under = smooth(L2.y0 + 4, L2.y1, y);
           const sc = mixc(mixc(hex('#8a6aa6'), hex('#c98aa8'), smooth(0.1, 0.5, s)), hex('#ffc89a'), under * 0.75);
           c = mixc(c, sc, ds);
+        }
+      }
+      if (y >= HZ) {
+        // Mirror of the sky and cloud, compressed and broken up by ripples that cycle three times a loop.
+        const s = y - HZ;
+        const my = Math.round(HZ - 1 - s * 1.7);
+        if (my >= 0) {
+          const mx = Math.min(LW - 1, Math.max(0, x + Math.round(2.2 * Math.sin(y * 0.9 + ph * 3) + 1.2 * Math.sin(y * 2.3 - ph * 2))));
+          const q = (my * LW + mx) * 4;
+          const k = 0.32 * Math.exp(-s / 40) * (0.75 + 0.25 * Math.sin(y * 1.7 + ph * 2));
+          c = mixc(c, [d[q] * 0.9, d[q + 1] * 0.85, d[q + 2] * 0.95], k);
         }
       }
       const o = i * 4;

@@ -83,3 +83,14 @@ node scripts/film/render.mjs --scene scripts/film/hands-free-reading/film.html -
 node scripts/film/render.mjs --scene scripts/film/hands-free-reading/loop.html --out public/videos/hands-free-reading-loop --duration 10 --poster 8.75 --workers 2 --crf 20 --crf-mobile 20 --max-mb 3 --max-mb-mobile 1.5
 node scripts/film/sheet.mjs public/videos/hands-free-reading-film.mp4 /tmp/hands-free-reading-film-sheet.png
 ```
+
+## Render the ArtisanCrafts loop
+
+A tunnel pop-up loop only (no case-page film). Built from the three actual Figma screens the case page already shows
+(`public/images/artisan-home.webp`, `artisan-product.webp`, `artisan-checkout.webp`, 1280 px wide 1x exports): the
+homepage hero, Featured Products and a click on the ceramic bowl; the product page's price, maker and Add to Cart, then
+materials and craft process; the cart, checkout's steps and order summary. The wordmark click cuts back to the homepage at the wrap.
+
+```sh
+node scripts/film/render.mjs --scene scripts/film/artisancrafts/loop.html --out public/videos/artisancrafts-loop --duration 10 --poster 4.1 --workers 2 --crf 17 --crf-mobile 18 --max-mb 3 --max-mb-mobile 1.5
+```

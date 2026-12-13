@@ -1,0 +1,208 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Spiral galaxy</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c" width="960" height="600"></canvas>
+<script src="lib.js"></script>
+<script>
+// A two-armed spiral galaxy seen slightly tilted. Every layer that turns is two-fold symmetric: the arm pattern
+// (gas, dust lanes, knots) is a function of (r, 2 theta) and every star has a twin at theta + pi. The pattern and
+// the disc stars turn half a turn per loop, the bulge stars a full turn, so frame 150 is frame 0.
+const { T, TAU, rng, fbm, noise3, clamp, smooth, mix, mixc, canvas, rgba, bloom, vignette } = L;
+const W = 960, H = 600, CX = W * 0.5, CY = H * 0.5;
+const PA = -0.32, TILT = 0.56, SC = 0.96; // position angle, minor/major axis ratio, texture to screen scale
+const ctx = document.getElementById('c').getContext('2d');
+const R = rng(1977);
+
+// Arm pattern texture in the galaxy plane, S x S, galaxy radius RG texture pixels.
+const S = 960, RG = 470, TANP = 0.40;
+const emit = canvas(S, S), dust = canvas(S, S);
+{
+  const ei = emit.getContext('2d').createImageData(S, S), di = dust.getContext('2d').createImageData(S, S);
+  const ed = ei.data, dd = di.data;
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    const x = (i + 0.5 - S / 2) / RG, y = (j + 0.5 - S / 2) / RG;
+    const r = Math.hypot(x, y);
+    if (r > 1.12) continue;
+    const th = Math.atan2(y, x);
+    const c2 = Math.cos(2 * th), s2 = Math.sin(2 * th);
+    // Noise sampled on (r, 2 theta): two-fold symmetric by construction.
+    const n1 = fbm(r * 7, c2 * 3.5 * r + 11, s2 * 3.5 * r + 3, 5);
+    const n2 = fbm(r * 15 + 5, c2 * 7 * r + 1, s2 * 7 * r + 9, 4);
+    const lr = Math.log(Math.max(r, 0.02) / 0.1);
+    const phi = 2 * (th - lr / TANP) + 0.6 * n1;
+    const arm = Math.pow(0.5 + 0.5 * Math.cos(phi), 4);
+    const armHi = Math.pow(0.5 + 0.5 * Math.cos(phi + 0.15), 14);
+    const env = smooth(0.05, 0.18, r) * (1 - smooth(0.5, 1.08, r));
+    const disc = Math.exp(-r * 3.2);
+    const clump = smooth(-0.25, 0.35, n1 + 0.4 * n2);
+    // Emission.
+    const lane = Math.pow(0.5 + 0.5 * Math.cos(phi - 0.8), 8) * smooth(0.05, 0.14, r) * (1 - smooth(0.5, 0.9, r));
+    let a = (arm * env * (0.12 + 0.55 * clump) + armHi * env * 0.4 * clump + disc * 0.22 + 0.05 * env) * (1 - 0.85 * lane);
+    const warm = smooth(0.42, 0.08, r);
+    let col = mixc([90, 123, 255], [159, 208, 255], clamp(armHi * 1.4 + 0.2 * clump));
+    col = mixc(col, [255, 214, 160], warm * 0.85);
+    const pink = smooth(0.32, 0.55, n2 + 0.2 * n1) * arm * env * smooth(0.18, 0.35, r);
+    col = mixc(col, [255, 111, 174], clamp(pink * 2.2));
+    a = a * (1 + pink * 0.6);
+    const o = (j * S + i) * 4;
+    ed[o] = col[0] * clamp(a); ed[o + 1] = col[1] * clamp(a); ed[o + 2] = col[2] * clamp(a); ed[o + 3] = 255;
+    // Dust lanes on the inner side of each arm, ragged.
+    const dn = lane * smooth(-0.3, 0.25, n2 + 0.25);
+    dd[o] = 26; dd[o + 1] = 15; dd[o + 2] = 34; dd[o + 3] = 255 * clamp(dn);
+  }
+  emit.getContext('2d').putImageData(ei, 0, 0);
+  dust.getContext('2d').putImageData(di, 0, 0);
+  // Soften the emission a touch and add a wide glow version.
+  const g = emit.getContext('2d');
+  const tmp = canvas(S, S), tg = tmp.getContext('2d');
+  tg.filter = 'blur(10px)'; tg.drawImage(emit, 0, 0); tg.filter = 'none';
+  g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.45; g.drawImage(tmp, 0, 0); g.globalAlpha = 1;
+  const dg = dust.getContext('2d'), dt = canvas(S, S), dtg = dt.getContext('2d');
+  dtg.filter = 'blur(2px)'; dtg.drawImage(dust, 0, 0); dtg.filter = 'none';
+  dg.clearRect(0, 0, S, S); dg.drawImage(dt, 0, 0);
+}
+
+// Disc stars (follow the arms, half turn per loop) and bulge stars (full turn per loop), all in twins.
+function armDensity(r, th, p = 3, off = 0) {
+  const lr = Math.log(Math.max(r, 0.02) / 0.1);
+  const n1 = fbm(r * 7, Math.cos(2 * th) * 3.5 * r + 11, Math.sin(2 * th) * 3.5 * r + 3, 5);
+  return Math.pow(0.5 + 0.5 * Math.cos(2 * (th - lr / TANP) + 0.6 * n1 + off), p) * smooth(0.08, 0.22, r) * (1 - smooth(0.6, 1.05, r));
+}
+const discStars = [], knots = [], bulge = [];
+while (discStars.length < 2600) {
+  const r = Math.sqrt(R()) * 1.05, th = R() * TAU;
+  if (R() > 0.12 + 0.88 * armDensity(r, th)) continue;
+  discStars.push({ r, th, s: 0.5 + Math.pow(R(), 5) * 1.8, b: 0.35 + 0.65 * R(), k: 1 + Math.floor(R() * 3), p: R() * TAU, warm: R() < 0.12 });
+}
+while (knots.length < 40) {
+  const r = 0.2 + R() * 0.7, th = R() * TAU;
+  if (R() > armDensity(r, th, 10, 0.15)) continue;
+  knots.push({ r, th, s: 3 + Math.pow(R(), 2) * 7, pink: R() < 0.4, k: 1 + Math.floor(R() * 2), p: R() * TAU });
+}
+for (let i = 0; i < 900; i++) {
+  const r = Math.min(0.42, -Math.log(1 - R() * 0.995) * 0.075), th = R() * TAU;
+  bulge.push({ r, th, s: 0.6 + Math.pow(R(), 3) * 1.4, b: 0.3 + 0.7 * R() });
+}
+
+// Static backdrop: deep space, faint haze, background stars, two distant galaxies.
+const bg = canvas(W, H);
+{
+  const g = bg.getContext('2d');
+  g.fillStyle = '#02030a'; g.fillRect(0, 0, W, H);
+  const nw = 240, nh = 150, nc = canvas(nw, nh), nx = nc.getContext('2d'), im = nx.createImageData(nw, nh);
+  for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) {
+    const n = fbm(x / 70, y / 70, 4.2, 5);
+    const a = smooth(0.0, 0.55, n) * 0.5;
+    const o = (y * nw + x) * 4;
+    im.data[o] = 34 * a; im.data[o + 1] = 28 * a; im.data[o + 2] = 80 * a; im.data[o + 3] = 255;
+  }
+  nx.putImageData(im, 0, 0);
+  g.globalCompositeOperation = 'lighter'; g.imageSmoothingQuality = 'high';
+  g.filter = 'blur(6px)'; g.drawImage(nc, 0, 0, W, H); g.filter = 'none';
+  for (let i = 0; i < 900; i++) {
+    const m = Math.pow(R(), 3);
+    g.fillStyle = R() < 0.2 ? `rgba(255,225,200,${0.18 + 0.5 * m})` : `rgba(200,215,255,${0.16 + 0.5 * m})`;
+    g.beginPath(); g.arc(R() * W, R() * H, 0.5 + 0.9 * m, 0, TAU); g.fill();
+  }
+  const far = (x, y, rx, ry, rot, c) => {
+    g.save(); g.translate(x, y); g.rotate(rot); g.scale(1, ry / rx);
+    const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+    gr.addColorStop(0, rgba(c, 0.9)); gr.addColorStop(0.2, rgba(c, 0.4)); gr.addColorStop(1, rgba(c, 0));
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, TAU); g.fill(); g.restore();
+  };
+  far(W * 0.88, H * 0.16, 26, 9, 0.5, [200, 190, 255]);
+  far(W * 0.1, H * 0.84, 18, 10, -0.9, [255, 210, 190]);
+  // Violet halo, static: it is round, so it does not need to turn.
+  g.save(); g.translate(CX, CY); g.rotate(PA); g.scale(1, TILT * 1.15);
+  const h = g.createRadialGradient(0, 0, 0, 0, 0, RG * SC * 1.15);
+  h.addColorStop(0, 'rgba(90,70,190,0.5)'); h.addColorStop(0.35, 'rgba(58,42,120,0.28)'); h.addColorStop(1, 'rgba(58,42,120,0)');
+  g.fillStyle = h; g.beginPath(); g.arc(0, 0, RG * SC * 1.15, 0, TAU); g.fill(); g.restore();
+}
+const fg = Array.from({ length: 60 }, () => ({ x: R() * W, y: R() * H, r: 0.8 + Math.pow(R(), 2) * 1.8, k: 1 + Math.floor(R() * 3), p: R() * TAU, warm: R() < 0.25 }));
+
+function plane(rot) { ctx.translate(CX, CY); ctx.rotate(PA); ctx.scale(SC, SC * TILT); ctx.rotate(rot); }
+
+window.__render = (t) => {
+  const ph = t / T;
+  const rotA = -Math.PI * ph, rotB = -TAU * ph; // pattern and disc: half turn; bulge: full turn
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(bg, 0, 0);
+
+  // Core glow under everything in the disc.
+  const pulse = 1 + 0.06 * Math.sin(TAU * ph);
+  ctx.save(); plane(0);
+  ctx.globalCompositeOperation = 'lighter';
+  let g = ctx.createRadialGradient(0, 0, 0, 0, 0, RG * 0.5 * pulse);
+  g.addColorStop(0, 'rgba(255,184,112,0.42)'); g.addColorStop(0.4, 'rgba(230,130,90,0.14)'); g.addColorStop(1, 'rgba(160,90,120,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, RG * 0.5 * pulse, 0, TAU); ctx.fill();
+  ctx.restore();
+
+  // Bulge stars.
+  ctx.save(); plane(rotB);
+  ctx.globalCompositeOperation = 'lighter';
+  for (const s of bulge) {
+    const x = Math.cos(s.th) * s.r * RG, y = Math.sin(s.th) * s.r * RG;
+    ctx.fillStyle = `rgba(255,232,196,${s.b * 0.8})`;
+    ctx.fillRect(x - s.s / 2, y - s.s / 2, s.s, s.s);
+  }
+  ctx.restore();
+
+  // Dust lanes absorb, then the arms emit.
+  ctx.save(); plane(rotA);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.92;
+  ctx.drawImage(dust, -S / 2, -S / 2);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter';
+  ctx.drawImage(emit, -S / 2, -S / 2);
+  for (const tw of [0, Math.PI]) {
+    for (const s of discStars) {
+      const th = s.th + tw;
+      const x = Math.cos(th) * s.r * RG, y = Math.sin(th) * s.r * RG;
+      const tk = 0.6 + 0.4 * Math.sin(TAU * s.k * ph + s.p);
+      ctx.fillStyle = s.warm ? `rgba(255,220,190,${s.b * tk})` : `rgba(190,220,255,${s.b * tk})`;
+      ctx.fillRect(x - s.s / 2, y - s.s / 2, s.s, s.s);
+    }
+    for (const k of knots) {
+      const th = k.th + tw;
+      const x = Math.cos(th) * k.r * RG, y = Math.sin(th) * k.r * RG;
+      const a = 0.55 + 0.2 * Math.sin(TAU * k.k * ph + k.p);
+      const c = k.pink ? [255, 111, 174] : [140, 190, 255];
+      g = ctx.createRadialGradient(x, y, 0, x, y, k.s);
+      g.addColorStop(0, rgba([255, 255, 255], a)); g.addColorStop(0.2, rgba(c, a * 0.8)); g.addColorStop(1, rgba(c, 0));
+      ctx.fillStyle = g; ctx.fillRect(x - k.s, y - k.s, 2 * k.s, 2 * k.s);
+    }
+  }
+  ctx.restore();
+
+  // Hot core on top, breathing.
+  ctx.save(); ctx.translate(CX, CY); ctx.rotate(PA); ctx.scale(1, 0.78);
+  ctx.globalCompositeOperation = 'lighter';
+  const cr = 52 * pulse;
+  g = ctx.createRadialGradient(0, 0, 0, 0, 0, cr);
+  g.addColorStop(0, 'rgba(255,255,245,1)'); g.addColorStop(0.12, 'rgba(255,242,204,0.95)');
+  g.addColorStop(0.4, 'rgba(255,184,112,0.4)'); g.addColorStop(1, 'rgba(255,150,90,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, cr, 0, TAU); ctx.fill();
+  ctx.restore();
+
+  // Foreground stars with soft spikes.
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'lighter';
+  for (const s of fg) {
+    const a = 0.5 + 0.5 * Math.sin(TAU * s.k * ph + s.p);
+    const c = s.warm ? [255, 220, 190] : [200, 222, 255];
+    const r = s.r * 4;
+    g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, r);
+    g.addColorStop(0, rgba([255, 255, 255], 0.9 * (0.4 + 0.6 * a))); g.addColorStop(0.25, rgba(c, 0.3 * a)); g.addColorStop(1, rgba(c, 0));
+    ctx.fillStyle = g; ctx.fillRect(s.x - r, s.y - r, 2 * r, 2 * r);
+    if (s.r > 2) {
+      ctx.fillStyle = rgba(c, 0.35 * a);
+      ctx.fillRect(s.x - r * 2.2, s.y - 0.5, r * 4.4, 1); ctx.fillRect(s.x - 0.5, s.y - r * 2.2, 1, r * 4.4);
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  bloom(ctx, 0.3, 6);
+  vignette(ctx, 0.5, 0.6);
+};
+</script>

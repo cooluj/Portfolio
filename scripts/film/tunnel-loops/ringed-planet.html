@@ -1,0 +1,326 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Ringed planet</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c" width="960" height="600"></canvas>
+<script src="lib.js"></script>
+<script>
+// A ringed gas giant seen from the dark surface of a small cratered moon. The planet is ray-cast per pixel: its
+// cloud bands are a texture that repeats K times around the sphere and turns one repeat per loop. Ring shadow on
+// the planet and planet shadow on the rings are traced against a distant sun on the left.
+const { T, TAU, rng, fbm, noise3, clamp, smooth, mix, mixc, ramp, canvas, rgba, bloom, vignette } = L;
+const W = 960, H = 600;
+const ctx = document.getElementById('c').getContext('2d');
+const R = rng(5150);
+const hash = (a, b = 0) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+
+// Planet geometry (local frame: x right, y down, z toward the viewer; the screen frame is rotated by ROT).
+const PX = 440, PY = 236, PR = 158, ROT = -0.21, SINI = 0.25, COSI = Math.sqrt(1 - SINI * SINI);
+const RIN = 1.3, ROUT = 2.28, K = 5;
+const cr = Math.cos(ROT), sr = Math.sin(ROT);
+const Pn = [0, -COSI, SINI], E2 = [0, SINI, COSI];
+const sunS = (() => { const v = [-0.86, -0.36, 0.1]; const l = Math.hypot(...v); const s = v.map((x) => x / l);
+  return [s[0] * cr + s[1] * sr, -s[0] * sr + s[1] * cr, s[2]]; })(); // screen to local
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const SP = dot(sunS, Pn);
+
+// Ring radial profile: 0 outside, up to 1, with a clear gap and fine ringlets.
+const RP = 600, ringD = new Float32Array(RP), ringC = [];
+for (let i = 0; i < RP; i++) {
+  const x = i / (RP - 1);
+  let d = smooth(0, 0.05, x) * (1 - smooth(0.96, 1, x));
+  d *= 0.55 + 0.45 * smooth(0.12, 0.3, x);                  // faint inner ring
+  d *= 1 - 0.92 * Math.exp(-(((x - 0.66) / 0.028) ** 2));     // the main gap
+  d *= 1 - 0.6 * Math.exp(-(((x - 0.86) / 0.008) ** 2));      // a thin outer gap
+  d *= 0.86 + 0.08 * Math.sin(x * 74 + 1) * Math.sin(x * 23) + 0.14 * noise3(x * 38, 0.5, 0.5) + 0.05 * noise3(x * 140, 2.5, 0.5);
+  d *= x < 0.66 ? 0.7 + 0.3 * smooth(0.25, 0.5, x) : 0.82;
+  ringD[i] = clamp(d);
+  ringC.push(mixc(mixc([150, 128, 104], [216, 199, 160], smooth(0.1, 0.5, x)), [196, 176, 150], smooth(0.7, 0.95, x)));
+}
+const ringAt = (r) => { const x = (r - RIN) / (ROUT - RIN); if (x <= 0 || x >= 1) return -1; return Math.min(RP - 1, Math.floor(x * RP)); };
+
+// Cloud band texture: TW x TH texels covering one repeat in longitude (2 pi / K) and the full latitude range.
+const TW = 256, TH = 256, tex = new Float32Array(TW * TH * 3);
+{
+  const bands = [
+    [0.0, [120, 70, 48]], [0.12, [154, 78, 44]], [0.2, [227, 163, 90]], [0.28, [244, 220, 176]], [0.36, [214, 140, 78]],
+    [0.42, [154, 78, 44]], [0.47, [244, 220, 176]], [0.53, [246, 226, 186]], [0.58, [227, 163, 90]], [0.64, [176, 96, 54]],
+    [0.7, [240, 206, 156]], [0.78, [210, 146, 86]], [0.86, [154, 90, 60]], [1.0, [110, 72, 60]],
+  ];
+  const storms = [[0.3, -0.38, 0.16, 2.6], [0.75, 0.2, 0.1, -2.2], [0.55, 0.55, 0.08, 2.0]]; // u in [0,1), lat, radius, swirl
+  for (let j = 0; j < TH; j++) for (let i = 0; i < TW; i++) {
+    let u = i / TW, lat = (j / (TH - 1) - 0.5) * Math.PI;
+    for (const [u0, l0, rs, sw] of storms) {
+      let du = u - u0; du -= Math.round(du);
+      const dx = du * (TAU / K) * Math.cos(l0), dy = lat - l0;
+      const d = Math.hypot(dx / 1.6, dy);
+      const a = sw * Math.exp(-((d / rs) ** 2));
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const nx = dx * ca - dy * sa, ny = dx * sa + dy * ca;
+      u = u0 + nx / ((TAU / K) * Math.cos(l0)); lat = l0 + ny;
+    }
+    const ang = TAU * u;
+    const turb = fbm(Math.cos(ang) * 1.3, Math.sin(ang) * 1.3, lat * 5, 5);
+    const fine = noise3(Math.cos(ang) * 3, Math.sin(ang) * 3, lat * 40);
+    const y = clamp(lat / Math.PI + 0.5 + 0.05 * turb + 0.004 * fine);
+    let c = ramp(bands, y);
+    const k = 1 + 0.025 * Math.sin(lat * 70 + turb * 5) + 0.14 * turb;
+    const o = (j * TW + i) * 3;
+    tex[o] = c[0] * k; tex[o + 1] = c[1] * k; tex[o + 2] = c[2] * k;
+  }
+  // Storm ovals: a pale one and a rust one.
+  for (const [u0, l0, rs, , col, amt] of [[0.3, -0.38, 0.07, 0, [250, 236, 210], 0.8], [0.75, 0.2, 0.05, 0, [150, 70, 40], 0.6]]) {
+    for (let j = 0; j < TH; j++) for (let i = 0; i < TW; i++) {
+      let du = i / TW - u0; du -= Math.round(du);
+      const lat = (j / (TH - 1) - 0.5) * Math.PI;
+      const d = Math.hypot((du * (TAU / K) * Math.cos(l0)) / 1.7, lat - l0) / rs;
+      const a = amt * (1 - smooth(0.6, 1.1, d));
+      if (a <= 0) continue;
+      const o = (j * TW + i) * 3;
+      tex[o] = mix(tex[o], col[0], a); tex[o + 1] = mix(tex[o + 1], col[1], a); tex[o + 2] = mix(tex[o + 2], col[2], a);
+    }
+  }
+}
+function texAt(u, v, out) { // u in texels (wraps), v in texels (clamped); bilinear
+  u = ((u % TW) + TW) % TW; v = clamp(v, 0, TH - 1.001);
+  const i0 = Math.floor(u), j0 = Math.floor(v), fu = u - i0, fv = v - j0, i1 = (i0 + 1) % TW, j1 = j0 + 1;
+  for (let c = 0; c < 3; c++) {
+    const a = tex[(j0 * TW + i0) * 3 + c], b = tex[(j0 * TW + i1) * 3 + c], d = tex[(j1 * TW + i0) * 3 + c], e = tex[(j1 * TW + i1) * 3 + c];
+    out[c] = (a * (1 - fu) + b * fu) * (1 - fv) + (d * (1 - fu) + e * fu) * fv;
+  }
+}
+
+// Static sky: deep space, blue haze, stars, a soft glare from the sun off the left edge.
+const sky = canvas(W, H);
+{
+  const g = sky.getContext('2d');
+  g.fillStyle = '#03040c'; g.fillRect(0, 0, W, H);
+  const nw = 240, nh = 150, nc = canvas(nw, nh), nx = nc.getContext('2d'), im = nx.createImageData(nw, nh);
+  for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) {
+    const n = fbm(x / 60 + 2, y / 50, 1.3, 5), band = Math.exp(-(((y / nh) - 0.25 - 0.3 * (x / nw)) ** 2) / 0.05);
+    const a = smooth(-0.1, 0.5, n) * (0.35 + 0.65 * band) * 0.6;
+    const o = (y * nw + x) * 4;
+    im.data[o] = 20 * a; im.data[o + 1] = 32 * a; im.data[o + 2] = 90 * a; im.data[o + 3] = 255;
+  }
+  nx.putImageData(im, 0, 0);
+  g.globalCompositeOperation = 'lighter'; g.imageSmoothingQuality = 'high';
+  g.filter = 'blur(5px)'; g.drawImage(nc, 0, 0, W, H); g.filter = 'none';
+  for (let i = 0; i < 1100; i++) {
+    const m = Math.pow(R(), 3.5);
+    g.fillStyle = R() < 0.2 ? `rgba(255,226,200,${0.15 + 0.6 * m})` : `rgba(196,212,255,${0.14 + 0.6 * m})`;
+    g.beginPath(); g.arc(R() * W, R() * H * 0.85, 0.45 + 0.9 * m, 0, TAU); g.fill();
+  }
+  const sg = g.createRadialGradient(-120, 90, 0, -120, 90, 520);
+  sg.addColorStop(0, 'rgba(255,240,220,0.35)'); sg.addColorStop(0.3, 'rgba(160,180,255,0.08)'); sg.addColorStop(1, 'rgba(60,80,160,0)');
+  g.fillStyle = sg; g.fillRect(0, 0, W, H);
+}
+const stars = Array.from({ length: 50 }, () => ({ x: R() * W, y: R() * H * 0.7, r: 0.7 + R() * 1.3, k: 1 + Math.floor(R() * 3), p: R() * TAU }));
+
+// Foreground: the moon's surface, a curved horizon with crater rims, craters, boulders, a small mast.
+const HZ = (x) => {
+  const c = 470 + ((x - 470) ** 2) / 5200;
+  return c + 9 * fbm(x / 90, 3.3, 0.2, 4) - 16 * Math.exp(-(((x - 700) / 60) ** 2))
+    - 22 * Math.exp(-(((x - 150) / 110) ** 2));
+};
+const ground = canvas(W, H);
+{
+  const g = ground.getContext('2d');
+  g.beginPath(); g.moveTo(0, H);
+  for (let x = 0; x <= W; x += 2) g.lineTo(x, HZ(x));
+  g.lineTo(W, H); g.closePath();
+  const gr = g.createLinearGradient(0, 440, 0, H);
+  gr.addColorStop(0, '#23212d'); gr.addColorStop(0.12, '#18161f'); gr.addColorStop(1, '#07060b');
+  g.fillStyle = gr; g.fill();
+  g.save(); g.clip();
+  // planetshine: a warm wash under the planet
+  const ps = g.createRadialGradient(PX, 470, 0, PX, 470, 420);
+  ps.addColorStop(0, 'rgba(227,163,90,0.09)'); ps.addColorStop(1, 'rgba(227,163,90,0)');
+  g.fillStyle = ps; g.fillRect(0, 0, W, H);
+  // regolith grain
+  const gw = 480, gh = 100, gc = canvas(gw, gh), gx = gc.getContext('2d'), im = gx.createImageData(gw, gh);
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+    const n = fbm(x / 14, y / 5, 8.1, 4);
+    const o = (y * gw + x) * 4;
+    im.data[o] = 110; im.data[o + 1] = 120; im.data[o + 2] = 160; im.data[o + 3] = 255 * clamp(n * 0.5 + 0.05) * 0.22;
+  }
+  gx.putImageData(im, 0, 0);
+  g.drawImage(gc, 0, 440, W, H - 440);
+  // craters: the inner wall facing the sun (on the left) catches cool light, the rest sits in shadow
+  const crat = [[110, 566, 120], [610, 522, 70], [830, 584, 150], [360, 502, 38], [500, 592, 60], [930, 507, 30], [250, 534, 26], [720, 497, 22]];
+  for (const [x, y, r] of crat) {
+    const ry = r * 0.2 * (0.6 + 0.6 * ((y - 470) / 130));
+    g.save();
+    g.beginPath(); g.ellipse(x, y, r, ry, 0, 0, TAU); g.clip();
+    g.fillStyle = 'rgba(70,88,130,0.55)'; g.fillRect(x - r, y - ry, 2 * r, 2 * ry);
+    g.fillStyle = '#07060b'; g.beginPath(); g.ellipse(x - r * 0.12, y + ry * 0.12, r * 0.97, ry * 0.92, 0, 0, TAU); g.fill();
+    g.restore();
+    const rg = g.createLinearGradient(x - r, 0, x + r, 0);
+    rg.addColorStop(0, 'rgba(111,140,200,0.32)'); rg.addColorStop(0.45, 'rgba(111,140,200,0)');
+    g.strokeStyle = rg; g.lineWidth = 1.4;
+    g.beginPath(); g.ellipse(x, y - 1, r * 1.04, ry * 1.12, 0, Math.PI * 0.9, Math.PI * 1.6); g.stroke();
+  }
+  // boulders
+  for (const [x, y, r] of [[300, 585, 26], [345, 594, 12], [680, 560, 10], [56, 520, 9], [890, 540, 14], [470, 555, 7]]) {
+    g.fillStyle = '#0c0b12'; g.beginPath(); g.ellipse(x, y, r * 1.3, r, 0, Math.PI, 0); g.lineTo(x + r * 1.3, y + r * 0.2); g.lineTo(x - r * 1.3, y + r * 0.2); g.fill();
+    g.strokeStyle = 'rgba(111,140,200,0.7)'; g.lineWidth = 1.6;
+    g.beginPath(); g.ellipse(x, y, r * 1.3, r, 0, Math.PI * 1.05, Math.PI * 1.55); g.stroke();
+    g.fillStyle = 'rgba(4,4,8,0.6)'; g.beginPath(); g.ellipse(x + r * 1.6, y + r * 0.15, r * 1.6, r * 0.22, 0, 0, TAU); g.fill();
+  }
+  g.restore();
+  // rim light on the horizon, brighter on the sun side
+  for (let x = 0; x < W; x += 2) {
+    const a = 0.75 - 0.55 * (x / W);
+    g.fillStyle = `rgba(111,140,200,${a})`; g.fillRect(x, HZ(x) - 0.5, 2, 1.6);
+  }
+  // a thin mast on the left rise
+  const mx = 168, my = HZ(168) + 1;
+  g.strokeStyle = '#07070c'; g.lineWidth = 2.2;
+  g.beginPath(); g.moveTo(mx, my); g.lineTo(mx, my - 62); g.stroke();
+  g.lineWidth = 1.2;
+  g.beginPath(); g.moveTo(mx - 9, my); g.lineTo(mx, my - 26); g.lineTo(mx + 9, my); g.stroke();
+  g.beginPath(); g.moveTo(mx - 7, my - 44); g.lineTo(mx + 7, my - 44); g.stroke();
+  g.beginPath(); g.arc(mx + 6, my - 52, 6, Math.PI * 0.6, Math.PI * 1.6); g.stroke();
+  g.strokeStyle = 'rgba(111,140,200,0.6)'; g.lineWidth = 0.9;
+  g.beginPath(); g.moveTo(mx - 1, my); g.lineTo(mx - 1, my - 62); g.stroke();
+}
+const motes = Array.from({ length: 46 }, () => ({ x: R() * W, y: 420 + R() * 180, ax: 6 + R() * 20, ay: 3 + R() * 10, kx: 1 + Math.floor(R() * 2), ky: 1 + Math.floor(R() * 2), p: R() * TAU, q: R() * TAU, r: 0.8 + Math.pow(R(), 3) * 4, b: 0.15 + R() * 0.35 }));
+
+const BX0 = 20, BY0 = 40, BX1 = 870, BY1 = 440, BW = BX1 - BX0, BH = BY1 - BY0;
+const body = canvas(BW, BH), bx = body.getContext('2d'), bimg = bx.createImageData(BW, BH);
+const tc = [0, 0, 0];
+
+window.__render = (t) => {
+  const ph = t / T;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(sky, 0, 0);
+  ctx.globalCompositeOperation = 'lighter';
+  for (const s of stars) {
+    const a = 0.45 + 0.55 * Math.sin(TAU * s.k * ph + s.p);
+    ctx.fillStyle = `rgba(220,230,255,${0.5 * a + 0.2})`;
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, TAU); ctx.fill();
+  }
+  // Satellite: crosses once per loop, off frame at t = 0 and t = T; a glint flares on the way.
+  {
+    const x = -30 + (W + 60) * ph, y = 34 + 30 * ph;
+    const gl = 0.35 + 2.2 * Math.exp(-(((ph - 0.62) / 0.035) ** 2));
+    const r = 3 + 8 * Math.exp(-(((ph - 0.62) / 0.035) ** 2));
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(255,255,255,${Math.min(1, gl)})`); g.addColorStop(0.3, `rgba(200,220,255,${0.3 * gl})`); g.addColorStop(1, 'rgba(160,190,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  // Small moon beside the planet, lit from the left.
+  {
+    const mx = 820, my = 118, mr = 11;
+    ctx.globalCompositeOperation = 'source-over';
+    const g = ctx.createRadialGradient(mx - mr * 0.6, my - mr * 0.3, 0, mx, my, mr * 1.1);
+    g.addColorStop(0, '#fff4e4'); g.addColorStop(0.45, '#d8c8b8'); g.addColorStop(0.8, '#3a3048'); g.addColorStop(1, '#141020');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(mx, my, mr, 0, TAU); ctx.fill();
+    ctx.globalCompositeOperation = 'lighter';
+    const h = ctx.createRadialGradient(mx - 3, my, 0, mx, my, 34);
+    h.addColorStop(0, 'rgba(255,240,220,0.25)'); h.addColorStop(1, 'rgba(255,240,220,0)');
+    ctx.fillStyle = h; ctx.fillRect(mx - 34, my - 34, 68, 68);
+  }
+
+  // Planet and rings, per pixel.
+  const d = bimg.data;
+  const rotU = ph * TW; // one texture repeat per loop
+  for (let j = 0; j < BH; j++) {
+    for (let i = 0; i < BW; i++) {
+      const sx = BX0 + i + 0.5 - PX, sy = BY0 + j + 0.5 - PY;
+      const lx = (sx * cr + sy * sr) / PR, ly = (-sx * sr + sy * cr) / PR;
+      let pr = 0, pg = 0, pb = 0, pa = 0, pz = -1;
+      const rr = lx * lx + ly * ly;
+      if (rr < 1.03) {
+        const nz = Math.sqrt(Math.max(0, 1 - rr));
+        pz = nz;
+        const n = [lx, ly, nz];
+        const sinLat = dot(n, Pn), lon = Math.atan2(lx, dot(n, E2));
+        const u = (lon * K / TAU) * TW + rotU, v = (Math.asin(clamp(sinLat, -1, 1)) / Math.PI + 0.5) * (TH - 1);
+        texAt(u, v, tc);
+        const ndl = dot(n, sunS);
+        let lit = smooth(-0.05, 0.3, ndl) * (0.3 + 0.8 * Math.pow(clamp(ndl), 0.7));
+        // ring shadow
+        const s = -sinLat / SP;
+        if (s > 0) {
+          const hx = lx + s * sunS[0], hy = ly + s * sunS[1], hz = nz + s * sunS[2];
+          const ri = ringAt(Math.sqrt(hx * hx + hy * hy + hz * hz));
+          if (ri >= 0) lit *= 1 - 0.82 * ringD[ri];
+        }
+        const limb = Math.pow(nz, 0.35);
+        const term = Math.exp(-(((ndl - 0.04) / 0.12) ** 2));
+        pr = tc[0] * lit * limb + term * 22 * limb; pg = tc[1] * lit * limb + term * 6 * limb; pb = tc[2] * lit * limb + term * 8 * limb;
+        // night side: faint ring-shine
+        const night = 1 - smooth(-0.1, 0.1, ndl);
+        pr += night * (14 + tc[0] * 0.035) * limb; pg += night * (10 + tc[1] * 0.025) * limb; pb += night * (30 + tc[2] * 0.02) * limb;
+        // thin lit atmosphere on the limb
+        const rim = Math.pow(1 - nz, 3) * smooth(-0.1, 0.4, ndl);
+        pr += rim * 180; pg += rim * 150; pb += rim * 120;
+        pa = clamp((1 - Math.sqrt(rr)) * PR + 0.5);
+      }
+      // ring sample
+      let ra = 0, rcr = 0, rcg = 0, rcb = 0, rz = 0;
+      const vv = ly / SINI;
+      const rad = Math.sqrt(lx * lx + vv * vv);
+      const ri = ringAt(rad);
+      if (ri >= 0) {
+        rz = vv * COSI;
+        const q = [lx, vv * SINI, rz];
+        const b = dot(q, sunS), c = rad * rad - 1, disc = b * b - c;
+        let sh = 1;
+        if (disc > 0 && b < 0) sh = 0.12 + 0.88 * (1 - smooth(0, 0.02, disc));
+        const phi = Math.atan2(vv, lx);
+        const bin = Math.floor(rad * 90);
+        const sp = 1 + 0.09 * Math.sin(TAU * (1 + (bin % 3)) * ph + hash(bin) * TAU + 3 * phi);
+        const col = ringC[ri];
+        const lit = 0.35 + 0.75 * SP;
+        rcr = col[0] * lit * sh * sp; rcg = col[1] * lit * sh * sp; rcb = col[2] * lit * sh * sp;
+        ra = ringD[ri] * 0.9;
+      }
+      let r, g, bb, a;
+      if (pa > 0 && (ra === 0 || rz < pz)) {
+        // planet in front of (or without) ring: ring only shows outside the disc
+        r = pr * pa + rcr * ra * (1 - pa); g = pg * pa + rcg * ra * (1 - pa); bb = pb * pa + rcb * ra * (1 - pa);
+        a = pa + ra * (1 - pa);
+      } else if (ra > 0) {
+        // ring in front of the planet (or no planet)
+        r = rcr * ra + pr * pa * (1 - ra); g = rcg * ra + pg * pa * (1 - ra); bb = rcb * ra + pb * pa * (1 - ra);
+        a = ra + pa * (1 - ra);
+      } else { r = g = bb = a = 0; }
+      const o = (j * BW + i) * 4;
+      if (a > 0.001) { d[o] = r / a; d[o + 1] = g / a; d[o + 2] = bb / a; d[o + 3] = a * 255; } else d[o + 3] = 0;
+    }
+  }
+  bx.putImageData(bimg, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
+  // soft glow around the planet, then the body
+  {
+    const g = ctx.createRadialGradient(PX, PY, PR * 0.9, PX, PY, PR * 1.6);
+    g.addColorStop(0, 'rgba(227,163,90,0.18)'); g.addColorStop(1, 'rgba(227,163,90,0)');
+    ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.drawImage(body, BX0, BY0);
+
+  // Ground and drifting dust.
+  ctx.drawImage(ground, 0, 0);
+  ctx.globalCompositeOperation = 'lighter';
+  for (const m of motes) {
+    const x = m.x + m.ax * Math.sin(TAU * m.kx * ph + m.p), y = m.y + m.ay * Math.sin(TAU * m.ky * ph + m.q);
+    const a = m.b * (0.6 + 0.4 * Math.sin(TAU * ph * 2 + m.p));
+    const g = ctx.createRadialGradient(x, y, 0, x, y, m.r * 2.5);
+    g.addColorStop(0, `rgba(190,205,255,${a})`); g.addColorStop(1, 'rgba(190,205,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - m.r * 2.5, y - m.r * 2.5, m.r * 5, m.r * 5);
+  }
+  // mast beacon, blinks twice per loop
+  {
+    const bx0 = 168, by0 = HZ(168) - 62;
+    const a = Math.pow(Math.max(0, Math.sin(TAU * 2 * ph)), 6);
+    const g = ctx.createRadialGradient(bx0, by0, 0, bx0, by0, 14);
+    g.addColorStop(0, `rgba(255,220,210,${0.2 + 0.8 * a})`); g.addColorStop(0.25, `rgba(255,70,60,${0.15 + 0.6 * a})`); g.addColorStop(1, 'rgba(255,60,50,0)');
+    ctx.fillStyle = g; ctx.fillRect(bx0 - 14, by0 - 14, 28, 28);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  bloom(ctx, 0.35, 6);
+  vignette(ctx, 0.5, 0.6);
+};
+</script>

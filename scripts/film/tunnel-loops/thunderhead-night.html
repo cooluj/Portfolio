@@ -1,0 +1,340 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Distant storm at night</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c" width="960" height="600"></canvas>
+<script src="lib.js"></script>
+<script>
+// A prairie at night with a farmhouse, a windmill and a fence line. On the horizon an anvil storm is lit from
+// inside by lightning: three events at fixed times, each a few quick pulses on a different lobe, none near t = 0
+// or t = 5. Rain shafts scroll down by one tile per loop, the three-blade rotor turns a third of a turn (which
+// repeats by symmetry), and stars and fireflies run on integer-cycle sines.
+const { T, TAU, rng, fbm, noise3, clamp, smooth, mix, mixc, ramp, canvas, rgba, bloom, vignette } = L;
+const W = 960, H = 600, LW = 480, LH = 300, HZ = 222;
+const ctx = document.getElementById('c').getContext('2d');
+const R = rng(53);
+const field = canvas(LW, LH), fx = field.getContext('2d'), img = fx.createImageData(LW, LH);
+const hex = (s) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
+
+// Flash envelopes. Each event: [time, lobe, pulses [offset, amplitude]].
+const EVENTS = [
+  { t: 0.7, lobe: 0, p: [[0, 0.75], [0.17, 0.5], [0.33, 0.7]] },
+  { t: 2.1, lobe: 1, p: [[0, 0.9], [0.13, 0.55], [0.27, 1], [0.5, 0.45]], bolt: true },
+  { t: 3.9, lobe: 2, p: [[0, 0.8], [0.15, 1], [0.3, 0.5]], crawl: true },
+];
+// Attack 30 ms, decay 100 ms: long enough that every pulse lands on two or three frames at 30 fps.
+const pulse = (dt) => (dt < 0 || dt > 0.75 ? 0 : dt < 0.03 ? dt / 0.03 : Math.exp(-(dt - 0.03) / 0.1));
+function flashes(t) {
+  return EVENTS.map((e) => Math.min(1.3, e.p.reduce((s, [o, a]) => s + a * pulse(t - e.t - o), 0)));
+}
+
+// Sky, static.
+const sky = [[0, hex('#0a0e2a')], [0.55, hex('#141640')], [0.85, hex('#1d1a48')], [1, hex('#2a2552')]];
+const skyBuf = new Float32Array(LW * LH * 3);
+for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) {
+  const u = x / LW;
+  let c;
+  if (y < HZ) {
+    c = ramp(sky, y / HZ);
+    // Faint band of the galaxy, top left.
+    const band = Math.exp(-(((y - (150 - u * 260)) / 34) ** 2)) * (0.5 + 0.5 * fbm(x * 0.03, y * 0.03, 9, 4));
+    c = mixc(c, hex('#3a3a78'), clamp(band * 0.5) * (1 - smooth(0.4, 0.75, u)));
+  } else {
+    const s = (y - HZ) / (LH - HZ);
+    c = mixc(hex('#16132e'), hex('#07060f'), smooth(0, 0.35, s));
+  }
+  const o = (y * LW + x) * 3; skyBuf[o] = c[0]; skyBuf[o + 1] = c[1]; skyBuf[o + 2] = c[2];
+}
+const stars = Array.from({ length: 420 }, () => ({ x: Math.floor(R() * LW), y: Math.floor(Math.pow(R(), 1.3) * (HZ - 8)), b: 0.2 + Math.pow(R(), 4) * 0.8, k: 1 + Math.floor(R() * 4), p: R() * TAU }));
+const starBuf = new Float32Array(LW * LH);
+
+// The storm: a tower under a wide anvil, base raised above the horizon so rain shafts hang beneath it.
+const BASE = 178;
+const CX0 = 110, CX1 = 480, CY0 = 18, CY1 = BASE + 14, CWd = CX1 - CX0, CHt = CY1 - CY0;
+const N = CWd * CHt;
+const cNrm = new Float32Array(N * 3), cTw = new Uint8Array(N);
+const cA = new Float32Array(N), cTop = new Float32Array(N), cLobe = new Float32Array(N * 3), cTex = new Float32Array(N), cEdge = new Float32Array(N);
+const LOBES = [{ x: 205, y: 66, r: 75 }, { x: 318, y: 128, r: 72 }, { x: 425, y: 60, r: 90 }];
+// Tower: a union of spheres (columns with billowed domes), rendered with a z-buffer.
+const blobs = [];
+const towers = [
+  { x: 322, top: 20, r: 34, z: 50 }, { x: 292, top: 74, r: 34, z: 30 }, { x: 352, top: 66, r: 36, z: 34 },
+  { x: 268, top: 116, r: 28, z: 10 }, { x: 382, top: 112, r: 30, z: 12 }, { x: 320, top: 104, r: 44, z: 70 },
+];
+for (const tw of towers) {
+  for (let y = BASE - 6; y > tw.top + tw.r * 0.9; y -= tw.r * 0.45) blobs.push({ x: tw.x + (R() - 0.5) * tw.r * 0.4, y, r: tw.r * (0.85 + 0.25 * R()), z: tw.z });
+  const cy = tw.top + tw.r * 0.95;
+  blobs.push({ x: tw.x, y: cy, r: tw.r, z: tw.z });
+  const nb = Math.round(tw.r * 0.5);
+  for (let k = 0; k < nb; k++) {
+    const a = -Math.PI * (k + 0.5) / nb + (R() - 0.5) * 0.3;
+    const rr = tw.r * (0.28 + 0.2 * R());
+    const dist = tw.r * 0.86 - rr * 0.3;
+    blobs.push({ x: tw.x + Math.cos(a) * dist, y: cy + Math.sin(a) * dist, r: rr, z: tw.z + tw.r * 0.5 * Math.abs(Math.sin(a)) });
+  }
+  for (let y = cy + tw.r * 0.4; y < BASE - 6; y += 12 + R() * 8) for (const side of [-1, 1]) blobs.push({ x: tw.x + side * (tw.r * 0.92 + R() * 4), y, r: 8 + R() * 9, z: tw.z - 6 });
+}
+for (let x = 236; x < 410; x += 12) blobs.push({ x: x + R() * 6, y: BASE - 8 + R() * 5, r: 12 + R() * 8, z: R() * 20 });
+// Mammatus pouches hanging under the anvil's overhang.
+for (let k = 0; k < 14; k++) {
+  const left = k < 5, x = left ? 200 + R() * 50 : 396 + R() * 44;
+  const span = (x - 150) / 320;
+  const by = 92 - 46 * Math.pow(Math.abs(span - 0.42) * 2, 1.6);
+  blobs.push({ x, y: by - 3 + R() * 4, r: 4 + R() * 4, z: -30 });
+}
+function anvilD(x, y) {
+  const L0 = 140, R0 = 476, span = (x - L0) / (R0 - L0);
+  const top = 30 + 40 * Math.pow(Math.abs(span - 0.45), 2);
+  const bottom = 92 - 46 * Math.pow(Math.abs(span - 0.42) * 2, 1.6);
+  return Math.min(y - top, bottom - y, (x - L0) * 0.5, (R0 - x) * 0.3) / 7;
+}
+for (let j = 0; j < CHt; j++) for (let i = 0; i < CWd; i++) {
+  const x0 = CX0 + i, y0 = CY0 + j, k = j * CWd + i;
+  const x = x0 + 4 * fbm(x0 * 0.05, y0 * 0.05, 2.2, 3), y = y0 + 4 * fbm(x0 * 0.05 + 5, y0 * 0.05, 3.1, 3);
+  let best = -1e9, sd = -1e9, nx = 0, ny = -0.4, nz = 0.9;
+  for (const b of blobs) {
+    const dx = x - b.x, dy = y - b.y; if (Math.abs(dx) > b.r + 2 || Math.abs(dy) > b.r + 2) continue;
+    const d2 = dx * dx + dy * dy, s2 = b.r - Math.sqrt(d2);
+    if (s2 > sd) sd = s2;
+    if (s2 > 0) { const h = Math.sqrt(b.r * b.r - d2), zf = b.z + h; if (zf > best) { best = zf; nx = dx / b.r; ny = dy / b.r; nz = h / b.r; } }
+  }
+  // The anvil: fibrous, stretched along the wind.
+  const ad = anvilD(x0 + 6 * fbm(x0 * 0.02, y0 * 0.08, 4.4, 3), y0) + 0.8 * fbm(x0 * 0.025, y0 * 0.16, 5.5, 4);
+  const aTower = smooth(-0.8, 1.6, sd), aAnv = smooth(-0.2, 0.6, ad);
+  cA[k] = Math.max(aTower, aAnv);
+  const tower = aTower >= aAnv && best > -1e9;
+  if (!tower) { nx = 0; ny = -smooth(1.5, 0, ad) * 0.7; nz = Math.sqrt(1 - ny * ny); }
+  cNrm[k * 3] = nx; cNrm[k * 3 + 1] = ny; cNrm[k * 3 + 2] = nz; cTw[k] = tower ? 1 : 0;
+  cEdge[k] = tower ? 0 : 0.45 + 0.55 * smooth(1.2, 0, ad);
+  cTex[k] = clamp(0.6 + 0.9 * fbm(x0 * (tower ? 0.07 : 0.03), y0 * (tower ? 0.07 : 0.14), 11.1, 4), 0.1, 1.6);
+  LOBES.forEach((l, li) => {
+    const dd = Math.hypot((x0 - l.x) / l.r, (y0 - l.y) / (l.r * 0.75)) * (1 + 0.7 * fbm(x0 * 0.03 + li * 7, y0 * 0.03, 12.5 + li, 3));
+    cLobe[k * 3 + li] = Math.exp(-dd * dd * 1.4);
+  });
+}
+// Blur the tower normals so lobes melt into each other, then add a fine bump and derive the lighting terms.
+{
+  const tmp = new Float32Array(cNrm.length);
+  for (let pass = 0; pass < 2; pass++) {
+    for (let j = 0; j < CHt; j++) for (let i = 0; i < CWd; i++) {
+      const k = j * CWd + i;
+      let sx = 0, sy = 0, sz = 0;
+      for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) {
+        const jj = Math.min(CHt - 1, Math.max(0, j + dj)), ii = Math.min(CWd - 1, Math.max(0, i + di)), q = jj * CWd + ii;
+        sx += cNrm[q * 3]; sy += cNrm[q * 3 + 1]; sz += cNrm[q * 3 + 2];
+      }
+      const l = Math.hypot(sx, sy, sz) || 1;
+      tmp[k * 3] = sx / l; tmp[k * 3 + 1] = sy / l; tmp[k * 3 + 2] = sz / l;
+    }
+    cNrm.set(tmp);
+  }
+  for (let j = 0; j < CHt; j++) for (let i = 0; i < CWd; i++) {
+    const k = j * CWd + i, x0 = CX0 + i, y0 = CY0 + j, e = 0.8, fq = 0.15;
+    const bx = fbm((x0 + e) * fq, y0 * fq, 8.1, 3) - fbm((x0 - e) * fq, y0 * fq, 8.1, 3);
+    const by = fbm(x0 * fq, (y0 + e) * fq, 8.1, 3) - fbm(x0 * fq, (y0 - e) * fq, 8.1, 3);
+    let nx = cNrm[k * 3] + bx * 0.6, ny = cNrm[k * 3 + 1] + by * 0.6, nz = cNrm[k * 3 + 2];
+    const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+    if (cTw[k]) cEdge[k] = 0.15 + 1.1 * (1 - nz);
+    cTop[k] = smooth(-0.1, 0.8, -ny - 0.3 * nx) * (0.7 + 0.3 * fbm(x0 * 0.08, y0 * 0.08, 7.7, 3));
+  }
+}
+
+// Rain shafts under the base: x-ranges at the base and their slant. Texture is periodic in y.
+const SHAFTS = [{ x0: 246, x1: 280, a: 0.45 }, { x0: 290, x1: 350, a: 0.6 }, { x0: 360, x1: 388, a: 0.4 }, { x0: 396, x1: 424, a: 0.5 }];
+const RT = 60; // rain tile height in low-res rows
+function rainTex(u, y, t) {
+  const yy = y - (RT * t) / T; // scrolls down by one tile per loop
+  const a = (TAU * yy) / RT, r = (RT * 0.05) / TAU;
+  return noise3(u * 0.55, Math.cos(a) * r, Math.sin(a) * r) * 0.6 + noise3(u * 1.4, Math.cos(a) * r * 2 + 4, Math.sin(a) * r * 2) * 0.4 + noise3(u * 0.12, 3.3, Math.sin(a) * r * 0.5) * 0.4;
+}
+
+// Lightning bolt and anvil crawler, generated once.
+function boltPath(x, y, x1, y1, n, jit, rr) {
+  const pts = [[x, y]];
+  for (let k = 1; k <= n; k++) {
+    const s = k / n;
+    pts.push([mix(x, x1, s) + (k < n ? (rr() - 0.5) * jit : 0), mix(y, y1, s) + (k < n ? (rr() - 0.3) * jit * 0.4 : 0)]);
+  }
+  return pts;
+}
+const RB = rng(99);
+const bolt = boltPath(650, 360, 612, 446, 12, 30, RB);
+const boltBranches = [boltPath(...bolt[4], 580, 420, 6, 18, RB), boltPath(...bolt[7], 660, 436, 5, 16, RB)];
+const crawl = [boltPath(740, 122, 900, 104, 14, 26, RB), boltPath(800, 116, 840, 170, 7, 18, RB), boltPath(860, 108, 930, 140, 6, 16, RB)];
+function strokePath(pts, w, col, a) {
+  ctx.strokeStyle = rgba(col, a); ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) ctx.lineTo(p[0], p[1]); ctx.stroke();
+}
+
+// Silhouettes: farmhouse, a tree, fence, the windmill tower (its rotor is drawn per frame), grass.
+const GROUND = '#07060f';
+const sil = canvas(W, H);
+const WM = { x: 700, y: 318, r: 50 };
+const houseWin = [{ x: 196, y: 404, w: 16, h: 20, a: 1 }, { x: 244, y: 408, w: 12, h: 15, a: 0.45 }];
+{
+  const g = sil.getContext('2d');
+  g.fillStyle = GROUND; g.strokeStyle = GROUND;
+  // Ground rises slightly toward the camera.
+  g.beginPath(); g.moveTo(0, 462);
+  for (let x = 0; x <= W; x += 10) g.lineTo(x, 452 + 10 * Math.sin(x / 210 + 1) + 4 * fbm(x / 40, 1, 1, 3));
+  g.lineTo(W, H); g.lineTo(0, H); g.closePath(); g.fill();
+  // Tree behind the house.
+  for (let k = 0; k < 40; k++) { const a = R() * TAU, rr = R() * 40; g.beginPath(); g.arc(112 + Math.cos(a) * rr * 1.1, 372 + Math.sin(a) * rr * 0.9, 14 + R() * 12, 0, TAU); g.fill(); }
+  g.fillRect(108, 380, 8, 80);
+  // House: main block, gable roof, a lower wing, chimney, porch.
+  g.fillRect(166, 388, 108, 72);
+  g.beginPath(); g.moveTo(158, 392); g.lineTo(220, 344); g.lineTo(282, 392); g.closePath(); g.fill();
+  g.fillRect(250, 352, 12, 30);
+  g.fillRect(274, 412, 64, 48);
+  g.beginPath(); g.moveTo(270, 416); g.lineTo(342, 400); g.lineTo(342, 416); g.closePath(); g.fill();
+  g.fillRect(140, 428, 30, 4); g.fillRect(142, 428, 3, 30); g.fillRect(166, 428, 3, 30);
+  // Windmill lattice tower.
+  g.lineWidth = 3.2;
+  g.beginPath(); g.moveTo(WM.x - 6, WM.y + 6); g.lineTo(WM.x - 30, 462); g.moveTo(WM.x + 6, WM.y + 6); g.lineTo(WM.x + 30, 462); g.stroke();
+  g.lineWidth = 1.6;
+  for (let k = 0; k < 6; k++) {
+    const y0 = WM.y + 20 + k * 24, y1 = y0 + 24, w0 = 6 + (24 * (y0 - WM.y)) / (462 - WM.y), w1 = 6 + (24 * (y1 - WM.y)) / (462 - WM.y);
+    g.beginPath(); g.moveTo(WM.x - w0, y0); g.lineTo(WM.x + w1, y1); g.moveTo(WM.x + w0, y0); g.lineTo(WM.x - w1, y1); g.moveTo(WM.x - w0, y0); g.lineTo(WM.x + w0, y0); g.stroke();
+  }
+  g.fillRect(WM.x - 10, WM.y - 4, 20, 12);
+  g.beginPath(); g.moveTo(WM.x + 8, WM.y + 1); g.lineTo(WM.x + 58, WM.y - 2); g.lineTo(WM.x + 62, WM.y - 18); g.lineTo(WM.x + 76, WM.y - 18); g.lineTo(WM.x + 76, WM.y + 14); g.lineTo(WM.x + 62, WM.y + 12); g.lineTo(WM.x + 58, WM.y + 3); g.closePath(); g.fill();
+  // A water trough at its foot.
+  g.fillRect(724, 448, 48, 14);
+  // Fence line receding from the lower right toward the house.
+  const posts = [];
+  for (let k = 0; k < 16; k++) { const s = Math.pow(k / 15, 1.6); posts.push([mix(W + 30, 330, s), mix(560, 466, s), mix(70, 16, s)]); }
+  g.lineWidth = 1.4;
+  for (const off of [0.35, 0.7]) { g.beginPath(); posts.forEach(([x, y, h], i) => { const py = y - h * off; i ? g.lineTo(x, py) : g.moveTo(x, py); }); g.stroke(); }
+  for (const [x, y, h] of posts) { g.lineWidth = Math.max(2, h / 12); g.beginPath(); g.moveTo(x, y + 4); g.lineTo(x + h * 0.02, y - h); g.stroke(); }
+  // Grass along the bottom.
+  g.lineWidth = 1.6;
+  for (let k = 0; k < 520; k++) {
+    const x = R() * W, y = H - Math.pow(R(), 2) * 70, h = 8 + R() * 26 * (1 - (H - y) / 90);
+    g.beginPath(); g.moveTo(x, y + 4); g.quadraticCurveTo(x + (R() - 0.5) * 8, y - h * 0.6, x + (R() - 0.5) * 14, y - h); g.stroke();
+  }
+}
+
+const flies = Array.from({ length: 12 }, () => ({ x: 380 + R() * 560, y: 500 + R() * 90, ax: 8 + R() * 16, ay: 4 + R() * 8, kx: 1 + Math.floor(R() * 2), ky: 1 + Math.floor(R() * 3), b: 2 + Math.floor(R() * 3), p: R() * TAU }));
+
+window.__render = (t) => {
+  const ph = (TAU * t) / T;
+  const F = flashes(t);
+  const fAll = Math.min(1.2, F[0] * 0.6 + F[1] + F[2] * 0.7);
+  starBuf.fill(0);
+  for (const s of stars) starBuf[s.y * LW + s.x] += s.b * (0.55 + 0.45 * Math.sin(ph * s.k + s.p));
+  const d = img.data;
+  for (let y = 0; y < LH; y++) {
+    for (let x = 0; x < LW; x++) {
+      const i = y * LW + x, o3 = i * 3;
+      let c = [skyBuf[o3], skyBuf[o3 + 1], skyBuf[o3 + 2]];
+      let occl = 0;
+      // Glow of the flashes on the sky round the storm.
+      if (fAll > 0.001 && y < HZ) {
+        let gsum = 0;
+        LOBES.forEach((l, li) => { if (F[li] > 0) gsum += F[li] * Math.exp(-(((x - l.x) / 170) ** 2) - (((y - l.y) / 120) ** 2)); });
+        c = mixc(c, hex('#6a5ab8'), clamp(gsum * 0.35));
+      }
+      // Rain shafts.
+      if (y >= BASE - 20 && y < HZ) {
+        const s = (y - BASE + 20) / (HZ - BASE + 20);
+        for (const sh of SHAFTS) {
+          const sp = 1 + s * 0.5, mid = (sh.x0 + sh.x1) / 2, u = x - (y - BASE) * 0.42, uu = mid + (u - mid) / sp;
+          if (uu < sh.x0 - 12 || uu > sh.x1 + 12) continue;
+          const m = smooth(sh.x0 - 12, sh.x0 + 8, uu) * (1 - smooth(sh.x1 - 8, sh.x1 + 12, uu));
+          const tex = rainTex(u, y, t);
+          const a = m * sh.a * (0.25 + 0.75 * smooth(-0.35, 0.45, tex)) * (1 - smooth(0.6, 1.02, s)) * smooth(0, 0.3, s);
+          const lit = 0.9 * F[1] * Math.exp(-(((u - 318) / 90) ** 2)) + 0.3 * F[0] + 0.4 * F[2];
+          c = mixc(c, mixc(hex('#4a4880'), hex('#b8acf0'), clamp(lit)), a);
+          occl = Math.max(occl, a);
+        }
+      }
+      // The storm cloud.
+      if (x >= CX0 && y >= CY0 && y < CY1) {
+        const k = (y - CY0) * CWd + (x - CX0);
+        const a = cA[k];
+        if (a > 0) {
+          let cc = mixc(hex('#191640'), hex('#2e2858'), smooth(BASE, 50, y));
+          cc = mixc(cc, hex('#4c4790'), cTop[k] * 0.34);
+          let L1 = 0;
+          for (let li = 0; li < 3; li++) L1 += F[li] * cLobe[k * 3 + li];
+          // Light from inside: the rims of lobes and thin parts glow, the seams between lobes stay darker.
+          L1 = (L1 * (0.55 + 0.9 * cEdge[k]) + fAll * 0.12) * cTex[k];
+          cc = mixc(cc, hex('#8a78e0'), clamp(L1 * 1.6));
+          cc = mixc(cc, hex('#c9bcff'), clamp((L1 - 0.4) * 1.8));
+          cc = mixc(cc, hex('#f6f2ff'), clamp((L1 - 0.85) * 1.6));
+          c = mixc(c, cc, a);
+          occl = Math.max(occl, a);
+        }
+      }
+      if (y >= HZ) {
+        // The prairie catches the flashes faintly.
+        c = mixc(c, hex('#3a3570'), fAll * 0.35 * (1 - smooth(0, 60, y - HZ)));
+      }
+      const sb = starBuf[i] * (1 - occl) * (1 - fAll * 0.6) * (y < HZ ? 1 : 0) * smooth(HZ, HZ - 40, y);
+      const o = i * 4;
+      d[o] = c[0] + sb * 220; d[o + 1] = c[1] + sb * 225; d[o + 2] = c[2] + sb * 255; d[o + 3] = 255;
+    }
+  }
+  fx.putImageData(img, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(field, 0, 0, W, H);
+
+  // Bolt to the ground during the second event, crawler across the anvil during the third.
+  ctx.globalCompositeOperation = 'lighter';
+  const fb = clamp(F[1] - 0.25);
+  if (fb > 0) {
+    strokePath(bolt, 10, [150, 130, 255], 0.18 * fb);
+    strokePath(bolt, 4, [210, 200, 255], 0.5 * fb);
+    strokePath(bolt, 1.6, [255, 255, 255], fb);
+    for (const b of boltBranches) { strokePath(b, 3, [190, 180, 255], 0.35 * fb); strokePath(b, 1, [255, 255, 255], 0.7 * fb); }
+  }
+  const fc = clamp(F[2] - 0.2);
+  if (fc > 0) for (const b of crawl) { strokePath(b, 4, [190, 170, 255], 0.25 * fc); strokePath(b, 1.2, [250, 245, 255], 0.75 * fc); }
+  ctx.globalCompositeOperation = 'source-over';
+  bloom(ctx, 0.55, 7, 'brightness(0.8) contrast(2.2)');
+
+  // Silhouettes, then the lit window, the rotor and fireflies.
+  ctx.drawImage(sil, 0, 0);
+  ctx.globalCompositeOperation = 'lighter';
+  for (const wdw of houseWin) {
+    const a = wdw.a * (0.92 + 0.08 * Math.sin(ph * 3 + wdw.x));
+    ctx.fillStyle = rgba(hex('#ffb866'), a); ctx.fillRect(wdw.x, wdw.y, wdw.w, wdw.h);
+    ctx.fillStyle = rgba([40, 20, 10], 1); ctx.fillRect(wdw.x + wdw.w / 2 - 0.8, wdw.y, 1.6, wdw.h); ctx.fillRect(wdw.x, wdw.y + wdw.h / 2 - 0.8, wdw.w, 1.6);
+    const cx = wdw.x + wdw.w / 2, cy = wdw.y + wdw.h / 2;
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 46);
+    g.addColorStop(0, rgba(hex('#ffb866'), 0.28 * a)); g.addColorStop(1, rgba(hex('#ff9a40'), 0));
+    ctx.fillStyle = g; ctx.fillRect(cx - 46, cy - 46, 92, 92);
+  }
+  // Light spilling onto the ground under the main window.
+  {
+    const g = ctx.createRadialGradient(204, 470, 0, 204, 470, 60);
+    g.addColorStop(0, 'rgba(255,170,90,0.12)'); g.addColorStop(1, 'rgba(255,150,80,0)');
+    ctx.save(); ctx.translate(0, 470); ctx.scale(1, 0.3); ctx.translate(0, -470);
+    ctx.fillStyle = g; ctx.fillRect(140, 410, 130, 120); ctx.restore();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = GROUND; ctx.strokeStyle = GROUND;
+  const rot = 0.3 + (TAU / 3) * (t / T);
+  ctx.save(); ctx.translate(WM.x, WM.y);
+  for (let b = 0; b < 3; b++) {
+    const a = rot + (b * TAU) / 3;
+    ctx.save(); ctx.rotate(a);
+    ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(WM.r, -7); ctx.quadraticCurveTo(WM.r + 4, 0, WM.r, 4); ctx.lineTo(0, 3); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  ctx.beginPath(); ctx.arc(0, 0, 6, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const f of flies) {
+    const x = f.x + f.ax * Math.sin(ph * f.kx + f.p), y = f.y + f.ay * Math.sin(ph * f.ky + f.p * 1.7);
+    const a = Math.pow(Math.max(0, Math.sin(ph * f.b + f.p)), 3);
+    if (a < 0.02) continue;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, 10);
+    g.addColorStop(0, `rgba(255,236,150,${a})`); g.addColorStop(0.25, `rgba(220,240,120,${0.35 * a})`); g.addColorStop(1, 'rgba(200,230,100,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - 10, y - 10, 20, 20);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  vignette(ctx, 0.5, 0.55);
+};
+</script>

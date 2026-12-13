@@ -1,0 +1,287 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Snow under a streetlamp</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c" width="960" height="600"></canvas>
+<script src="lib.js"></script>
+<script>
+// A quiet corner on a winter night. One old streetlamp throws a warm cone onto fresh snow; outside it everything
+// is blue. Three depths of flakes fall on wrapped paths that travel exactly one or two frame heights per loop,
+// swaying on integer-frequency sines; flakes inside the cone are lit warm. The halo breathes once a loop and
+// sparkles on the snow twinkle on integer sines.
+const { T, TAU, rng, fbm, clamp, smooth, mix, mixc, canvas, rgba, bloom, vignette } = L;
+const W = 960, H = 600;
+const ctx = document.getElementById('c').getContext('2d');
+const R = rng(77);
+const hex = (s) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
+const LAMP = { x: 372, y: 196 };      // centre of the lantern glass
+const POOL = { x: 392, y: 520, rx: 250, ry: 62 };
+// Warmth of the lamp light at a point: inside the cone below the lantern, and near the lantern itself.
+function warmth(x, y) {
+  const dy = y - LAMP.y, dx = x - LAMP.x;
+  const near = Math.exp(-(dx * dx + dy * dy) / (2 * 70 * 70));
+  if (dy <= 0) return near;
+  const spread = Math.abs(dx) / (dy * 0.78 + 18);
+  const cone = (1 - smooth(0.7, 1.05, spread)) * Math.exp(-dy / 520);
+  return clamp(Math.max(near, cone * 0.9));
+}
+const SNOW_SH = hex('#5d78a8'), SNOW_LIT = hex('#ffe2b0'), SIL = hex('#0a1126');
+
+// Static scene behind the falling snow.
+const bg = canvas(W, H);
+{
+  const g = bg.getContext('2d');
+  const sky = g.createLinearGradient(0, 0, 0, 420);
+  sky.addColorStop(0, '#0b1430'); sky.addColorStop(0.6, '#182a52'); sky.addColorStop(1, '#22355e');
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  // Low snow clouds, faintly lit from the town below.
+  const cl = canvas(240, 110), cg = cl.getContext('2d'), id = cg.createImageData(240, 110);
+  for (let y = 0; y < 110; y++) for (let x = 0; x < 240; x++) {
+    const n = fbm(x * 0.03, y * 0.07, 2.5, 5), a = smooth(-0.05, 0.4, n) * 0.5;
+    const o = (y * 240 + x) * 4; id.data[o] = 60; id.data[o + 1] = 80; id.data[o + 2] = 130; id.data[o + 3] = a * 255;
+  }
+  cg.putImageData(id, 0, 0); g.drawImage(cl, 0, 0, W, 440);
+  // Row houses: gables, snow on the roofs, a few lit windows.
+  const houses = [
+    { x: -20, w: 190, roof: 238, peak: 196 }, { x: 170, w: 170, roof: 262, peak: 222 }, { x: 340, w: 200, roof: 232, peak: 186 },
+    { x: 540, w: 180, roof: 254, peak: 212 }, { x: 720, w: 260, roof: 228, peak: 180 },
+  ];
+  const wins = [];
+  houses.forEach((h, hi) => {
+    const tone = 15 + (hi % 2) * 5;
+    g.fillStyle = `rgb(${tone},${tone + 12},${tone + 38})`;
+    g.fillRect(h.x, h.roof, h.w, 430 - h.roof);
+    g.beginPath(); g.moveTo(h.x - 8, h.roof + 2); g.lineTo(h.x + h.w / 2, h.peak); g.lineTo(h.x + h.w + 8, h.roof + 2); g.closePath(); g.fill();
+    if (hi % 2 === 0) g.fillRect(h.x + h.w * 0.72, h.peak + 6, 16, 40);
+    // Snow on the roof slopes, thick at the eaves.
+    g.fillStyle = '#6a84b6';
+    g.beginPath(); g.moveTo(h.x - 10, h.roof + 4); g.lineTo(h.x + h.w / 2, h.peak - 5); g.lineTo(h.x + h.w + 10, h.roof + 4);
+    g.lineTo(h.x + h.w + 6, h.roof + 9); g.lineTo(h.x + h.w / 2, h.peak + 5); g.lineTo(h.x - 6, h.roof + 9); g.closePath(); g.fill();
+    if (hi % 2 === 0) { g.fillRect(h.x + h.w * 0.72 - 2, h.peak + 2, 20, 6); }
+    for (let r = 0; r < 2; r++) for (let c = 0; c < Math.floor(h.w / 46); c++) {
+      const wx = h.x + 20 + c * 46, wy = h.roof + 26 + r * 60;
+      if (wy > 380) continue;
+      const lit = R() < 0.07;
+      wins.push({ x: wx, y: wy, lit });
+    }
+  });
+  wins[2].lit = true; wins[11].lit = true; wins[18].lit = true;
+  for (const w of wins) {
+    if (w.lit) {
+      const gl = g.createRadialGradient(w.x + 11, w.y + 15, 0, w.x + 11, w.y + 15, 60);
+      gl.addColorStop(0, 'rgba(255,194,122,0.28)'); gl.addColorStop(1, 'rgba(255,170,90,0)');
+      g.fillStyle = gl; g.fillRect(w.x - 50, w.y - 45, 122, 120);
+      g.fillStyle = '#ffc27a'; g.fillRect(w.x, w.y, 22, 30);
+      g.fillStyle = 'rgba(120,60,30,0.8)'; g.fillRect(w.x + 10, w.y, 2, 30); g.fillRect(w.x, w.y + 13, 22, 2);
+    } else {
+      g.fillStyle = '#0c1430'; g.fillRect(w.x, w.y, 22, 30);
+    }
+    g.fillStyle = '#5a72a4'; g.fillRect(w.x - 3, w.y + 30, 28, 3);
+  }
+  // Snow ground.
+  const gr = g.createLinearGradient(0, 420, 0, H);
+  gr.addColorStop(0, '#47608f'); gr.addColorStop(0.4, '#3a5182'); gr.addColorStop(1, '#2a3c68');
+  g.fillStyle = gr;
+  g.beginPath(); g.moveTo(0, 430);
+  for (let x = 0; x <= W; x += 12) g.lineTo(x, 426 + 4 * Math.sin(x / 90) + 3 * fbm(x / 50, 2, 2, 3));
+  g.lineTo(W, H); g.lineTo(0, H); g.closePath(); g.fill();
+  // Soft drifts.
+  for (let k = 0; k < 9; k++) {
+    const x = R() * W, y = 470 + R() * 120, rx = 80 + R() * 160, ry = 10 + R() * 18;
+    const d = g.createRadialGradient(x, y, 0, x, y, rx);
+    d.addColorStop(0, 'rgba(110,140,196,0.35)'); d.addColorStop(1, 'rgba(110,140,196,0)');
+    g.save(); g.translate(x, y); g.scale(1, ry / rx); g.translate(-x, -y); g.fillStyle = d; g.fillRect(x - rx, y - rx, rx * 2, rx * 2); g.restore();
+  }
+  // Hedges with snow caps, then the low fence.
+  for (const [x0, x1] of [[-10, 250], [520, 980]]) {
+    for (let x = x0; x < x1; x += 22) {
+      const r = 26 + R() * 12, y = 412 + R() * 8;
+      g.fillStyle = '#0e1a34'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+    }
+    g.fillStyle = '#0e1a34'; g.fillRect(x0, 412, x1 - x0, 32);
+    for (let x = x0; x < x1; x += 22) {
+      const r = 22 + R() * 10, y = 404 + R() * 6, wm = warmth(x, y);
+      const col = mixc(hex('#7e98c8'), SNOW_LIT, wm * 0.8);
+      g.fillStyle = rgba(col, 1);
+      g.beginPath(); g.ellipse(x, y - r * 0.35, r * 0.85, r * 0.42, 0, Math.PI, TAU); g.fill();
+    }
+  }
+  // Picket fence.
+  for (let x = -4; x < W + 10; x += 17) {
+    if (x > 268 && x < 330) continue; // the gate gap
+    const wm = warmth(x, 440);
+    g.fillStyle = rgba(mixc([16, 26, 52], [58, 42, 36], wm * 0.6), 1);
+    g.beginPath(); g.moveTo(x, 470); g.lineTo(x, 432); g.lineTo(x + 5, 426); g.lineTo(x + 10, 432); g.lineTo(x + 10, 470); g.closePath(); g.fill();
+    g.fillStyle = rgba(mixc(hex('#8aa4d2'), SNOW_LIT, wm * 0.85), 1);
+    g.beginPath(); g.ellipse(x + 5, 429, 6.5, 3.2, 0, Math.PI, TAU); g.fill();
+  }
+  for (const y of [440, 458]) {
+    g.fillStyle = '#121d3c'; g.fillRect(-4, y, 274, 5); g.fillRect(330, y, W, 5);
+    g.fillStyle = '#7f99c8'; g.fillRect(-4, y - 2, 274, 2); g.fillRect(330, y - 2, W, 2);
+  }
+  // Light pool on the snow.
+  const pool = g.createRadialGradient(POOL.x, POOL.y, 0, POOL.x, POOL.y, POOL.rx);
+  pool.addColorStop(0, 'rgba(255,226,176,0.88)'); pool.addColorStop(0.35, 'rgba(255,205,140,0.6)');
+  pool.addColorStop(0.7, 'rgba(255,179,92,0.18)'); pool.addColorStop(1, 'rgba(255,179,92,0)');
+  g.save(); g.translate(POOL.x, POOL.y); g.scale(1, POOL.ry / POOL.rx); g.translate(-POOL.x, -POOL.y);
+  g.fillStyle = pool; g.fillRect(POOL.x - POOL.rx, POOL.y - POOL.rx, POOL.rx * 2, POOL.rx * 2); g.restore();
+  // Warm light reaching the fence and hedges behind the pool.
+  const back = g.createRadialGradient(LAMP.x + 10, 440, 0, LAMP.x + 10, 440, 200);
+  back.addColorStop(0, 'rgba(255,200,130,0.28)'); back.addColorStop(1, 'rgba(255,180,100,0)');
+  g.fillStyle = back; g.fillRect(LAMP.x - 200, 330, 420, 160);
+  // Footprints through the gate and across the pool.
+  for (let k = 0; k < 22; k++) {
+    const s = k / 21, side = k % 2 ? 1 : -1;
+    const x = mix(300, 560, s) + 70 * Math.sin(s * 3) + side * 6 * (0.5 + s);
+    const y = mix(474, 600, Math.pow(s, 1.3));
+    const sc = 0.5 + s * 0.9, wm = warmth(x, y);
+    g.fillStyle = rgba(mixc([40, 58, 104], [196, 140, 92], wm * 0.9), 0.75);
+    g.beginPath(); g.ellipse(x, y, 4.5 * sc, 2.3 * sc, 0.2, 0, TAU); g.fill();
+  }
+}
+
+// Lamp post and the branches overhead.
+const fg = canvas(W, H);
+{
+  const g = fg.getContext('2d');
+  const post = '#0b0f22';
+  g.fillStyle = post;
+  g.beginPath(); g.moveTo(LAMP.x - 16, 540); g.lineTo(LAMP.x - 9, 508); g.lineTo(LAMP.x - 5, 300); g.lineTo(LAMP.x + 5, 300); g.lineTo(LAMP.x + 9, 508); g.lineTo(LAMP.x + 16, 540); g.closePath(); g.fill();
+  g.fillRect(LAMP.x - 18, 536, 36, 8);
+  g.fillRect(LAMP.x - 9, 380, 18, 6); g.fillRect(LAMP.x - 7, 296, 14, 10);
+  g.fillRect(LAMP.x - 26, 234, 52, 6);
+  g.beginPath(); g.moveTo(LAMP.x - 4, 300); g.lineTo(LAMP.x - 4, 240); g.lineTo(LAMP.x + 4, 240); g.lineTo(LAMP.x + 4, 300); g.fill();
+  g.strokeStyle = post; g.lineWidth = 3;
+  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(LAMP.x, 286); g.quadraticCurveTo(LAMP.x + s * 22, 276, LAMP.x + s * 20, 244); g.stroke(); }
+  // Lantern frame: wider at the top, a peaked cap and a finial.
+  g.beginPath(); g.moveTo(LAMP.x - 24, 166); g.lineTo(LAMP.x + 24, 166); g.lineTo(LAMP.x + 16, 232); g.lineTo(LAMP.x - 16, 232); g.closePath();
+  g.lineWidth = 4; g.stroke();
+  g.lineWidth = 2; g.beginPath(); g.moveTo(LAMP.x, 166); g.lineTo(LAMP.x, 232); g.stroke();
+  g.beginPath(); g.moveTo(LAMP.x - 34, 168); g.lineTo(LAMP.x, 140); g.lineTo(LAMP.x + 34, 168); g.closePath(); g.fill();
+  g.fillRect(LAMP.x - 3, 126, 6, 16); g.beginPath(); g.arc(LAMP.x, 124, 5, 0, TAU); g.fill();
+  // Snow on the cap and the arm.
+  g.fillStyle = '#ffe9c4';
+  g.beginPath(); g.moveTo(LAMP.x - 33, 164); g.quadraticCurveTo(LAMP.x - 18, 146, LAMP.x, 136); g.quadraticCurveTo(LAMP.x + 18, 146, LAMP.x + 33, 164); g.quadraticCurveTo(LAMP.x, 156, LAMP.x - 33, 164); g.fill();
+  g.fillStyle = '#d8c6b0'; g.fillRect(LAMP.x - 26, 231, 52, 3);
+  // Branches: recursive, with snow along the tops of the near-horizontal ones.
+  const RB = rng(5);
+  const segs = [];
+  function branch(x, y, a, len, w, depth) {
+    const x1 = x + Math.cos(a) * len, y1 = y + Math.sin(a) * len;
+    const mx = (x + x1) / 2 + (RB() - 0.5) * len * 0.25, my = (y + y1) / 2 + (RB() - 0.5) * len * 0.25;
+    segs.push({ x, y, mx, my, x1, y1, w, a });
+    if (depth <= 0 || w < 0.8) return;
+    const n = depth > 3 ? 2 : 2 + (RB() < 0.5 ? 1 : 0);
+    for (let k = 0; k < n; k++) {
+      let na = a + (RB() - 0.5) * 1.1 + (k - (n - 1) / 2) * 0.55;
+      // Keep the canopy overhead: no branch heads steeply down into the street.
+      const dx = Math.cos(na), dy = Math.sin(na);
+      if (dy > 0.3) na = Math.atan2(0.3, dx >= 0 ? Math.sqrt(1 - 0.09) : -Math.sqrt(1 - 0.09));
+      branch(x1, y1, na, len * (0.6 + RB() * 0.16), w * 0.64, depth - 1);
+    }
+  }
+  branch(W + 30, -30, Math.PI * 0.9, 220, 22, 6);
+  branch(W + 20, 40, Math.PI * 1.02, 150, 12, 5);
+  branch(-30, -40, Math.PI * 0.14, 170, 15, 5);
+  g.lineCap = 'round';
+  for (const s of segs) {
+    g.strokeStyle = '#080c1e'; g.lineWidth = s.w;
+    g.beginPath(); g.moveTo(s.x, s.y); g.quadraticCurveTo(s.mx, s.my, s.x1, s.y1); g.stroke();
+  }
+  for (const s of segs) {
+    const flat = Math.abs(Math.cos(s.a));
+    if (flat < 0.55 || s.w < 1.2) continue;
+    const wm = warmth((s.x + s.x1) / 2, (s.y + s.y1) / 2);
+    g.strokeStyle = rgba(mixc(hex('#7d97c6'), SNOW_LIT, wm), 0.9);
+    g.lineWidth = Math.max(1, s.w * 0.38);
+    const o = -s.w * 0.42;
+    g.beginPath(); g.moveTo(s.x, s.y + o); g.quadraticCurveTo(s.mx, s.my + o, s.x1, s.y1 + o); g.stroke();
+  }
+}
+
+// Flakes: layer [count, radius range, travel in frame heights per loop, sway amplitude, blur].
+const layers = [
+  { n: 300, r: [1.1, 1.9], k: 1, sway: 6, a: 0.8 },
+  { n: 170, r: [2.3, 3.6], k: 2, sway: 12, a: 0.95 },
+  { n: 30, r: [7, 12], k: 2, sway: 22, a: 0.6, soft: true },
+];
+const M = 30, HE = H + 2 * M;
+const flakes = layers.map((L1) => Array.from({ length: L1.n }, () => ({
+  x: R() * W, y: R() * HE, r: mix(L1.r[0], L1.r[1], R()), m: 1 + Math.floor(R() * 2), p: R() * TAU, m2: 2 + Math.floor(R() * 2), p2: R() * TAU,
+})));
+const sparkles = Array.from({ length: 90 }, () => {
+  const inPool = R() < 0.6;
+  const a = R() * TAU, rr = Math.sqrt(R());
+  return inPool ? { x: POOL.x + Math.cos(a) * rr * POOL.rx * 0.8, y: POOL.y + Math.sin(a) * rr * POOL.ry * 0.9, k: 1 + Math.floor(R() * 4), p: R() * TAU, warm: true }
+    : { x: R() * W, y: 480 + R() * 120, k: 1 + Math.floor(R() * 4), p: R() * TAU, warm: false };
+});
+
+function drawFlakes(li, t) {
+  const L1 = layers[li];
+  for (const f of flakes[li]) {
+    const y = ((f.y + L1.k * HE * (t / T)) % HE) - M;
+    const x = f.x + L1.sway * Math.sin(TAU * f.m * t / T + f.p) + L1.sway * 0.3 * Math.sin(TAU * f.m2 * t / T + f.p2);
+    const wm = warmth(x, y);
+    const col = mixc([150, 176, 222], [255, 236, 196], wm);
+    const a = L1.a * (0.45 + 0.55 * wm) * (L1.soft ? 0.7 : 1);
+    if (L1.soft) {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, f.r);
+      g.addColorStop(0, rgba(col, a)); g.addColorStop(0.6, rgba(col, a * 0.5)); g.addColorStop(1, rgba(col, 0));
+      ctx.fillStyle = g; ctx.fillRect(x - f.r, y - f.r, 2 * f.r, 2 * f.r);
+    } else {
+      ctx.fillStyle = rgba(col, a);
+      ctx.beginPath(); ctx.arc(x, y, f.r, 0, TAU); ctx.fill();
+      if (wm > 0.35) {
+        const g = ctx.createRadialGradient(x, y, 0, x, y, f.r * 4);
+        g.addColorStop(0, rgba([255, 210, 150], 0.35 * wm)); g.addColorStop(1, rgba([255, 190, 120], 0));
+        ctx.fillStyle = g; ctx.fillRect(x - f.r * 4, y - f.r * 4, f.r * 8, f.r * 8);
+      }
+    }
+  }
+}
+
+window.__render = (t) => {
+  const ph = (TAU * t) / T;
+  const breathe = 1 + 0.05 * Math.sin(ph);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(bg, 0, 0);
+  ctx.globalCompositeOperation = 'lighter';
+  for (const s of sparkles) {
+    const a = Math.pow(Math.max(0, Math.sin(ph * s.k + s.p)), 8);
+    if (a < 0.03) continue;
+    ctx.fillStyle = s.warm ? `rgba(255,244,220,${a})` : `rgba(200,220,255,${a * 0.7})`;
+    ctx.fillRect(s.x - 1.5, s.y - 0.5, 3, 1); ctx.fillRect(s.x - 0.5, s.y - 1.5, 1, 3);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  drawFlakes(0, t);
+  // The cone of light: a soft trapezoid of warm haze.
+  ctx.globalCompositeOperation = 'lighter';
+  {
+    const g = ctx.createLinearGradient(0, LAMP.y, 0, POOL.y + 20);
+    g.addColorStop(0, `rgba(255,190,110,${0.34 * breathe})`); g.addColorStop(0.6, 'rgba(255,170,90,0.14)'); g.addColorStop(1, 'rgba(255,160,80,0.04)');
+    ctx.save();
+    ctx.filter = 'blur(14px)';
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(LAMP.x - 20, LAMP.y + 10); ctx.lineTo(LAMP.x + 20, LAMP.y + 10); ctx.lineTo(POOL.x + POOL.rx * 0.8, POOL.y + 10); ctx.lineTo(POOL.x - POOL.rx * 0.8, POOL.y + 10); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(fg, 0, 0);
+  ctx.globalCompositeOperation = 'lighter';
+  // Lantern glass and halo.
+  {
+    ctx.fillStyle = 'rgba(255,241,200,0.95)';
+    ctx.beginPath(); ctx.moveTo(LAMP.x - 21, 169); ctx.lineTo(LAMP.x - 2, 169); ctx.lineTo(LAMP.x - 2, 229); ctx.lineTo(LAMP.x - 14.5, 229); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(LAMP.x + 2, 169); ctx.lineTo(LAMP.x + 21, 169); ctx.lineTo(LAMP.x + 14.5, 229); ctx.lineTo(LAMP.x + 2, 229); ctx.closePath(); ctx.fill();
+    const r1 = 150 * breathe;
+    const g = ctx.createRadialGradient(LAMP.x, LAMP.y, 0, LAMP.x, LAMP.y, r1);
+    g.addColorStop(0, 'rgba(255,241,200,0.75)'); g.addColorStop(0.15, 'rgba(255,200,120,0.32)'); g.addColorStop(0.5, 'rgba(255,179,92,0.08)'); g.addColorStop(1, 'rgba(255,179,92,0)');
+    ctx.fillStyle = g; ctx.fillRect(LAMP.x - r1, LAMP.y - r1, r1 * 2, r1 * 2);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  drawFlakes(1, t);
+  bloom(ctx, 0.5, 7, 'brightness(0.72) contrast(2.3)');
+  drawFlakes(2, t);
+  vignette(ctx, 0.5, 0.55);
+};
+</script>

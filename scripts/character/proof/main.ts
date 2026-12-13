@@ -48,7 +48,7 @@ new GLTFLoader().load('/models/human-guide.glb', g => {
     if (mode === 'site') { camera.position.set(0, 4.6, 14.5); camera.lookAt(0, 1.8, -1.5); }
     else if (mode === 'face') {
       const hd = a.head as T.Object3D; const hp = hd.getWorldPosition(new T.Vector3()); hp.y += 0.12;
-      camera.fov = 14; camera.updateProjectionMatrix();
+      camera.fov = +(q.get('fov') ?? 14); camera.updateProjectionMatrix();
       camera.position.set(hp.x, hp.y + 0.05, hp.z + 3.2); camera.lookAt(hp);
     } else {
       const dist = +(q.get('dist') ?? 8.6);

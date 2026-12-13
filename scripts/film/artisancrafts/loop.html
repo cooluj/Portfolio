@@ -58,7 +58,7 @@ const head = cam.at(840, 275, 1.4545); // header icons, title and Add to Cart; t
 D.seg({ id: 'product', slug: 'product', t0: tp, url: 'Hand-Thrown Ceramic Bowl', xin: 0.4,
   cam: (t) => S.k(t, [[tp, pFull], [tp + 0.15, pFull], [tp + 0.95, buy, 'expoInOut'], [tp + 1.35, { ...buy, s: 1.83 }, 'linear'],
     [tp + 2.1, proof, 'expoInOut'], [tp + 2.5, { ...proof, cy: 735 }, 'linear'], [tp + 3.1, head, 'expoInOut'], [T.checkout, { ...head, s: 1.48 }, 'linear']]) });
-const makerP = [760, 330];
+const makerP = [700, 342]; // on the maker's avatar, so the name stays clear
 const addP = [868, 471];
 const cartP = [1087, 32];
 D.move(tp + 1.1, 'product', makerP, 'expoInOut', 0.8);

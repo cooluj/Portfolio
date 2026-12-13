@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FocusEvent } from 'react';
 import snapshot from '../data/topArtists.snapshot.json';
 
 /**
@@ -62,6 +62,14 @@ function initial(name: string) {
   return (name.trim()[0] ?? '').toUpperCase();
 }
 
+/** On phones the row scrolls sideways: bring a keyboard-focused artist, ring included, fully into view. */
+function revealFocused(e: FocusEvent<HTMLOListElement>) {
+  const item = (e.target as HTMLElement).closest('.ta-item');
+  if (!item || e.currentTarget.scrollWidth <= e.currentTarget.clientWidth) return;
+  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  item.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: smooth ? 'smooth' : 'auto' });
+}
+
 export default function TopArtists() {
   const [data, setData] = useState<Payload | null>(fromSnapshot);
 
@@ -109,7 +117,7 @@ export default function TopArtists() {
           )}
         </p>
       </div>
-      <ol className="ta-row">
+      <ol className="ta-row" onFocus={revealFocused}>
         {data.artists.map((a, i) => (
           <li key={a.url} className="ta-item">
             <a className="ta-link" href={a.url} target="_blank" rel="noopener noreferrer">

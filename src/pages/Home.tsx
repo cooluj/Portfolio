@@ -49,9 +49,10 @@ export default function Home() {
     <>
       {tunnel ? (
         <div className="hm-hero-wrap">
-          <HeroSwitch />
-          {/* Tunnel sound, on by default and quiet: Roi fades in on the first click, tap or key press; muting is remembered. */}
+          {/* Tunnel sound, on by default and quiet: Roi fades in on the first click, tap or key press; muting is remembered.
+              Placed before the hero so the keyboard reaches it right after the header, not after every case study. */}
           <TunnelSound />
+          <HeroSwitch />
           {/* Lands the Work link, the skip link and the case pages' back links on the gallery act. */}
           <span id="work" className="hm-work-anchor" aria-hidden="true" />
         </div>

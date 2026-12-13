@@ -82,6 +82,7 @@ def face_features(ctx, eyes_co, eyes_faces):
             best, zs = p[1], z
     feat = {}
     INK = TX.INK
+    SH = TX.SKIN_SHADE
     for s, side in ((1, "l"), (-1, "r")):
         up, lo = eye_contour(bt, et, s * ex, E)
         if len(up) < 5:
@@ -90,36 +91,63 @@ def face_features(ctx, eyes_co, eyes_faces):
         order = np.argsort(up[:, 0] * s)  # inner -> outer
         up, lo = up[order], lo[order]
         n = len(up)
-        # upper lash line: thick, extends past the outer corner with a flick
-        ul = [(x, z + 0.0006) for x, z in up[::2]]
-        ox, oz = up[-1]
-        ul += [(ox + s * 0.0035, oz + 0.0004), (ox + s * 0.0065, oz + 0.0022)]
-        feat[f"lash_{side}"] = dict(kind="line", pts=project(bt, ul), w0=5.0, wmid=16.0, w1=5.0, color=(10, 6, 6))
-        # lid crease
-        cr = [(x, z + 0.0042 + 0.0012 * math.sin(math.pi * i / max(1, n - 1))) for i, (x, z) in enumerate(up)][n // 5::2]
-        feat[f"crease_{side}"] = dict(kind="line", pts=project(bt, cr), w0=1.5, wmid=3.5, w1=1.5, alpha=0.85)
-        # lower lid: outer part only, thin
-        ll = [(x, z - 0.0006) for x, z in lo[n // 3::2]]
-        feat[f"lower_{side}"] = dict(kind="line", pts=project(bt, ll), w0=1.5, wmid=4.5, w1=3.5, alpha=0.95)
-        # under-eye line
-        ue = [(x, z - 0.0045) for x, z in lo[n // 4: 3 * n // 4:2]]
-        feat[f"bag_{side}"] = dict(kind="line", pts=project(bt, ue), w0=0.8, wmid=1.6, w1=0.8, alpha=0.1)
-        # brow: bold and defined, with a soft arch sitting a little higher (friendlier than a straight, low brow)
         top = up[:, 1].max()
-        b = [(s * 0.009, top + 0.0100), (s * 0.017, top + 0.0124), (s * 0.028, top + 0.0140),
-             (s * 0.040, top + 0.0136), (s * 0.050, top + 0.0108), (s * 0.055, top + 0.0074)]
-        feat[f"brow_{side}"] = dict(kind="line", pts=project(bt, b), w0=22.0, wmid=20.0, w1=5.0, color=(12, 8, 8))
-        # cheekbone hatching
-        for k in range(0):
-            x0 = s * (0.046 + 0.0042 * k)
-            h = [(x0, E - 0.020 - 0.001 * k), (x0 + s * 0.006, E - 0.032 - 0.001 * k)]
-            feat[f"hatch_{side}{k}"] = dict(kind="line", pts=project(bt, h), w0=1.2, wmid=2.6, w1=1.0, alpha=0.55,
-                                            color=(90, 48, 30))
-        # nostril
-        nz = zs + 0.0125
-        feat[f"nostril_{side}"] = dict(kind="line", pts=project(bt, [(s * 0.0045, nz), (s * 0.0085, nz + 0.0012),
-                                                                     (s * 0.0115, nz + 0.0035)]),
-                                       w0=4.0, w1=1.5, color=(70, 36, 26))
+        hgt = max(0.006, float((up[:, 1] - lo[:, 1]).max()))
+        ix, iz = up[0]
+        ox, oz = up[-1]
+        # structural shadows first (under the paint): the eye socket between brow and crease, and
+        # the hard wedge under the cheekbone
+        sock = [(x, z + 0.0035) for x, z in up[::3]]
+        sock += [(ox + s * 0.006, oz + 0.006), (ox + s * 0.004, top + 0.0105), (s * 0.028, top + 0.0125),
+                 (ix + s * 0.001, top + 0.0095), (ix - s * 0.002, iz + 0.004)]
+        feat[f"socket_{side}"] = dict(kind="poly", pts=project(bt, sock), color=(112, 56, 44), alpha=0.5)
+        feat[f"cheek_{side}"] = dict(kind="line", pts=project(bt, [(s * 0.056, E - 0.024), (s * 0.050, E - 0.036),
+                                                                    (s * 0.041, E - 0.050)]),
+                                     w0=1.0, wmid=3.5, w1=1.0, color=(110, 56, 36), alpha=0.85)
+        # the upper lid: a filled ink shape a good quarter of the eye's height, thickest past the
+        # middle, ending in a sharp wing beyond the outer corner
+        # (every point sits on the lid skin, just above the opening: a ray through the opening would
+        # miss the eyeball and land deep in the socket)
+        lid_lo = [(x, z + 0.0004) for x, z in up]
+        lid_hi = []
+        for i, (x, z) in enumerate(up):
+            f = i / max(1, n - 1)
+            th = 0.0016 + 0.0034 * math.sin(math.pi * min(1.0, f * 1.12)) + 0.0016 * f
+            lid_hi.append((x, z + th))
+        wing = [(ox + s * 0.0035, oz + 0.0006), (ox + s * 0.0100, oz + 0.0040)]
+        lid = lid_lo + wing + [(ox + s * 0.003, lid_hi[-1][1] + 0.0004)] + lid_hi[::-1]
+        feat[f"lid_{side}"] = dict(kind="poly", pts=project(bt, lid), color=(12, 6, 8), alpha=1.0)
+        # three lash clumps flicking up and out from the outer third of the lid
+        for k, (f, ln, ang) in enumerate(((0.80, 0.0040, 0.55), (0.95, 0.0055, 0.30))):
+            j = min(n - 1, int(f * (n - 1)))
+            bx, bz = lid_hi[j]
+            j2 = min(n - 1, j + max(2, n // 6))
+            bx2, bz2 = lid_hi[j2]
+            tipx, tipz = bx + s * ln * math.cos(ang) + s * 0.002, bz + ln * math.sin(ang)
+            feat[f"lash_{side}{k}"] = dict(kind="poly", pts=project(bt, [(bx, bz - 0.0008), (bx2, bz2 - 0.0008),
+                                                                          (tipx, tipz)]),
+                                           color=(12, 6, 8), alpha=1.0)
+        # lid crease, a clean line following the lid
+        cr = [(x, z + hgt * 0.62 + 0.0012 * math.sin(math.pi * i / max(1, n - 1))) for i, (x, z) in enumerate(up)][n // 6::2]
+        feat[f"crease_{side}"] = dict(kind="line", pts=project(bt, cr), w0=1.5, wmid=4.0, w1=2.5, alpha=0.9,
+                                      color=(40, 18, 14))
+        # heavy lower lid stroke on the outer half, meeting the wing
+        ll = [(x, z - 0.0007) for x, z in lo[n // 2::2]] + [(ox + s * 0.002, oz - 0.0004)]
+        feat[f"lower_{side}"] = dict(kind="line", pts=project(bt, ll), w0=1.5, wmid=8.0, w1=4.0, color=(20, 10, 10))
+        # brow: thick and angular, low over the eye, square at the inner end, a hard peak two thirds out
+        b_lo = [(s * 0.008, top + 0.0058), (s * 0.020, top + 0.0066), (s * 0.035, top + 0.0074),
+                (s * 0.047, top + 0.0056), (s * 0.057, top + 0.0022)]
+        b_hi = [(s * 0.058, top + 0.0040), (s * 0.047, top + 0.0112), (s * 0.035, top + 0.0146),
+                (s * 0.020, top + 0.0132), (s * 0.008, top + 0.0128)]
+        feat[f"brow_{side}"] = dict(kind="poly", pts=project(bt, b_lo + b_hi), color=(14, 9, 9), alpha=1.0)
+        # nostril tick
+        nz = zs + 0.0128
+        feat[f"nostril_{side}"] = dict(kind="line", pts=project(bt, [(s * 0.0055, nz - 0.0004), (s * 0.0095, nz + 0.0012),
+                                                                     (s * 0.0115, nz + 0.0036)]),
+                                       w0=3.5, w1=1.0, color=(58, 28, 22))
+        # mouth corner ticks
+        feat[f"corner_{side}"] = dict(kind="line", pts=project(bt, [(s * 0.0205, zs + 0.0042), (s * 0.0232, zs + 0.0016)]),
+                                      w0=3.0, w1=1.0, color=(58, 24, 22), alpha=0.9)
         # neck cords and collarbones
         feat[f"neck_{side}"] = dict(kind="line", pts=project(bt, [(s * 0.042, 1.545), (s * 0.030, 1.515),
                                                                   (s * 0.012, 1.478)]),
@@ -127,29 +155,31 @@ def face_features(ctx, eyes_co, eyes_faces):
         feat[f"clav_{side}"] = dict(kind="line", pts=project(bt, [(s * 0.010, 1.448), (s * 0.040, 1.456),
                                                                   (s * 0.070, 1.464)]),
                                     w0=1.0, wmid=3.5, w1=1.0, alpha=0.5, color=(96, 52, 32))
-    # nose shadow line on the side away from the key light (+x)
-    feat["nose"] = dict(kind="line", pts=project(bt, [(0.0062, E - 0.016), (0.0068, E - 0.022),
-                                                      (0.0090, E - 0.030), (0.0120, zs + 0.017)]),
-                        w0=1.0, wmid=3.4, w1=2.0, color=(70, 38, 26), alpha=0.75)
-    feat["nose_tip"] = dict(kind="line", pts=project(bt, [(-0.0035, zs + 0.0105), (0.0, zs + 0.0098),
-                                                          (0.0035, zs + 0.0105)]),
-                            w0=1.0, wmid=2.5, w1=1.0, alpha=0.6, color=(90, 48, 30))
-    # mouth: lip line with a slight smile, upper lip tone, lower lip shadow, chin tick
-    feat["lip_upper"] = dict(kind="poly", color=TX.LIP, alpha=0.75, pts=project(bt, [
-        (-0.021, zs + 0.0012), (-0.010, zs + 0.0055), (-0.003, zs + 0.0062), (0.0, zs + 0.0052),
-        (0.003, zs + 0.0062), (0.010, zs + 0.0055), (0.021, zs + 0.0012), (0.0, zs - 0.0002)]))
-    feat["lip_lower"] = dict(kind="poly", color=(166, 98, 74), alpha=0.3, pts=project(bt, [
-        (-0.016, zs - 0.0005), (0.0, zs - 0.0085), (0.016, zs - 0.0005), (0.0, zs - 0.001)]))
-    feat["mouth"] = dict(kind="line", pts=project(bt, [(-0.0235, zs + 0.0058), (-0.013, zs + 0.0010),
-                                                       (0.0, zs + 0.0002), (0.013, zs + 0.0010),
-                                                       (0.0235, zs + 0.0058)]),
-                         w0=1.5, wmid=4.6, w1=1.5, color=(60, 24, 22))
-    feat["lip_shadow"] = dict(kind="line", pts=project(bt, [(-0.008, zs - 0.0095), (0.0, zs - 0.0102),
-                                                            (0.008, zs - 0.0095)]),
-                              w0=1.0, wmid=3.0, w1=1.0, alpha=0.7, color=(90, 48, 30))
-    feat["chin"] = dict(kind="line", pts=project(bt, [(-0.006, zs - 0.024), (0.0, zs - 0.0255),
-                                                      (0.006, zs - 0.024)]),
+    # nose: the shadow plane down the far side of the bridge, a crisp line along it, and a hard
+    # triangle under the tip
+    feat["nose_plane"] = dict(kind="poly", color=SH, alpha=0.9, pts=project(bt, [
+        (0.0045, E - 0.006), (0.0075, E - 0.020), (0.0105, E - 0.034), (0.0125, zs + 0.019), (0.0060, zs + 0.0165),
+        (0.0050, E - 0.030), (0.0030, E - 0.012)]))
+    feat["nose_under"] = dict(kind="poly", color=(128, 70, 46), alpha=0.95, pts=project(bt, [
+        (-0.0075, zs + 0.0150), (0.0095, zs + 0.0155), (0.0030, zs + 0.0108)]))
+    feat["nose"] = dict(kind="line", pts=project(bt, [(0.0046, E - 0.008), (0.0058, E - 0.022),
+                                                      (0.0082, E - 0.032), (0.0108, zs + 0.0175)]),
+                        w0=1.0, wmid=3.0, w1=2.5, color=(54, 26, 20), alpha=0.95)
+    # mouth: one firm upper lip line with a faint confident lift at the corners, and a short dark
+    # shadow under the lower lip
+    feat["mouth"] = dict(kind="line", pts=project(bt, [(-0.0205, zs + 0.0040), (-0.012, zs + 0.0014),
+                                                       (0.0, zs + 0.0006), (0.012, zs + 0.0014),
+                                                       (0.0205, zs + 0.0040)]),
+                         w0=2.0, wmid=5.0, w1=2.0, color=(52, 20, 20))
+    feat["lip_shadow"] = dict(kind="poly", color=(136, 74, 50), alpha=0.9, pts=project(bt, [
+        (-0.0085, zs - 0.0085), (0.0, zs - 0.0072), (0.0085, zs - 0.0085), (0.0, zs - 0.0112)]))
+    feat["chin"] = dict(kind="line", pts=project(bt, [(-0.007, zs - 0.026), (0.0, zs - 0.0275),
+                                                      (0.007, zs - 0.026)]),
                         w0=1.0, wmid=2.4, w1=1.0, alpha=0.5, color=(96, 52, 32))
+    # jaw: a hard shadow just under the jawline, on the neck
+    feat["jaw"] = dict(kind="poly", color=SH, alpha=0.8, pts=project(bt, [
+        (-0.050, zs - 0.020), (-0.030, zs - 0.040), (0.0, zs - 0.047), (0.030, zs - 0.040), (0.050, zs - 0.020),
+        (0.046, zs - 0.042), (0.020, zs - 0.060), (0.0, zs - 0.064), (-0.020, zs - 0.060), (-0.046, zs - 0.042)]))
     return feat, dict(E=E, zs=zs)
 
 
@@ -354,6 +384,107 @@ def decimate_limbs(ob, part, ratio=0.55):
     print("body decimated", before, "->", mh.tri_count(ob))
 
 
+def mesh_arrays(ob):
+    me = ob.data
+    co = np.empty(len(me.vertices) * 3, dtype=np.float64)
+    me.vertices.foreach_get("co", co)
+    nr = np.empty(len(me.vertices) * 3, dtype=np.float64)
+    me.vertices.foreach_get("normal", nr)
+    faces = [list(p.vertices) for p in me.polygons]
+    return co.reshape(-1, 3), nr.reshape(-1, 3), faces
+
+
+def hemisphere(n=24, seed=4):
+    """Cosine weighted directions about +Z (a fixed, even spread)."""
+    out = []
+    ga = math.pi * (3 - math.sqrt(5))
+    for i in range(n):
+        r = math.sqrt((i + 0.5) / n)
+        a = ga * i + seed
+        out.append((r * math.cos(a), r * math.sin(a), math.sqrt(max(0.0, 1 - r * r))))
+    return np.array(out)
+
+
+def bake_ao(obs, face_ob, face_mask, hair_ob, reach=0.10):
+    """Per vertex hemisphere occlusion against the whole figure, written as a colour attribute that
+    the site reads as a hard shadow mask. The face only takes the hair's shadow (its own folds are
+    drawn in the paint), so it stays one clean shape."""
+    data = {ob.name: mesh_arrays(ob) for ob in obs}
+    allco, allf, base = [], [], 0
+    for ob in obs:
+        co, _, f = data[ob.name]
+        allco.append(co)
+        allf += [[v + base for v in p] for p in f]
+        base += len(co)
+    tree = geom.bvh(np.vstack(allco), allf)
+    hco, _, hf = data[hair_ob.name]
+    htree = geom.bvh(hco, hf)
+    dirs = hemisphere()
+    for ob in obs:
+        co, nr, f = data[ob.name]
+        ao = np.ones(len(co))
+        for i, (p, nn) in enumerate(zip(co, nr)):
+            ln = np.linalg.norm(nn)
+            if ln < 1e-6:
+                continue
+            nn = nn / ln
+            tx = np.cross(nn, (0, 0, 1.0) if abs(nn[2]) < 0.9 else (1.0, 0, 0))
+            tx /= np.linalg.norm(tx)
+            ty = np.cross(nn, tx)
+            o = Vector(p + nn * 0.003)
+            t = htree if (ob is face_ob and face_mask[i]) else tree
+            hits = 0
+            for d in dirs:
+                dv = tx * d[0] + ty * d[1] + nn * d[2]
+                if t.ray_cast(o, Vector(dv), reach)[0] is not None:
+                    hits += 1
+            ao[i] = 1.0 - hits / len(dirs)
+        adj = geom.adjacency(len(co), f)
+        for _ in range(2):
+            ao = np.array([0.5 * ao[k] + 0.5 * ao[a].mean() if len(a) else ao[k] for k, a in enumerate(adj)])
+        attr = ob.data.color_attributes.new("AO", "BYTE_COLOR", "POINT")
+        rgba = np.ones((len(co), 4), dtype=np.float32)
+        rgba[:, 0] = rgba[:, 1] = rgba[:, 2] = ao
+        attr.data.foreach_set("color", rgba.ravel())
+        ob.data.color_attributes.active_color = attr
+        print("ao", ob.name, "shadowed share", round(float((ao < 0.55).mean()), 3))
+
+
+def face_normals(ob, lm_yc, eye_z):
+    """Give the face clean anime shading: its normals come from a heavily smoothed copy pulled
+    toward an ellipsoid round the head, so the cel shadow falls as one simple shape; the angular
+    structure (cheekbone, jaw, side of the nose) is painted instead."""
+    co, nr, f = mesh_arrays(ob)
+    vg = ob.vertex_groups.get("head")
+    w = np.zeros(len(co))
+    if vg is not None:
+        for v in ob.data.vertices:
+            for g in v.groups:
+                if g.group == vg.index:
+                    w[v.index] = g.weight
+    x, y, z = co[:, 0], co[:, 1], co[:, 2]
+    region = (geom.smoothstep(0.35, 0.8, w) * geom.smoothstep(eye_z - 0.105, eye_z - 0.075, z)
+              * geom.smoothstep(0.078, 0.058, np.abs(x)) * geom.smoothstep(lm_yc + 0.02, lm_yc - 0.03, y)
+              * geom.smoothstep(eye_z + 0.075, eye_z + 0.05, z))
+    sel = region > 0
+    adj = geom.adjacency(len(co), f)
+    sm = nr.copy()
+    for _ in range(24):
+        avg = np.array([sm[a].mean(0) if len(a) else sm[k] for k, a in enumerate(adj)])
+        sm = np.where(sel[:, None], avg, sm)
+        sm /= np.maximum(np.linalg.norm(sm, axis=1, keepdims=True), 1e-9)
+    c = np.array([0.0, lm_yc - 0.005, eye_z - 0.025])
+    rad = np.array([0.072, 0.095, 0.11])
+    el = (co - c) / rad ** 2
+    el /= np.maximum(np.linalg.norm(el, axis=1, keepdims=True), 1e-9)
+    tgt = sm * 0.4 + el * 0.6
+    tgt /= np.linalg.norm(tgt, axis=1, keepdims=True)
+    out = nr * (1 - region[:, None]) + tgt * region[:, None]
+    out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9)
+    ob.data.normals_split_custom_set_from_vertices([tuple(v) for v in out])
+    print("face normals set on", int(sel.sum()), "verts")
+
+
 def join(obs, name):
     bpy.ops.object.select_all(action="DESELECT")
     for o in obs:
@@ -413,6 +544,11 @@ def build(out_glb, anim_module=None):
     obs = [body_ob]
     obs += [make_object(p, mats, arm) for p in parts + [hair]]
     eye_ob = make_object(eyes, mats, arm)
+    lm = h["landmarks"]
+    bco, _, _ = mesh_arrays(body_ob)
+    fmask = (bco[:, 2] > lm["eye_z"] - 0.10) & (bco[:, 1] < lm["yc"] + 0.02) & (np.abs(bco[:, 0]) < 0.08)
+    bake_ao(obs, body_ob, fmask, obs[-1])
+    face_normals(body_ob, lm["yc"], lm["eye_z"])
     figure = join(obs, "Figure")
     for ob in (figure, eye_ob):
         mh.add_armature_mod(ob, arm)
@@ -430,7 +566,8 @@ def export(path):
     bpy.ops.object.select_all(action="SELECT")
     kw = dict(filepath=path, export_format="GLB", use_selection=False, export_yup=True, export_apply=False,
               export_texcoords=True, export_normals=True, export_materials="EXPORT", export_skins=True,
-              export_animations=True, export_draco_mesh_compression_enable=False, export_image_format="AUTO")
+              export_animations=True, export_draco_mesh_compression_enable=False, export_image_format="AUTO",
+              export_vertex_color="ACTIVE")
     try:
         bpy.ops.export_scene.gltf(**kw, export_animation_mode="ACTIONS", export_force_sampling=True)
     except TypeError:
