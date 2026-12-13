@@ -24,19 +24,19 @@ const FIGURE_LIGHT = /* glsl */`
   vec3 avRoom = ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) / avAlbedo;
   avRoom = min( avRoom, vec3( 0.9 ) );
   // five tone key: deep shadow, shadow, half tone, light, top light, with soft steps between
-  const vec3 avKeyDir = vec3( -0.52, 0.58, 0.63 );
+  const vec3 avKeyDir = vec3( -0.68, 0.5, 0.54 );
   float avNL = dot( avN, normalize( avKeyDir ) );
-  float avTone = 0.2
+  float avTone = 0.16
     + 0.2 * smoothstep( -0.5, -0.3, avNL )
-    + 0.22 * smoothstep( -0.06, 0.12, avNL )
-    + 0.22 * smoothstep( 0.3, 0.48, avNL )
-    + 0.16 * smoothstep( 0.68, 0.84, avNL );
+    + 0.22 * smoothstep( -0.04, 0.14, avNL )
+    + 0.24 * smoothstep( 0.36, 0.52, avNL )
+    + 0.18 * smoothstep( 0.72, 0.86, avNL );
   float avFill = smoothstep( -0.2, 0.6, dot( avN, normalize( vec3( 0.75, 0.05, 0.66 ) ) ) );
   float avSky = avN.y * 0.5 + 0.5;
-  vec3 avLight = vec3( 1.2, 1.12, 1.02 ) * avTone
-    + vec3( 0.2, 0.25, 0.34 ) * avFill
-    + mix( vec3( 0.07, 0.08, 0.13 ), vec3( 0.16, 0.18, 0.24 ), avSky )
-    + avRoom * 0.22;
+  vec3 avLight = vec3( 1.02, 0.97, 0.9 ) * avTone
+    + vec3( 0.13, 0.17, 0.26 ) * avFill
+    + mix( vec3( 0.05, 0.06, 0.1 ), vec3( 0.13, 0.15, 0.2 ), avSky )
+    + avRoom * 0.2;
   vec3 avColor = avAlbedo * avLight;
   // gentle specular from the key: a soft sheen on skin, a brighter cool band on the hair
   vec3 avH = normalize( normalize( avKeyDir ) + avV );
@@ -44,11 +44,11 @@ const FIGURE_LIGHT = /* glsl */`
   float avSpecK = 0.0;
   vec3 avSpecC = vec3( 1.0, 0.94, 0.86 );
   #ifdef FIGURE_SKIN
-    avSpecK = 0.07 * smoothstep( 0.35, 0.8, pow( avNH, 24.0 ) ) * ( 1.0 - avEyes );
+    avSpecK = 0.045 * smoothstep( 0.3, 0.85, pow( avNH, 20.0 ) ) * ( 1.0 - avEyes );
   #endif
   #if defined( FIGURE_OUTFIT ) && defined( USE_MAP )
     float avHair = step( 0.5, vMapUv.x ) * step( vMapUv.x, 0.75 );
-    avSpecK = avHair * 0.16 * smoothstep( 0.42, 0.62, pow( avNH, 14.0 ) );
+    avSpecK = avHair * 0.07 * smoothstep( 0.4, 0.7, pow( avNH, 18.0 ) );
     avSpecC = vec3( 0.62, 0.72, 1.0 );
   #endif
   avColor += avSpecC * avSpecK;
@@ -58,7 +58,7 @@ const FIGURE_LIGHT = /* glsl */`
   float avRim = smoothstep( 0.52, 0.7, avFres ) * avRimSide * 0.42 + smoothstep( 0.6, 1.0, avFres ) * 0.12;
   avColor += vec3( 0.3, 0.52, 1.0 ) * avRim * ( 1.0 - avEyes ) * mix( vec3( 1.0 ), avAlbedo * 2.0 + 0.5, 0.25 );
   // soft shoulder instead of a hard clip, so the cream trousers and white sneakers keep their folds
-  avColor = mix( avColor, 0.78 + 0.22 * ( 1.0 - exp( -( avColor - 0.78 ) / 0.22 ) ), step( 0.78, avColor ) );
+  avColor = mix( avColor, 0.7 + 0.3 * ( 1.0 - exp( -( avColor - 0.7 ) / 0.3 ) ), step( 0.7, avColor ) );
   outgoingLight = avColor + totalEmissiveRadiance;
 `;
 

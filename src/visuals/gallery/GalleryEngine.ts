@@ -490,12 +490,13 @@ export class GalleryEngine {
       } else if (flight && this.tunnel && act !== 'gallery') {
         // Tunnel-local z of the window: just inside its project's stretch, so the walls around it are that project.
         const zw = this.tunnel.stretches[i] - 1.1, d = cam.position.z - this.tunnelOrigin.z - zw;
-        amount = smooth(11.5, 7.5, d) * (1 - smooth(3.4, 2.1, d));
+        // (smooth needs a rising range, so the fades are written as 1 - smooth.)
+        amount = (1 - smooth(7.5, 11.5, d)) * smooth(2.1, 3.4, d);
         if (amount > 0.002) {
-          const pass = 1 - smooth(4.2, 2.1, d);
+          const pass = 1 - smooth(2.1, 4.2, d);
           pose.position.set(0.18, 0.22 + pass * 0.9, zw).add(this.tunnelOrigin);
           pose.quaternion.setFromEuler(new T.Euler(0.04, -0.1, this.fly.roll + 0.035));
-          pose.width = 3.2 * (0.72 + 0.28 * smooth(11.5, 7, d));
+          pose.width = 3.2 * (0.72 + 0.28 * (1 - smooth(7, 11.5, d)));
           alpha = amount;
         }
       }
@@ -504,6 +505,7 @@ export class GalleryEngine {
     }
     this.pop.amount = top;
     const active = bestAmount > 0.5 ? best : -1;
+    if (active !== this.pop.active) this.host.dataset.window = active < 0 ? '' : caseStudies[active]?.slug ?? '';
     this.pop.active = active;
     pops.play(animated && this.visible && !document.hidden ? active : -1);
     return active;
