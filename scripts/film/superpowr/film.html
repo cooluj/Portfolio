@@ -10,21 +10,21 @@
   .board { position:absolute; left:0; top:0; border-radius:14px; overflow:hidden; background:#0b0b0b;
     box-shadow:0 0 0 1px rgba(255,255,255,.10), 0 40px 90px -30px rgba(0,0,0,.9), 0 18px 40px -20px rgba(0,0,0,.8); }
   .board img { position:absolute; left:0; top:0; display:block; }
-  .board-label { position:absolute; font:400 12px/1 'IBM Plex Mono', ui-monospace, monospace; color:#a1a1a1; letter-spacing:.02em; white-space:nowrap; }
+  .board-label { position:absolute; font:400 15px/1 'IBM Plex Mono', ui-monospace, monospace; color:#a1a1a1; letter-spacing:.02em; white-space:nowrap; }
   .board-label b { font-weight:500; color:#fafafa; }
   .col { position:absolute; top:0; }
   .col .sheet { position:absolute; left:0; top:0; border-radius:8px; overflow:hidden; box-shadow:0 0 0 1px rgba(255,255,255,.10), 0 30px 60px -24px rgba(0,0,0,.9); }
   .col .sheet img { display:block; width:100%; }
-  .col .lab { position:absolute; left:0; top:-26px; font:400 12px/1 'IBM Plex Mono', ui-monospace, monospace; color:#a1a1a1; letter-spacing:.02em; white-space:nowrap; }
+  .col .lab { position:absolute; left:0; top:-28px; font:400 15px/1 'IBM Plex Mono', ui-monospace, monospace; color:#a1a1a1; letter-spacing:.02em; white-space:nowrap; }
   .col .lab i { color:#ff6b35; font-style:normal; margin-right:8px; }
-  .fadeout { position:absolute; left:0; bottom:0; width:1440px; height:260px; z-index:30; background:linear-gradient(to bottom, rgba(10,10,10,0), #0a0a0a 85%); pointer-events:none; }
-  .doc { position:absolute; left:0; top:0; border-radius:10px; overflow:hidden; transform-origin:50% 50%;
+  .fadeout { position:absolute; left:0; bottom:0; width:1440px; height:340px; z-index:30; background:linear-gradient(to bottom, rgba(10,10,10,0), #0a0a0a 55%); pointer-events:none; }
+  .doc { position:absolute; left:0; top:0; border-radius:10px; overflow:hidden; transform-origin:0 0;
     box-shadow:0 0 0 1px rgba(255,255,255,.12), 0 50px 100px -30px rgba(0,0,0,.95), 0 20px 40px -20px rgba(0,0,0,.8); }
   .doc img { display:block; width:100%; height:100%; }
   .quote { position:absolute; z-index:40; }
   .quote .ql { overflow:hidden; display:block; padding-bottom:.06em; }
   .quote .ql > span { display:inline-block; font-weight:700; font-size:50px; line-height:1.06; letter-spacing:-.03em; color:#fafafa; white-space:nowrap; }
-  .quote .q-label { font:400 13px/1 'IBM Plex Mono', ui-monospace, monospace; color:#a1a1a1; letter-spacing:.02em; margin-bottom:26px; display:flex; align-items:center; gap:10px; }
+  .quote .q-label { font:400 15px/1 'IBM Plex Mono', ui-monospace, monospace; color:#a1a1a1; letter-spacing:.02em; margin-bottom:26px; display:flex; align-items:center; gap:10px; }
   .quote .q-label i { width:7px; height:7px; border-radius:50%; background:#ff6b35; display:inline-block; }
 </style>
 </head>
@@ -41,26 +41,27 @@ const S = Stage;
 S.init({ width: 1440, height: 900 });
 const IMG = SP.IMG;
 const C = {
-  title: [0.2, 3.3],
+  title: [0.2, 3.2],
   before: 3.6,
-  after: 11.0,
-  modes: 19.6,
-  concept: 27.0,
-  research: 39.0,
-  close: 47.4,
-  end: 52.6,
+  after: 8.4,
+  modes: 12.2,
+  concept: 18.2,
+  research: 30.2,
+  close: 40.2,
+  end: 45.4,
 };
 
 // ---------- device (browser frame with layered captures) ----------
 const dev = SP.device({ w: 1180, y: 48 });
 const F = dev.frame;
-const before = dev.layer('before', 'before-4x.webp', 1800, 1124, SP.PAGE_W, 1);
+// The original homepage capture is 450 px wide: shown as a card at 540 px, never blown up to the frame.
+const before = dev.capture('before', 'before-4x.webp', 1800, 1124, { w: 540, z: 1 });
 const after = dev.layer('after', IMG + 'superpowr-landing-after.webp', 1600, 827, 1600, 2);
 const dark = dev.layer('dark', IMG + 'superpowr-dark.webp', 1600, 827, 1600, 3);
 const home = dev.home;
-const camBefore = dev.toward(560, 300, 1.15); // the original hero: headline, stock photo, logos
-const camAfter = dev.toward(760, 400, 1.1); // the rebuilt hero headline and promise
-const camDark = dev.toward(765, 380, 1.16);
+// The dark-mode score card, bottom right of the hero. At 1.9 the view (x 752 to 1586, y 393 to 827) holds the
+// card whole and leaves the headline and body copy fully outside it, so no word is cut at the edge.
+const camCard = dev.toward(1388, 610, 1.9);
 const SWATCH = [1517, 788]; // the page's own theme switch, bottom right of the capture
 
 // ---------- concept board (Figma) ----------
@@ -76,6 +77,7 @@ boardImg.style.width = BW + 'px';
 boardImg.style.height = 5273 * bk + 'px';
 boardImg.style.willChange = 'transform';
 const boardLabel = S.el('div', 'board-label', S.root, '<b>Home</b> &nbsp;·&nbsp; high-fidelity redesign concept in Figma');
+const BOARD_LABELS = ['<b>Home</b> &nbsp;·&nbsp; high-fidelity redesign concept in Figma', '<b>Four pages</b> &nbsp;·&nbsp; high-fidelity redesign concept in Figma'];
 const vblurG = document.getElementById('vblurG');
 // Top edge of the board's view, in concept px (the frame is 1440 wide).
 const panKeys = [
@@ -132,17 +134,20 @@ const qLines = ['At which step does', 'the ten-minute', 'assessment promise', 's
 const qLabel = quote.querySelector('.q-label');
 
 // ---------- captions, chapter label, progress ----------
-const capY = F.y + F.h + 34;
+const capY = F.y + F.h + 30;
 const cap = SP.caption({ x: F.x, y: capY, size: 24 });
-const note = SP.caption({ x: 0, y: capY + 8, size: 12, mono: true, color: '#a1a1a1', align: 'right', right: 1440 - (F.x + F.w) });
-const docNote = SP.caption({ x: 100, y: 0, size: 12, mono: true, color: '#a1a1a1' });
+// The mono note sits on its own line under the caption, so long disclosures never collide with it.
+const note = SP.caption({ x: F.x, y: capY + 40, size: 15, mono: true, color: '#a1a1a1' });
+const docNote = SP.caption({ x: 100, y: 0, size: 15, mono: true, color: '#a1a1a1' });
 const captions = [
-  { t0: C.before + 1.0, t1: C.after - 0.2, text: 'The landing page didn’t explain the product, so nobody arrived with intent.', note: 'The original homepage, a supplied capture' },
-  { t0: C.after + 1.1, t1: C.modes - 0.2, text: 'Rebuilt so the product’s value was clear before anyone signed up.', note: 'The redesigned production homepage, captured' },
-  { t0: C.modes + 0.7, t1: C.concept - 0.1, text: 'Both modes shipped to production at Superpowr.', note: 'Light and dark captures of the production homepage' },
-  { t0: C.concept + 1.4, t1: C.concept + 9.4, text: 'A design exploration, not a capture of the production site.', note: 'Figma concept. Its stats, quotes and names are placeholders.' },
+  { t0: C.before + 0.8, t1: C.after - 0.1, text: 'The landing page didn’t explain the product, so nobody arrived with intent.', note: 'The original homepage, a supplied capture (450 px)' },
+  { t0: C.after + 1.6, t1: C.modes - 0.1, text: 'Rebuilt so the product’s value was clear before anyone signed up.', note: 'The redesigned production homepage, captured' },
+  { t0: C.modes + 0.3, t1: C.concept - 0.1, text: 'Both modes shipped to production at Superpowr.', note: 'Light and dark captures of the production homepage' },
+  // On screen whenever a placeholder number, quote or name from the concept is.
+  { t0: C.concept + 0.4, t1: C.research - 0.2, text: 'A design exploration, not a capture of the production site.', note: 'Figma concept. Its stats, quotes and names are placeholders.' },
 ];
 const titleCard = S.title({ title: 'Superpowr.ai', sub: 'Real capability underneath, and people couldn’t get to it.', mono: 'Product Design &amp; Development Intern · Summer 2026', size: 150 });
+titleCard.el.querySelector('.st-t-sub').style.fontSize = '33px';
 const closeCard = S.title({ title: 'Superpowr.ai', sub: 'A product people use, not a Figma file.', mono: 'Built from captures of the original and redesigned homepage and the Figma redesign concept', size: 128 });
 const chap = S.chapter({ x: F.x, y: 846 });
 const bar = S.progress();
@@ -155,7 +160,8 @@ const chapters = [
 ];
 
 function renderDevice(t) {
-  const pin = S.seg(t, 3.2, 4.8, 'expoOut');
+  // The frame rises in only after the title card has fully gone.
+  const pin = S.seg(t, 3.3, 4.9, 'expoOut');
   const pout = S.seg(t, C.concept, C.concept + 0.9, 'expoIn');
   F.set({
     dy: (1 - pin) * 150 - pout * 40,
@@ -163,30 +169,30 @@ function renderDevice(t) {
     scale: 0.9 + pin * 0.1 - pout * 0.05,
     opacity: Math.min(S.clamp(pin * 1.5), 1 - pout),
   });
-  F.el.style.visibility = t > C.concept + 0.9 ? 'hidden' : 'visible';
-  if (t > C.concept + 0.9) return;
+  F.el.style.visibility = t > C.concept + 0.9 || t < 3.3 ? 'hidden' : 'visible';
+  if (t > C.concept + 0.9 || t < 3.3) return;
   dev.hideFx();
   [before, after, dark].forEach((l) => l.hide());
   const ta = C.after;
   const tm = C.modes;
-  if (t < ta + 1.0) {
-    // 01 Before: a slow push into the original hero, then back out to the shared framing.
-    const cam = S.k(t, [[0, home], [C.before + 1.6, home], [ta - 0.8, camBefore, 'sineInOut'], [ta + 0.6, home, 'cubicInOut']]);
-    before.set(cam);
+  // 01 Before: the capture as a card at about its own size; it settles from a tilt and pushes only to 1.06.
+  before.tilt = 1 - S.seg(t, 3.6, ta, 'sineInOut') * 0.6;
+  before.push = 1 + 0.06 * S.seg(t, 4.2, ta + 0.4, 'sineInOut');
+  if (t < ta + 0.2) {
+    before.set(home);
     F.setUrl('original homepage');
-  } else if (t < tm + 1.4) {
-    // 02 After: a wipe that stops at the midpoint to compare, then completes. Same framing on both sides.
-    const p = S.k(t, [[ta + 1.0, 0], [ta + 2.4, 0.5, 'expoInOut'], [ta + 3.7, 0.5], [ta + 4.8, 1, 'expoInOut']]);
-    const tags = S.seg(t, ta + 1.0, ta + 1.5, 'cubicOut') * (1 - S.seg(t, ta + 4.3, ta + 4.7, 'cubicIn'));
-    const cam = S.k(t, [[ta + 5.0, home], [tm - 0.2, camAfter, 'sineInOut'], [tm + 1.0, home, 'cubicInOut']]);
-    if (p < 1) dev.wipe(before, after, cam, p, tags);
-    else after.set(cam);
-    F.setUrl(p < 0.75 ? 'original homepage' : 'superpowr.ai');
+  } else if (t < tm + 0.4) {
+    // 02 After: one wipe from the card to the redesign at full frame, then a short hold on the light hero.
+    const p = S.seg(t, ta + 0.2, ta + 1.6, 'expoInOut');
+    const tags = S.seg(t, ta + 0.2, ta + 0.5, 'cubicOut') * (1 - S.seg(t, ta + 1.7, ta + 2.1, 'cubicIn'));
+    if (p < 1) dev.wipe(before, after, home, p, tags);
+    else after.set(home);
+    F.setUrl(p < 0.5 ? 'original homepage' : 'superpowr.ai');
   } else {
-    // 03 Light and dark: a circular reveal from the page's own theme switch.
-    const p = S.seg(t, tm + 1.4, tm + 3.4, 'expoInOut');
-    const cam = S.k(t, [[tm + 3.6, home], [C.concept + 0.6, camDark, 'sineInOut']]);
-    if (p < 1) dev.circle(after, dark, cam, p, SWATCH[0], SWATCH[1]);
+    // 03 Light and dark: a circular reveal from the page's own theme switch, then a push onto the score card.
+    const p = S.seg(t, tm + 0.4, tm + 2.2, 'expoInOut');
+    const cam = S.k(t, [[tm + 2.4, home], [tm + 3.6, camCard, 'expoInOut'], [C.concept + 0.6, dev.toward(1388, 610, 1.95), 'linear']]);
+    if (p < 1) dev.circle(after, dark, home, p, SWATCH[0], SWATCH[1]);
     else dark.set(cam);
     F.setUrl('superpowr.ai');
   }
@@ -197,14 +203,13 @@ function renderConcept(t) {
   const pin = S.seg(t, c0 + 0.5, c0 + 1.6, 'expoOut');
   const pout = S.seg(t, c0 + 9.1, c0 + 9.7, 'cubicIn');
   const vis = t > c0 + 0.45 && pout < 1;
-  board.style.visibility = boardLabel.style.visibility = vis ? 'visible' : 'hidden';
+  board.style.visibility = vis ? 'visible' : 'hidden';
   if (vis) {
     const dy = (1 - pin) * 70;
     const sc = 1 - pout * 0.08;
     board.style.transform = `translate(${F.x}px, ${F.y + dy - pout * 30}px) scale(${sc})`;
     board.style.opacity = String(Math.min(pin * 1.3, 1 - pout));
-    boardLabel.style.transform = `translate(${F.x}px, ${F.y - 24 + dy - pout * 30}px)`;
-    boardLabel.style.opacity = String(Math.min(pin, 1 - pout));
+
     const y = panAt(t);
     boardImg.style.transform = `translateY(${-y * bk}px)`;
     // Directional blur from the pan speed, the way a camera would smear a fast vertical move.
@@ -221,11 +226,22 @@ function renderConcept(t) {
     c.el.style.visibility = ovis ? 'visible' : 'hidden';
     if (!ovis) return;
     const p = S.seg(t, o0 + i * 0.09, o0 + 1.3 + i * 0.09, 'expoOut');
-    const drift = (t - o0) * 40;
-    c.el.style.transform = `translateY(${118 + (1 - p) * 120 - drift - oout * 60}px)`;
+    const drift = (t - o0) * 18;
+    c.el.style.transform = `translateY(${126 + (1 - p) * 120 - drift - oout * 60}px)`;
     c.el.style.opacity = String(Math.min(p * 1.4, 1 - oout));
   });
   fadeBottom.style.visibility = ovis ? 'visible' : 'hidden';
+  // The top-left label stays pinned from the first board frame to the end of the overview.
+  const lIn = S.seg(t, c0 + 0.5, c0 + 1.4, 'expoOut');
+  const lOut = oout;
+  const lvis = t > c0 + 0.45 && lOut < 1;
+  boardLabel.style.visibility = lvis ? 'visible' : 'hidden';
+  if (lvis) {
+    const html = t < o0 + 0.1 ? BOARD_LABELS[0] : BOARD_LABELS[1];
+    if (boardLabel.dataset.k !== html) { boardLabel.innerHTML = html; boardLabel.dataset.k = html; }
+    boardLabel.style.transform = `translate(${F.x}px, ${F.y - 30 + (1 - lIn) * 20}px)`;
+    boardLabel.style.opacity = String(Math.min(lIn, 1 - lOut));
+  }
 }
 
 function renderResearch(t) {
@@ -235,31 +251,41 @@ function renderResearch(t) {
   const vis = t > r0 + 0.15 && pout < 1;
   doc.style.visibility = quote.style.visibility = vis ? 'visible' : 'hidden';
   if (!vis) { docNote.render('', 0); return; }
-  // Centred and large first, then it steps aside for the question.
-  const m = S.seg(t, r0 + 2.6, r0 + 3.9, 'expoInOut');
-  const big = { cx: 720, cy: 418, w: DW, ry: 0 };
-  const side = { cx: 104 + 340, cy: 440, w: 680, ry: 9 };
-  const st = S.mix(big, side, m);
-  const sc = (st.w / DW) * (1 + 0.025 * S.seg(t, r0 + 0.2, r0 + 2.6, 'sineInOut') * (1 - m));
+  // A state places doc point (cx, cy) (doc px) at stage point (X, Y) at scale s, turned ry degrees.
+  const dk = DW / 1600; // doc px per research-plan image px
+  // clip: the visible part of the document [top, right, bottom, left] in doc px.
+  const big = { X: 720, Y: 418, cx: DW / 2, cy: DH / 2, s: 1, ry: 0, clip: [0, 0, 0, 0] };
+  // Objectives and research questions (image x 62 to 762, y 385 to 742), cut out as one card, large enough to read.
+  const R0 = [385 * dk, 762 * dk, 742 * dk, 62 * dk];
+  const read = { X: 720, Y: 430, cx: (R0[3] + R0[1]) / 2, cy: (R0[0] + R0[2]) / 2, s: 2.2, ry: 0, clip: [R0[0], DW - R0[1], DH - R0[2], R0[3]] };
+  const side = { X: 444, Y: 440, cx: DW / 2, cy: DH / 2, s: 680 / DW, ry: 9, clip: [0, 0, 0, 0] };
+  const st = S.k(t, [[r0 + 1.4, big], [r0 + 2.7, read, 'expoInOut'], [r0 + 4.9, read], [r0 + 6.2, side, 'expoInOut']]);
   const rise = (1 - pin) * 120;
   const rx = (1 - pin) * 14;
-  doc.style.transform = `translate(${st.cx - DW / 2}px, ${st.cy - DH / 2 + rise - pout * 40}px) perspective(2000px) rotateX(${rx}deg) rotateY(${st.ry}deg) scale(${sc})`;
+  const tx = st.X - st.cx * st.s;
+  const ty = st.Y - st.cy * st.s + rise - pout * 40;
+  doc.style.transform = `translate(${tx}px, ${ty}px) perspective(2000px) rotateX(${rx}deg) rotateY(${st.ry}deg) scale(${st.s})`;
+  doc.style.transformOrigin = `${st.cx}px ${st.cy}px`;
+  doc.style.transform = `translate(${st.X - st.cx}px, ${st.Y - st.cy + rise - pout * 40}px) perspective(2000px) rotateX(${rx}deg) rotateY(${st.ry}deg) scale(${st.s})`;
   doc.style.opacity = String(Math.min(pin * 1.5, 1 - pout));
-  // The question rises line by line.
+  const cr = 10 / st.s;
+  doc.style.clipPath = `inset(${st.clip.map((v) => v.toFixed(2) + 'px').join(' ')} round ${cr.toFixed(2)}px)`;
+  // The question rises line by line once the document has stepped aside.
+  const q0 = r0 + 5.7;
   qLines.forEach((ln, i) => {
-    const p = S.seg(t, r0 + 3.4 + i * 0.13, r0 + 4.7 + i * 0.13, 'expoOut');
+    const p = S.seg(t, q0 + i * 0.13, q0 + 1.3 + i * 0.13, 'expoOut');
     ln.style.transform = `translateY(${(1 - p) * 108}%)`;
   });
-  const lp = S.seg(t, r0 + 3.2, r0 + 4.2, 'expoOut');
+  const lp = S.seg(t, q0 - 0.2, q0 + 0.8, 'expoOut');
   qLabel.style.opacity = String(lp);
   qLabel.style.transform = `translateY(${(1 - lp) * 10}px)`;
   quote.style.opacity = String(1 - pout);
   quote.style.transform = `translateY(${-pout * 30}px)`;
   // Honesty note under the document, once it has settled at the side.
-  const docBottom = side.cy + (DH * (side.w / DW)) / 2;
+  const docBottom = side.Y + (DH * side.s) / 2;
   docNote.el.style.top = docBottom + 26 + 'px';
-  docNote.el.style.left = side.cx - side.w / 2 + 'px';
-  docNote.render('Research plan from the deliverables file. Participant counts are placeholders.', S.seg(t, r0 + 4.2, r0 + 5.0, 'expoOut'), pout);
+  docNote.el.style.left = side.X - (DW * side.s) / 2 + 'px';
+  docNote.render('Research plan from the deliverables file. Participant counts are placeholders.', S.seg(t, q0 + 0.6, q0 + 1.4, 'expoOut'), pout);
 }
 
 window.__render = (t) => {
@@ -267,7 +293,7 @@ window.__render = (t) => {
   renderConcept(t);
   renderResearch(t);
   titleCard.render(t, C.title[0], C.title[1], { outDur: 0.7 });
-  closeCard.render(t, C.close + 0.5, C.end - 0.05, { outDur: 0.9 });
+  closeCard.render(t, C.close + 0.15, C.end - 0.05, { outDur: 0.9 });
   chap.render(t, chapters);
   const c = captions.find((x) => t >= x.t0 - 0.01 && t < x.t1);
   if (c) {

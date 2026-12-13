@@ -1,8 +1,10 @@
 /* Superpowr film pieces shared by film.html and loop.html. Needs stage.js.
  *
  * Every picture here is a real capture or a real Figma frame from public/images/:
- *   superpowr-landing-before.webp  the original homepage (450 x 281; before-4x.webp is the same capture
- *                                  upscaled once with a bicubic filter; see prep.sh)
+ *   superpowr-landing-before.webp  the original homepage, a supplied capture only 450 x 281 px. It is never
+ *                                  blown up to fill the frame: device.capture() shows it as a card at about
+ *                                  its own size (540 px) on a dark backdrop. before-4x.webp is the same capture
+ *                                  upscaled once with a bicubic filter (prep.sh), used only as a smoother source.
  *   superpowr-landing-after.webp   the redesigned production homepage, light (1600 x 827)
  *   superpowr-dark.webp            the same page in dark mode (1600 x 827)
  *   superpowr-concept-*.webp       the high-fidelity redesign concept, exported from Figma
@@ -25,10 +27,17 @@
   .sp-layer img { position:absolute; left:0; top:0; transform-origin:0 0; display:block; }
   .sp-divider { position:absolute; top:0; width:2px; margin-left:-1px; height:100%; background:#ff6b35; z-index:20; }
   .sp-ring { position:absolute; left:0; top:0; border-radius:50%; border:1.5px solid #ff6b35; z-index:20; pointer-events:none; }
-  .sp-tag { position:absolute; bottom:16px; z-index:21; font:500 12px/1 'IBM Plex Mono', ui-monospace, monospace; letter-spacing:.06em;
+  .sp-tag { position:absolute; bottom:16px; z-index:21; font:500 14px/1 'IBM Plex Mono', ui-monospace, monospace; letter-spacing:.06em;
     color:#fafafa; background:rgba(10,10,10,.82); padding:8px 11px; border-radius:6px; white-space:nowrap; }
   .sp-cap { position:absolute; z-index:62; overflow:hidden; white-space:nowrap; font-weight:500; letter-spacing:-.012em; line-height:1.25; }
   .sp-cap > span { display:inline-block; }
+  .sp-card-stage { position:absolute; inset:0; background:#141414; perspective:1600px; }
+  .sp-card { position:absolute; left:50%; top:50%; border-radius:8px; overflow:hidden; transform-origin:50% 50%;
+    box-shadow:0 0 0 1px rgba(255,255,255,.10), 0 40px 80px -30px rgba(0,0,0,.95), 0 16px 30px -18px rgba(0,0,0,.8); }
+  .sp-card img { display:block; width:100%; height:100%; }
+  .sp-card-note { position:absolute; left:0; right:0; text-align:center; font:400 15px/1 'IBM Plex Mono', ui-monospace, monospace;
+    color:#a1a1a1; letter-spacing:.02em; white-space:nowrap; }
+  .sp-card-note i { display:inline-block; width:6px; height:6px; border-radius:50%; background:#ff6b35; margin-right:10px; position:relative; top:-2px; }
   `;
 
   function addStyle() {
@@ -81,6 +90,43 @@
       return L;
     }
 
+    // A small capture shown at about its own size, as a card on a dark backdrop inside the view. It ignores
+    // the camera (it is never zoomed past `push`), so a wipe to a full-frame layer keeps its honest size.
+    // capture(name, src, natW, natH, { w, tilt, note, z }) -> layer with .push (scale) and .tilt (0..1)
+    function capture(name, src, natW, natH, o = {}) {
+      const wrap = S.el('div', 'sp-layer', view);
+      wrap.style.zIndex = String(o.z || 1);
+      const stage = S.el('div', 'sp-card-stage', wrap);
+      const cw = o.w || 540;
+      const ch = Math.round((natH / natW) * cw);
+      const card = S.el('div', 'sp-card', stage);
+      card.style.width = cw + 'px';
+      card.style.height = ch + 'px';
+      const img = S.el('img', null, card);
+      img.decoding = 'sync';
+      img.src = src;
+      const lift = o.note ? 22 : 0;
+      let noteEl = null;
+      if (o.note) {
+        noteEl = S.el('div', 'sp-card-note', stage, `<i></i>${o.note}`);
+        noteEl.style.top = frame.vh / 2 + ch / 2 - lift + 26 + 'px';
+      }
+      const L = {
+        wrap, img, card, push: 1, tilt: 1,
+        set(cam, op = {}) {
+          const tl = L.tilt;
+          card.style.transform = `translate(-50%, calc(-50% - ${lift}px)) rotateX(${3 * tl}deg) rotateY(${-7 * tl}deg) scale(${L.push})`;
+          const opacity = op.opacity ?? 1;
+          wrap.style.opacity = String(opacity);
+          wrap.style.visibility = opacity <= 0.001 ? 'hidden' : 'visible';
+          wrap.style.clipPath = op.clip || 'none';
+        },
+        hide() { wrap.style.visibility = 'hidden'; },
+      };
+      layers[name] = L;
+      return L;
+    }
+
     // Page point -> view px through a camera.
     const toView = (cam, x, y) => [frame.vw / 2 + (x - cam.cx) * k * cam.s, frame.vh / 2 + (y - cam.cy) * k * cam.s];
     const home = { cx: PAGE_W / 2, cy: PAGE_H / 2, s: 1 };
@@ -101,7 +147,7 @@
     const hideFx = () => { divider.style.opacity = '0'; ring.style.opacity = '0'; tagL.style.opacity = '0'; tagR.style.opacity = '0'; };
 
     return {
-      frame, view, layers, layer, toView, home, toward, k, PAGE_W, PAGE_H,
+      frame, view, layers, layer, capture, toView, home, toward, k, PAGE_W, PAGE_H,
       hideFx,
       // p: 0 shows only `from`, 1 only `to`. tags: label opacity.
       wipe(from, to, cam, p, tags = 0) {

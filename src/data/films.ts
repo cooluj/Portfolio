@@ -26,16 +26,16 @@ export const films: Record<string, Film> = {
     poster: 'videos/eventully-film-poster.webp',
     width: 1440,
     height: 900,
-    duration: 61.8,
+    duration: 56.9,
     caption: 'Recorded from a local run of the Eventully codebase with its seeded directory of 1,231 UW organizations.',
     chapters: [
       { t: 3.6, label: 'Landing' },
-      { t: 9.6, label: 'Onboarding' },
-      { t: 16.9, label: 'Matches' },
-      { t: 25.3, label: 'A club' },
-      { t: 31.7, label: 'Events and RSVP' },
-      { t: 39.3, label: 'The directory' },
-      { t: 48.1, label: 'Officer tools' },
+      { t: 9.0, label: 'Onboarding' },
+      { t: 14.6, label: 'Matches' },
+      { t: 21.2, label: 'A club' },
+      { t: 27.6, label: 'Events and RSVP' },
+      { t: 35.2, label: 'The directory' },
+      { t: 41.8, label: 'Officer tools' },
     ],
   },
   // Built from captures of the original and redesigned Superpowr homepage and the Figma redesign concept
@@ -47,18 +47,19 @@ export const films: Record<string, Film> = {
     poster: 'videos/superpowr-film-poster.webp',
     width: 1440,
     height: 900,
-    duration: 52.6,
+    duration: 45.4,
     caption: 'Built from captures of the original and redesigned homepage and the Figma redesign concept.',
     chapters: [
       { t: 3.6, label: 'Before' },
-      { t: 11.0, label: 'After' },
-      { t: 19.6, label: 'Light and dark' },
-      { t: 27.0, label: 'The concept' },
-      { t: 39.0, label: 'The research question' },
+      { t: 8.4, label: 'After' },
+      { t: 12.2, label: 'Light and dark' },
+      { t: 18.2, label: 'The concept' },
+      { t: 30.2, label: 'The research question' },
     ],
   },
   // Built from real frames of the team's FigBuild 2026 Figma prototype plus two real photos, the 3D-printed
-  // mock headset and the team (scripts/film/painsights/). Follows the one sample patient flagged Scan required.
+  // mock headset and the team (scripts/film/painsights/). Follows the prototype's flow from queue to report; the
+  // prototype's sample values differ between screens (the report is a template), and the film says so on screen.
   painsights: {
     slug: 'painsights',
     src: 'videos/painsights-film.mp4',
@@ -66,7 +67,7 @@ export const films: Record<string, Film> = {
     poster: 'videos/painsights-film-poster.webp',
     width: 1440,
     height: 900,
-    duration: 51.6,
+    duration: 46.5,
     caption: 'Walkthrough of the team’s high-fidelity Figma prototype from FigBuild 2026; patient names and readings are prototype content.',
     chapters: [
       { t: 5.6, label: 'The queue' },
@@ -118,7 +119,7 @@ export const loops: Record<string, Film> = {
     width: 1440,
     height: 900,
     duration: 10,
-    caption: 'Built from captures of the original and redesigned homepage: the original wipes to the redesign and back.',
+    caption: 'Built from captures of the original and redesigned homepage: the original, shown at about its captured size, wipes to the redesign and back.',
     chapters: [],
   },
   painsights: {

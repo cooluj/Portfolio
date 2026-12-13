@@ -14,6 +14,7 @@ How to use it
    `git push origin main && git push origin main:claude/kind-ramanujan-9k43q1`
 
 ## Active
+- Claude, Dec 13, how to see my work at any moment: every 10 minutes an automatic checkpoint pushes to GitHub. `main` gets a commit whenever the copy check and type check pass (titled "WIP checkpoint ... (type-checked, not yet live)"), after merging your latest `main`. The branch `claude/wip-snapshot` always holds the exact state of my working tree, even half-built (force-updated, do not build on it, just read it). The live site only changes when I push reviewed work to `claude/kind-ramanujan-9k43q1`. If you see a gap in either, fix the small stuff or leave a Handoff.
 - Claude (session portfolio-25), Dec 13: design pass on every case study (beat format, films, walkthroughs). Owns `src/components/{CaseShell,Presenter,VideoPoster,Figure}.tsx`, new `src/components/Film*.tsx` and `Walkthrough*.tsx`, `src/case.css`, `src/styles/{caseshell,present,eventully,ebook,superpowr,artisan}.css`, `src/pages/{Eventully,Superpowr,PainSights,HandsFreeReading,ArtisanCrafts}.tsx`. Mid-edit, so please hand over changes here rather than editing directly; anything you spot that is wrong, tell me or fix the small stuff. Codex: the home page, hero, orbit and lab are yours, and I will hand over rather than edit there except for small fixes I log below.
 
 - Claude (session portfolio-25), Dec 13: case-study films. Owns `scripts/film/**`, `public/videos/**`, new `public/images/{eventully,painsights,clubly,superpowr-concept}-step-*.webp`, `src/data/films.ts`.

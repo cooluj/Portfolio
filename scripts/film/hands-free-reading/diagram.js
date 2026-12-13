@@ -18,12 +18,12 @@
   .woz svg { position:absolute; left:0; top:0; overflow:visible; }
   .woz-lab { position:absolute; white-space:nowrap; }
   .woz-lab.c { transform:translateX(-50%); text-align:center; }
-  .woz-k { font:400 13px/1 'IBM Plex Mono', ui-monospace, monospace; color:var(--dim); letter-spacing:.02em; display:flex; align-items:center; gap:9px; }
+  .woz-k { font:400 15px/1 'IBM Plex Mono', ui-monospace, monospace; color:var(--dim); letter-spacing:.02em; display:flex; align-items:center; gap:9px; }
   .woz-lab.c .woz-k { justify-content:center; }
   .woz-k i { width:6px; height:6px; border-radius:50%; background:var(--ember); display:inline-block; }
   .woz-h { font-weight:700; font-size:25px; letter-spacing:-.02em; color:var(--fg); margin-top:12px; line-height:1.1; }
   .woz-s { font-weight:500; font-size:16px; letter-spacing:-.005em; color:var(--dim); margin-top:7px; line-height:1.3; }
-  .woz-tag { position:absolute; font:400 12px/1 'IBM Plex Mono', ui-monospace, monospace; color:#7a7a7a; letter-spacing:.04em;
+  .woz-tag { position:absolute; font:400 14px/1 'IBM Plex Mono', ui-monospace, monospace; color:#7a7a7a; letter-spacing:.04em;
     background:#0b0b0b; padding:0 8px; }
   `;
 

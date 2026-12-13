@@ -6,10 +6,18 @@ by frame, screenshots and encodes. Footage inside a scene is always real: stills
 running product, real Figma frames, or real captures. Never invent data in overlays.
 
 - `stage.js`: browser runtime. Easing, `k(t, keys)` keyframes, `timeline`, the browser frame with
-  camera moves (pan, zoom to a rect), crossfade and slide, cursor with click ripple, chapter label,
-  ember progress hairline, title card, mono note.
+  camera moves (pan, zoom to a rect), slide, cursor with click ripple, chapter label,
+  ember progress hairline, title card, mono note. The stage is flat #0a0a0a (a radial vignette banded
+  after encoding). One title grammar for every film: `S.title` at 150 for openers and 128 for closers,
+  with long names fitted to a cap width (`maxW`).
 - `director.js`: sequences stills inside one browser frame (`D.seg`, `D.move`, `D.click`), with a
-  cursor anchored to page coordinates so it stays on target while the camera moves.
+  cursor anchored to page coordinates so it stays on target while the camera moves. A state change
+  on the same page is a hard cut timed to the click; a page change dips the viewport (not the chrome)
+  through #121212 over 8 frames. Two stills are never double-exposed.
+
+House rules the scenes follow: mono overlay text at least 15 px at 1440 (10 px in the 960 file); zoom
+rects end on whitespace, never mid-word; no zoom centred on conflicting or placeholder content without
+its disclosure on screen; chapter dips hold full black for at most 10 frames.
 - `render.mjs`: renders a scene to `<out>.mp4` (1440x900), `<out>-960.mp4` and `<out>-poster.webp`.
 - `sheet.mjs`: one frame per second of an mp4 as a contact sheet. Look at it before shipping.
 
@@ -22,7 +30,7 @@ node scripts/film/eventully/capture.mjs --out /tmp/eventully-capture
 node scripts/film/eventully/stills.mjs /tmp/eventully-capture   # WebP stills + boxes.js
 
 # 2. Film and loop (fast checks first with --preview 12,20.5)
-node scripts/film/render.mjs --scene scripts/film/eventully/film.html --out public/videos/eventully-film --duration 61.8 --poster 17.6
+node scripts/film/render.mjs --scene scripts/film/eventully/film.html --out public/videos/eventully-film --duration 56.9 --poster 17.9
 node scripts/film/render.mjs --scene scripts/film/eventully/loop.html --out public/videos/eventully-loop --duration 10 --poster 3
 node scripts/film/sheet.mjs public/videos/eventully-film.mp4 /tmp/eventully-film-sheet.png
 ```
@@ -30,15 +38,18 @@ node scripts/film/sheet.mjs public/videos/eventully-film.mp4 /tmp/eventully-film
 ## Re-render the Superpowr film
 
 Built only from captures and Figma frames already in `public/images/` (the live site is not reachable from here).
+The original homepage capture is only 450 px wide, so it is shown as a card at about that size (540 to 600 px),
+never blown up to fill the frame, and wipes to the redesign at full frame.
 
 ```sh
-bash scripts/film/superpowr/prep.sh   # upscales the 450 px capture of the original homepage once
-node scripts/film/render.mjs --scene scripts/film/superpowr/film.html --out public/videos/superpowr-film --duration 52.6 --poster 14
-node scripts/film/render.mjs --scene scripts/film/superpowr/loop.html --out public/videos/superpowr-loop --duration 10 --poster 3.2
+bash scripts/film/superpowr/prep.sh   # a bicubic 4x of the 450 px capture, used only as a smoother card source
+node scripts/film/render.mjs --scene scripts/film/superpowr/film.html --out public/videos/superpowr-film --duration 45.4 --poster 11
+node scripts/film/render.mjs --scene scripts/film/superpowr/loop.html --out public/videos/superpowr-loop --duration 10 --poster 5.5
 ```
 
-Budgets: desktop at most 8 MB, mobile at most 3 MB; `render.mjs` raises the crf one step at a time
-until a file fits. Then update `src/data/films.ts` (durations, chapter times).
+Budgets: desktop at most 8 MB, mobile at most 3 MB, crf 21 to 24. `render.mjs` raises the crf one step at a
+time up to 24 and fails loudly if a file still does not fit: then shorten the film or calm its camera.
+Then update `src/data/films.ts` (durations, chapter times).
 
 ## Re-render the PainSights film
 
@@ -46,9 +57,13 @@ Everything inside the window is a real frame of the team's FigBuild 2026 Figma p
 (`scripts/film/painsights/shots.js` lists them). Two extra frames, the flagged sample patient's profile and
 report, come from the Figma file through `scripts/film/painsights/stills.sh`, which also makes
 `painsights-scan-film.webp` (the laptop notch in `painsights-scan.webp` painted out; the UI is untouched).
+The prototype's sample values differ between screens (the report is a template: a different age, condition and
+pain level than the profile), so the film tells the prototype's flow rather than one patient's story, never
+zooms onto those fields, and shows "Report template from the prototype; sample values differ from the profile"
+during the report.
 
 ```sh
-node scripts/film/render.mjs --scene scripts/film/painsights/film.html --out public/videos/painsights-film --duration 51.6 --poster 31.25
+node scripts/film/render.mjs --scene scripts/film/painsights/film.html --out public/videos/painsights-film --duration 46.5 --poster 31.25
 node scripts/film/render.mjs --scene scripts/film/painsights/loop.html --out public/videos/painsights-loop --duration 10 --poster 2.6
 node scripts/film/sheet.mjs public/videos/painsights-film.mp4 /tmp/painsights-film-sheet.png
 ```

@@ -12,7 +12,8 @@
 // Writes <out>.mp4 (w x h), <out>-960.mp4 (960 x 600 for a 16:10 film) and <out>-poster.webp.
 // If a file is over its size budget the crf is raised one step at a time, never past --crf-max (24, the top
 // of the house range 21 to 24). A film that still does not fit fails loudly: shorten it instead.
-// --x264 'aq-mode=3' (default) spends bits on flat dark areas so vignettes and fades do not band.
+// --x264 (default 'aq-mode=3:bframes=8:ref=8:me=umh:subme=9:rc-lookahead=60'): bits to flat dark areas, and a
+// deeper search on top of preset slow, which keeps busy UI films inside their budget at crf 24 or lower.
 import { createRequire } from 'module';
 import { execFileSync } from 'child_process';
 import fs from 'fs';
@@ -43,7 +44,7 @@ const H = Number(opt.h || 900);
 const duration = Number(opt.duration || 0);
 const workers = Number(opt.workers || 4);
 const crfMax = Number(opt['crf-max'] || 24);
-const x264 = opt.x264 === undefined ? 'aq-mode=3' : opt.x264 === true ? '' : String(opt.x264);
+const x264 = opt.x264 === undefined ? 'aq-mode=3:bframes=8:ref=8:me=umh:subme=9:rc-lookahead=60' : opt.x264 === true ? '' : String(opt.x264);
 const out = path.resolve(opt.out);
 const scene = pathToFileURL(path.resolve(opt.scene)).href;
 fs.mkdirSync(path.dirname(out), { recursive: true });

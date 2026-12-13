@@ -22,14 +22,14 @@ const { B, cam, shotCam } = D;
 const C = {
   title: [0.2, 3.2],
   landing: 3.6,
-  onboarding: 9.6,
-  matches: 15.2,
-  club: 23.6,
-  events: 30.0,
-  directory: 37.6,
-  officer: 44.2,
-  close: 55.4,
-  end: 59.3,
+  onboarding: 9.0,
+  matches: 14.6,
+  club: 21.2,
+  events: 27.6,
+  directory: 35.2,
+  officer: 41.8,
+  close: 53.0,
+  end: 56.9,
 };
 const R = (slug, key) => B[slug][key];
 const mid = (r) => S.center(r);
@@ -38,11 +38,12 @@ const mid = (r) => S.center(r);
 const stats = { x: 154, y: R('landing', 'count').y, w: 575, h: R('landing', 'count').h };
 const zStats = cam.rect(stats, 0.22, 1.9);
 D.seg({ id: 'landing', slug: 'landing-full', t0: 2.9, url: '/', xin: 0,
-  cam: (t) => S.k(t, [[0, cam.scroll(0)], [C.landing + 1.3, cam.scroll(0)], [C.landing + 2.7, zStats, 'expoInOut'], [C.landing + 3.5, zStats], [C.landing + 4.5, cam.scroll(0), 'expoInOut']]) });
+  cam: (t) => S.k(t, [[0, cam.scroll(0)], [C.landing + 1.3, cam.scroll(0)], [C.landing + 2.7, zStats, 'expoInOut']]) });
+// Find clubs sits just above the counts, so the click happens inside the same framing.
 const findClubs = mid(R('landing', 'findclubs'));
-D.cursorIn(C.landing + 3.9, [1250, 700]);
-D.move(C.landing + 4.9, 'landing', findClubs);
-D.click(C.landing + 5.2, 'landing', findClubs);
+D.cursorIn(C.landing + 3.1, [1250, 700]);
+D.move(C.landing + 4.1, 'landing', findClubs);
+D.click(C.landing + 4.4, 'landing', findClubs);
 
 // ---------- 02 Onboarding ----------
 const ob = (k) => R('onboarding-empty', k);
@@ -77,16 +78,13 @@ D.click(t2 + 5.0, 'ob', submit);
 const t3 = C.matches;
 const m = (k) => R('matches', k);
 const z0 = cam.rect(S.union(m('score0'), m('reasons0')), 0.3, 2.0);
-const z1 = cam.rect(S.union(m('score1'), m('reasons1')), 0.3, 2.0);
 D.seg({ id: 'matches', slug: 'matches-full', t0: t3 - 0.6, url: '/recommendations', xin: 0.45,
-  cam: (t) => S.k(t, [[0, cam.scroll(0)], [t3 + 0.9, cam.scroll(0)], [t3 + 2.6, z0, 'expoInOut'], [t3 + 3.5, z0], [t3 + 4.6, z1, 'expoInOut'], [t3 + 5.4, z1], [t3 + 6.6, cam.scroll(300), 'expoInOut']]) });
+  cam: (t) => S.k(t, [[0, cam.scroll(0)], [t3 + 0.9, cam.scroll(0)], [t3 + 2.6, z0, 'expoInOut'], [t3 + 3.8, z0], [t3 + 4.9, cam.scroll(300), 'expoInOut']]) });
 D.move(t3 + 0.9, 'matches', [m('reasons0').x + 60, m('reasons0').y + 14]);
-D.move(t3 + 3.5, 'matches', [m('reasons0').x + 60, m('reasons0').y + 14], 'linear');
-D.move(t3 + 4.6, 'matches', [m('reasons1').x + 60, m('reasons1').y + 14]);
-D.move(t3 + 5.4, 'matches', [m('reasons1').x + 60, m('reasons1').y + 14], 'linear');
+D.move(t3 + 3.8, 'matches', [m('reasons0').x + 60, m('reasons0').y + 14], 'linear');
 const view0 = mid(m('view0'));
-D.move(t3 + 7.1, 'matches', view0);
-D.click(t3 + 7.45, 'matches', view0);
+D.move(t3 + 5.3, 'matches', view0);
+D.click(t3 + 5.65, 'matches', view0);
 
 // ---------- 04 A club ----------
 const t4 = C.club;
@@ -128,7 +126,7 @@ const rsvp = mid(ev('rsvp'));
 D.move(t5 + 5.3, 'event', rsvp);
 D.click(t5 + 5.55, 'event', rsvp);
 D.seg({ id: 'eventR', slug: 'event-rsvpd', t0: t5 + 5.6, url: '/event/4', xin: 0.2,
-  cam: (t) => S.k(t, [[0, zpR], [t5 + 6.6, zpR], [t5 + 7.6, cam.scroll(0), 'expoInOut']]) });
+  cam: () => zpR });
 D.move(t5 + 6.6, 'eventR', [mid(evR('rsvp'))[0] + 30, mid(evR('rsvp'))[1] + 50]);
 D.cursorOut(t5 + 7.0);
 
@@ -154,7 +152,7 @@ const btn = mid(dc('searchBtn'));
 D.move(t6 + 5.05, 'dirTyped', btn);
 D.click(t6 + 5.25, 'dirTyped', btn);
 D.seg({ id: 'dirSearch', slug: 'directory-search', t0: t6 + 5.3, url: '/clubs?category=Arts%2FCreative&search=design', xin: 0.15,
-  cam: (t) => S.k(t, [[0, camDir], [t6 + 5.5, camDir], [t6 + 6.4, cam.scroll(120, 1.12), 'expoInOut']]) });
+  cam: () => camDir });
 D.cursorOut(t6 + 5.9);
 
 // ---------- 07 Officer tools ----------
