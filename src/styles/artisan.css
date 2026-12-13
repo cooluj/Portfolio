@@ -9,7 +9,7 @@
 .artisan-cover-copy > a { display: inline-flex; align-items: center; gap: 2rem; margin-top: 2rem; padding-bottom: 0.6rem; border-bottom: 1px solid #2d463655; font-size: 0.9rem; }
 .artisan-cover-screen { max-height: 36rem; overflow: hidden; border: 1px solid #2d463625; border-radius: 0.6rem 0.6rem 0 0; box-shadow: 0 24px 70px #2d463627; transform: perspective(1400px) rotateY(-7deg) rotateZ(2deg); }
 .artisan-cover-screen img { width: 100%; display: block; }
-.artisan-cover-label { position: absolute; bottom: 1.7rem; left: 5%; font: 0.6rem var(--mono); letter-spacing: 0.07em; text-transform: uppercase; opacity: 0.7; }
+.artisan-cover-label { position: absolute; bottom: 1.7rem; left: 5%; font: 0.6rem var(--mono); letter-spacing: 0.07em; text-transform: uppercase; }
 .artisan-nav { display: flex; flex-wrap: wrap; gap: 0.6rem 1.8rem; border-block: 1px solid var(--line); padding-block: 1rem; font-size: 0.8rem; color: var(--muted-fg); }
 .artisan-nav a:hover { color: var(--ember); }
 .artisan-principles { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1.3rem; margin-top: 2.5rem; }

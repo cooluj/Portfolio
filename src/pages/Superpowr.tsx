@@ -176,6 +176,15 @@ export default function Superpowr() {
             <a href="https://www.figma.com/design/dxNiYoSRwlY6UXc0Yl064c/Redesigns?node-id=38-1244" target="_blank" rel="noopener noreferrer">Explore the high-fidelity redesign concept ↗</a>
           </p>
         </div>
+        <div className="cs-figs">
+          <Figure
+            src={img('superpowr-concept-03-home-audiences.webp')}
+            w={1440}
+            h={788}
+            alt="Superpowr redesign concept in Figma: side by side panels for employers and for job seekers, each with its own call to action"
+            caption="From the Figma redesign concept: the employer and job seeker journeys, side by side. Concept content, not the shipped site."
+          />
+        </div>
       </Block>
 
       <Block n="04" title="Modes and access">

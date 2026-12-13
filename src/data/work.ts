@@ -51,7 +51,7 @@ export const caseStudies: CaseStudy[] = [
 ];
 
 export const otherWork: { name: string; cat: string; desc: string; link?: string }[] = [
-  { name: 'Seattle Center', cat: 'Identity redesign', desc: 'An identity redesign for the Seattle Center campus.' },
+  { name: 'Seattle Center', cat: 'Identity redesign', desc: 'A new identity for the campus.' },
   { name: 'Pathfinder', cat: 'AI · Python', desc: 'Graph-traversal pathfinding in a maze. BFS at the core, with greedy, A* and uniform-cost search compared against it.' },
   { name: 'Autonomous RC', cat: 'Hardware · Arduino', desc: 'RC cars and motorboats that drive themselves. Hardware and software integration where failures are loud and lessons are physical.' },
 ];

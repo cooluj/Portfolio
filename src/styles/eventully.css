@@ -34,10 +34,7 @@
   .ev-protos { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: stretch; }
   .ev-protos .cs-fig.fit { --fig-h: 60vh; }
 }
-@media (max-width: 600px) {
-  /* the match card is wide and short; crop to its readable left side */
-  .ev-protos .cs-fig:last-child img { aspect-ratio: 4 / 3; object-fit: cover; object-position: left top; }
-}
+/* Phones show the whole match card (wide and short) rather than a crop that cuts the club name. */
 
 /* 05: the matcher */
 .ev-matcher { padding: clamp(1.5rem, 3.5vw, 3rem); border: 1px solid var(--line); border-radius: 1rem; background: var(--card); }

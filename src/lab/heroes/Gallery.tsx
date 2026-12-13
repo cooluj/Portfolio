@@ -38,6 +38,16 @@ function Letters({ text }: { text: string }) {
   return <span aria-hidden="true">{Array.from(text).map((c, i) => <span className="gallery-letter" key={i} style={{ '--letter': i } as CSSProperties}>{c === ' ' ? ' ' : c}</span>)}</span>;
 }
 
+/** Each "·" part stays on one line (with its dot), so a kicker never wraps with a lone word or a leading dot. */
+const kickerParts = (text: string) => {
+  const parts = text.split(' · ');
+  return parts.map((p, i) => (
+    <span key={i}>
+      <span className="gallery-card-kicker-part">{p}{i < parts.length - 1 ? ' ·' : ''}</span>{i < parts.length - 1 ? ' ' : ''}
+    </span>
+  ));
+};
+
 /** The reel-style title card: number, very large title, one line, and two ways in. */
 function CardBody({ index }: { index: number }) {
   const project = caseStudies[index];
@@ -45,7 +55,7 @@ function CardBody({ index }: { index: number }) {
   return <>
     <p className="gallery-card-index"><b>{pad(index + 1)}</b> / {pad(n)}</p>
     <h2 className="gallery-card-title">{project.title}</h2>
-    <p className="gallery-card-kicker">{featured?.kicker ?? project.cat}</p>
+    <p className="gallery-card-kicker">{kickerParts(featured?.kicker ?? project.cat)}</p>
     {lines[project.slug] && <p className="gallery-card-line">{lines[project.slug]}</p>}
     <div className="gallery-card-links">
       <Link to={`/work/${project.slug}`} aria-label={`Step inside ${project.title}`}>Step inside <span aria-hidden="true">→</span></Link>

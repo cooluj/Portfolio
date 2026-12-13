@@ -54,7 +54,7 @@ export const aboutItems: AboutItem[] = [
     chips: ['Your Name', 'A Silent Voice', 'Attack on Titan', 'Erased', 'Suzume'],
   },
   {
-    id: 'music', label: 'Music', title: 'On repeat', tag: 'Listen',
+    id: 'music', label: 'Music', title: 'Music', tag: 'Listen',
     note: 'Five artists, in no particular order. Ask the button for one. And one song I keep coming back to: Roi by Videoclub.',
     chips: ['Logic', 'Tame Impala', 'Wallows', 'Twenty One Pilots', 'Frank Ocean'],
     picker: true,

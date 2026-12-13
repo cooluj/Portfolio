@@ -341,6 +341,15 @@ export default function Inventory({ tunnel = true }: { tunnel?: boolean }) {
     </p>
   );
 
+  // The Music note says "Ask the button for one", so the button is there in the grid and in the list view.
+  const picker = (it: AboutItem) =>
+    it.picker && it.chips ? (
+      <div className="inv-pick">
+        <button type="button" className="ctl" onClick={() => pickArtist(it.chips!)}>Pick one for me</button>
+        <span className="inv-pick-line" aria-live="polite">{artist ? `Put on ${artist}.` : ''}</span>
+      </div>
+    ) : null;
+
   const media = (it: AboutItem) => {
     if (it.photos) return <Photos item={it} />;
     if (it.clip) return <Clip clip={it.clip} onRide={tunnel ? ride : undefined} />;
@@ -350,12 +359,7 @@ export default function Inventory({ tunnel = true }: { tunnel?: boolean }) {
           <div className="inv-art-mini"><Art id={it.id} /></div>
           <div className="inv-chipbox-in">
             <Chips chips={it.chips} lit={it.picker ? artist : null} />
-            {it.picker && (
-              <div className="inv-pick">
-                <button type="button" className="ctl" onClick={() => pickArtist(it.chips!)}>Pick one for me</button>
-                <span className="inv-pick-line" aria-live="polite">{artist ? `Put on ${artist}.` : ''}</span>
-              </div>
-            )}
+            {picker(it)}
           </div>
         </div>
       );
@@ -397,7 +401,8 @@ export default function Inventory({ tunnel = true }: { tunnel?: boolean }) {
                 <p className="inv-kicker">{pad(i + 1)} / {TOTAL} · {it.tag}</p>
                 <h3>{shown(it).title}</h3>
                 {note(it)}
-                {it.chips && <Chips chips={it.chips} />}
+                {it.chips && <Chips chips={it.chips} lit={it.picker ? artist : null} />}
+                {picker(it)}
                 <Photos item={it} />
                 {it.clip && (
                   <img className="inv-list-poster" src={`${BASE}${it.clip.poster}`} alt={it.clip.label} loading="lazy" decoding="async" />

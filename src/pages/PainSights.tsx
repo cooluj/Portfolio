@@ -129,8 +129,7 @@ export default function PainSights() {
         <div className="prose">
           <p>
             We designed for the clinician, not the patient. The patient wears the sensor; the doctor gets the
-            interface. Speculative tech is easy to make magical for the person experiencing it, but the real unmet
-            need was on the other side of the room, most of all when the patient can't say what hurts.
+            interface, and it matters most when the patient can't say what hurts.
           </p>
         </div>
         <div className="who">

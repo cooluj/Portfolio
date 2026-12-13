@@ -548,8 +548,9 @@ export class GalleryEngine {
           wallPos.set(0, 0, 1).applyQuaternion(wall.group.quaternion).multiplyScalar(0.12).add(wall.group.position);
           const depth = cam.position.distanceTo(wallPos) * (mobile ? 0.7 : 0.74);
           // Desktop: right of the middle and a little above it, 45% of the width: clear of the card (bottom left),
-          // below the HUD and sound row (top right), above the guide. Phone: across the top half, above the card.
-          const sx = mobile ? 0 : 0.255, sy = mobile ? 0.37 : 0.13, share = mobile ? 0.88 : 0.45;
+          // below the HUD and sound row (top right), above the guide. Phone: across the top half, under the
+          // pause and sound rows (which stack at the top left there) and above the card.
+          const sx = mobile ? 0 : 0.255, sy = mobile ? 0.26 : 0.13, share = mobile ? 0.88 : 0.45;
           front.copy(cam.position).addScaledVector(fwd, depth).addScaledVector(right, sx * depth * tanH).addScaledVector(up, sy * depth * tanV);
           const t = amount * amount * (3 - 2 * amount);
           pose.position.lerpVectors(wallPos, front, t).addScaledVector(up, Math.sin(t * Math.PI) * 0.35);
