@@ -20,4 +20,7 @@ export const personalPanels: PersonalPanel[] = [
   { id: 'comet-sky', label: 'Comet sky', src: 'videos/tunnel/comet-sky.mp4', poster: 'videos/tunnel/comet-sky-poster.webp', credit: 'Original generated loop', afterProject: 'hands-free-reading', mobile: false },
   { id: 'orange-haze', label: 'Orange haze', src: 'videos/tunnel/pins/orange-haze.mp4', poster: 'videos/tunnel/pins/orange-haze-poster.webp', credit: 'GIF from Pinterest, picked by Ujjawal', afterProject: 'artisancrafts', mobile: true },
   { id: 'space-tesseract', label: 'Tesseract', src: 'videos/tunnel/space-tesseract.mp4', poster: 'videos/tunnel/space-tesseract-poster.webp', credit: 'Original generated loop', afterProject: 'artisancrafts', mobile: false },
+  { id: 'desk-rain', label: 'Rain on the window', src: 'videos/tunnel/desk-rain.mp4', poster: 'videos/tunnel/desk-rain-poster.webp', credit: 'Original generated loop', afterProject: 'eventully', mobile: false },
+  { id: 'night-drive', label: 'Night street', src: 'videos/tunnel/night-drive.mp4', poster: 'videos/tunnel/night-drive-poster.webp', credit: 'Original generated loop', afterProject: 'painsights', mobile: false },
+  { id: 'wheat-field', label: 'Golden hour', src: 'videos/tunnel/wheat-field.mp4', poster: 'videos/tunnel/wheat-field-poster.webp', credit: 'Original generated loop', afterProject: 'artisancrafts', mobile: false },
 ];
