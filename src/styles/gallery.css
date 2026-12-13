@@ -266,3 +266,5 @@ body:has(.gallery-hero) .ft-progress { --ember: #5b9dff; }
   /* Phones keep a single pause control; the dev toggles stay on wider screens. */
   .gallery-controls button:not(:first-child) { display: none; }
 }
+/* The passage through the core: the top and bottom scrims and the vignette lift with the veil, so the bloom has no dark bands. */
+.gallery-hero[data-mode='story'] :is(.gallery-scrim-floor, .gallery-vignette) { opacity: calc(1 - var(--veil, 0)); }

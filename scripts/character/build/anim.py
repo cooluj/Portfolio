@@ -1,6 +1,6 @@
-"""Keyed clips: idle (a relaxed stand that breathes and shifts its weight),
-walk (an in-place stroll with planted feet) and turn (a stepped half turn
-that ends back to camera, glancing over the shoulder).
+"""Keyed clips: idle (a dramatic manga style stand that breathes and rocks
+its weight), walk (an in-place stroll with planted feet) and turn (a stepped
+half turn into a back-to-camera pose, looking back over the shoulder).
 
 Poses are written as armature-space rotations applied down the hierarchy,
 so each line reads like a direction: "turn the chest 4 degrees to his
@@ -183,47 +183,113 @@ def smoother(t):
 def hang_arms(arm, swing_l=0.0, swing_r=0.0, bend=14.0, out=0.2):
     """Arms hanging loose at the sides, elbows soft, palms toward the thighs."""
     for side, sg, sw in (("l", 1, swing_l), ("r", -1, swing_r)):
-        a = math.radians(sw)
-        up = Vector((sg * out, -math.sin(a) - 0.03, -math.cos(a))).normalized()
-        b = a + math.radians(bend)
-        lo = Vector((sg * out * 0.45, -math.sin(b), -math.cos(b))).normalized()
-        c = b + math.radians(4)
-        hd = Vector((sg * out * 0.2, -math.sin(c), -math.cos(c))).normalized()
-        aim(arm, f"upperarm_{side}", up)
-        aim(arm, f"lowerarm_{side}", lo)
-        aim(arm, f"hand_{side}", hd)
+        hang_arms_side(arm, side, sg, sw, bend, out)
+
+
+def fan_hand(arm, side, k=1.0):
+    """An open, expressive hand: index almost straight, each finger after it curled a little more,
+    fingers fanned slightly apart, thumb open. Elegant rather than clawed."""
+    for n, f in enumerate(FINGERS):
+        for j in (1, 2, 3):
+            b = f"{f}_0{j}_{side}"
+            if b in arm.pose.bones:
+                pb = arm.pose.bones[b]
+                d = (2 + 7 * n) * k * (0.6 if j == 1 else 1.0 if j == 2 else 0.7)
+                pb.rotation_quaternion = pb.rotation_quaternion @ Quaternion(X, math.radians(d))
+        b = f"{f}_01_{side}"
+        if b in arm.pose.bones:
+            pb = arm.pose.bones[b]
+            pb.rotation_quaternion = pb.rotation_quaternion @ Quaternion(Z, math.radians(1.8 * (n - 1.3) * k))
+    for j in (2, 3):
+        b = f"thumb_0{j}_{side}"
+        if b in arm.pose.bones:
+            pb = arm.pose.bones[b]
+            pb.rotation_quaternion = pb.rotation_quaternion @ Quaternion(X, math.radians(-4 * k))
+
+
+def point_hand(arm, side):
+    """Index finger pointing, the other fingers folded, thumb resting on them."""
+    for n, f in enumerate(FINGERS):
+        for j in (1, 2, 3):
+            b = f"{f}_0{j}_{side}"
+            if b in arm.pose.bones:
+                pb = arm.pose.bones[b]
+                d = 3 if f == "index" else (62 if j == 1 else 72)
+                pb.rotation_quaternion = pb.rotation_quaternion @ Quaternion(X, math.radians(d))
+    for j in (2, 3):
+        b = f"thumb_0{j}_{side}"
+        if b in arm.pose.bones:
+            pb = arm.pose.bones[b]
+            pb.rotation_quaternion = pb.rotation_quaternion @ Quaternion(X, math.radians(26))
+
+
+def hand_on_hip(arm, side, sg):
+    """Hand resting on the hip, elbow out and a little back."""
+    aim(arm, f"upperarm_{side}", (sg * 0.62, 0.40, -0.68))
+    aim(arm, f"lowerarm_{side}", (-sg * 0.55, -0.36, -0.62))
+    aim(arm, f"hand_{side}", (-sg * 0.42, -0.12, -0.88))
+    relax_hand(arm, side, 1.3)
 
 
 def pose_idle(arm, legs, t):
-    """t in [0, 1): one 6 s loop with a slow weight shift from his left leg to his right and back,
-    two breaths, and a small look around."""
+    """t in [0, 1): a 6 s loop of a dramatic, manga style stand. Hips thrown to his left over the
+    standing leg, the free leg turned in with the heel up, the chest counter-twisted and leaning
+    back, left hand on the hip, right hand raised open beside the jaw. It breathes, the weight
+    rocks a little and the raised hand drifts, while both feet stay planted."""
     reset(arm)
-    w = math.sin(2 * math.pi * t)                 # + : weight on his left leg
-    br = math.sin(2 * math.pi * 2 * t)            # breathing, two per loop
+    w = math.sin(2 * math.pi * t)
+    br = math.sin(2 * math.pi * 2 * t)
     look = math.sin(2 * math.pi * t + 1.1)
-    # hips over the standing leg, dropping on the free side
-    move(arm, "pelvis", (0.03 * w, 0.004, -0.018 - 0.006 * abs(w)))
-    rot(arm, "pelvis", Y, -3.2 * w)
-    rot(arm, "pelvis", Z, 2.5 * w)
-    # feet stay planted, a little apart and turned out
-    for s, sg, fy, yaw in (("l", 1, -0.02, 7), ("r", -1, 0.03, -9)):
-        ankle = legs.foot_points(s, (sg * 0.035, fy, 0.0), 0.0, "ankle", yaw)
-        legs.solve(arm, s, ankle, 0.0, yaw, knee_out=0.18)
-    # shoulders counter the hips, chest rises with the breath
-    rot(arm, "spine_01", Y, 1.6 * w)
-    rot(arm, "spine_02", Y, 1.4 * w)
-    rot(arm, "spine_02", X, -1.0 * br)
-    rot(arm, "spine_03", X, -0.8 * br)
-    rot(arm, "spine_03", Z, -1.5 * w)
-    rot(arm, "clavicle_l", Y, -1.2 * br)
-    rot(arm, "clavicle_r", Y, 1.2 * br)
-    rot(arm, "neck_01", Y, 1.0 * w)
-    rot(arm, "head", Z, 5 * look)
-    rot(arm, "head", Y, 1.5 * w - 1.0)
-    rot(arm, "head", X, -2 + 0.8 * br)
-    hang_arms(arm, swing_l=2 + 1.2 * br + 1.5 * w, swing_r=2 + 1.2 * br - 1.5 * w, bend=13 + 2 * br)
-    relax_hand(arm, "l", 1.0)
-    relax_hand(arm, "r", 1.0)
+    move(arm, "pelvis", (0.05 + 0.008 * w, 0.0, -0.02 - 0.003 * w))
+    rot(arm, "pelvis", Z, 13 + 1.2 * w)
+    rot(arm, "pelvis", Y, -7 - 1.0 * w)
+    legs.solve(arm, "l", legs.foot_points("l", (0.05, -0.01, 0.0), 0.0, "ankle", 16), 0.0, 16, knee_out=0.2)
+    legs.solve(arm, "r", legs.foot_points("r", (0.03, -0.11, 0.0), 14, "ball", -26), 14, -26, toe=0.0, knee_out=-0.45)
+    rot(arm, "spine_01", Z, -9)
+    rot(arm, "spine_01", Y, 6 + 0.8 * w)
+    rot(arm, "spine_02", Z, -11)
+    rot(arm, "spine_02", X, -4 - 1.1 * br)
+    rot(arm, "spine_03", Z, -8)
+    rot(arm, "spine_03", X, -2 - 0.9 * br)
+    rot(arm, "spine_03", Y, 4)
+    rot(arm, "clavicle_l", Y, -1.5 * br)
+    rot(arm, "clavicle_r", Y, 1.5 * br)
+    rot(arm, "neck_01", Y, -5)
+    rot(arm, "head", Z, 15 + 2.5 * look)
+    rot(arm, "head", Y, -9)
+    rot(arm, "head", X, 6 + 0.8 * br)
+    hand_on_hip(arm, "l", 1)
+    # right arm: elbow down by the ribs, forearm rising across the chest, open hand beside the jaw
+    aim(arm, "upperarm_r", (-0.34, -0.3, -0.89))
+    aim(arm, "lowerarm_r", (0.5, -0.46, 0.73 + 0.02 * br))
+    aim(arm, "hand_r", (0.2, -0.36, 0.91), roll=-80)
+    fan_hand(arm, "r", 1.0 + 0.1 * look)
+
+
+def pose_back(arm, legs):
+    """The turn's end, in his own frame (the Root carries the 180 degrees): back to camera, hips
+    angled, chest twisted so the left shoulder comes round, looking back over it; left arm thrown
+    down and out with the index finger pointing, right hand on the hip."""
+    move(arm, "pelvis", (-0.04, 0.0, -0.02))
+    rot(arm, "pelvis", Z, -12)
+    rot(arm, "pelvis", Y, 6)
+    rot(arm, "spine_01", Z, 9)
+    rot(arm, "spine_02", Z, 13)
+    rot(arm, "spine_02", X, -4)
+    rot(arm, "spine_03", Z, 9)
+    rot(arm, "neck_01", Z, 14)
+    rot(arm, "head", Z, 32)
+    rot(arm, "head", Y, 7)
+    rot(arm, "head", X, 4)
+    aim(arm, "upperarm_l", (0.80, 0.26, -0.54))
+    aim(arm, "lowerarm_l", (0.84, 0.18, -0.50))
+    aim(arm, "hand_l", (0.86, 0.12, -0.48))
+    point_hand(arm, "l")
+    hand_on_hip(arm, "r", -1)
+
+
+BACK_FEET = {"l": ((0.06, 0.0, 0.0), 0.0, "ankle", 18.0), "r": ((-0.02, 0.06, 0.0), 12.0, "ball", -14.0)}
+IDLE_FEET = {"l": ((0.05, -0.01, 0.0), 0.0, "ankle", 16.0), "r": ((0.03, -0.11, 0.0), 14.0, "ball", -26.0)}
 
 
 # ---------------------------------------------------------------- walk
@@ -307,37 +373,47 @@ def hang_arms_side(arm, side, sg, swing, bend, out=0.17):
 
 # ---------------------------------------------------------------- turn
 
-def pose_turn(arm, legs, t):
-    """t in [0, 1]: a stepped 180 degree turn to his left that ends back to camera, head turned
-    back over his left shoulder. The feet step one at a time; the head leads the body."""
+def local_pose(arm):
+    return {pb.name: (pb.rotation_quaternion.copy(), pb.location.copy()) for pb in arm.pose.bones}
+
+
+LEG_BONES = {f"{b}_{s}" for b in ("thigh", "calf", "foot", "ball") for s in ("l", "r")}
+
+
+def pose_turn(arm, legs, t, A, B):
+    """t in [0, 1]: from the idle stance (A) to the back pose (B), turning 180 degrees to his left.
+    The upper body blends between the two poses, the head leads, and the feet step round one at a
+    time (left first) to their places in the back pose."""
     reset(arm)
-    yaw = 180 * smoother(smooth(0.05, 0.9, t))
-    lead = 18 * math.sin(math.pi * smooth(0.0, 0.8, t))      # head and chest lead into the turn
-    # the root turns, the hips settle a little lower while the feet step
+    e = smoother(smooth(0.05, 0.92, t))
+    yaw = 180 * e
+    for name, (qa, la) in A.items():
+        if name in LEG_BONES or name == "Root":
+            continue
+        qb, lb = B[name]
+        pb = arm.pose.bones[name]
+        k = smoother(smooth(0.1, 0.95, t)) if name not in ("pelvis",) else e
+        pb.rotation_quaternion = qa.slerp(qb, k)
+        pb.location = la.lerp(lb, k)
     rot(arm, "Root", Z, yaw)
     step = math.sin(math.pi * smooth(0.08, 0.9, t))
-    move(arm, "pelvis", (0.0, 0.0, -0.02 - 0.015 * step))
-    _update()
-    Rroot = Matrix.Rotation(math.radians(yaw), 3, "Z")
-    for s, sg, w0, w1 in (("l", 1, 0.08, 0.55), ("r", -1, 0.42, 0.92)):
-        k = smoother(smooth(w0, w1, t))                      # this foot's share of the turn
-        fy = 180 * k
-        base = Vector((sg * 0.035, -0.01, 0.0))
+    move(arm, "pelvis", (0.0, 0.0, -0.018 * step))
+    lead = 16 * math.sin(math.pi * smooth(0.0, 0.85, t))
+    rot(arm, "spine_03", Z, 0.4 * lead)
+    rot(arm, "head", Z, 0.6 * lead)
+    for s, w0, w1 in (("l", 0.1, 0.55), ("r", 0.45, 0.92)):
+        k = smoother(smooth(w0, w1, t))
+        sa, pa, va, ya = IDLE_FEET[s]
+        sb, pb_, vb, yb = BACK_FEET[s]
+        a0 = legs.foot_points(s, sa, pa, va, ya)
+        a1 = Matrix.Rotation(math.pi, 3, "Z") @ legs.foot_points(s, sb, pb_, vb, yb)
+        # carry the foot round the turn on an arc, lifted while it moves
+        ang = math.pi * k
+        mid = Matrix.Rotation(ang, 3, "Z") @ a0.lerp(Matrix.Rotation(-math.pi, 3, "Z") @ a1, k)
         lift = 0.06 * math.sin(math.pi * smooth(w0, w1, t))
-        r = legs.rest[s]
-        Rf = Matrix.Rotation(math.radians(fy), 3, "Z")
-        ankle = Rf @ (r["ankle"] + base) + Vector((0, 0, lift))
-        # the solver's yaw is about Z in armature space; Root already carries `yaw`
-        legs.solve(arm, s, ankle, 8 * math.sin(math.pi * smooth(w0, w1, t)), fy, knee_out=0.15)
-    rot(arm, "spine_02", Z, 0.45 * lead)
-    rot(arm, "spine_03", Z, 0.35 * lead)
-    end = smooth(0.7, 1.0, t)
-    rot(arm, "neck_01", Z, 0.5 * lead + 12 * end)
-    rot(arm, "head", Z, 0.6 * lead + 22 * end)
-    rot(arm, "head", Y, 4 * end)
-    hang_arms(arm, swing_l=3 + 8 * step, swing_r=3 - 6 * step, bend=14 + 6 * step)
-    relax_hand(arm, "l", 1.0)
-    relax_hand(arm, "r", 1.0)
+        ankle = mid + Vector((0, 0, lift))
+        legs.solve(arm, s, ankle, pa + (pb_ - pa) * k, ya + (yb + 180 - ya) * k, toe=0.0,
+                   knee_out=0.2 if s == "l" else -0.45 * (1 - k) + 0.1 * k)
 
 
 # ---------------------------------------------------------------- clips
@@ -391,10 +467,15 @@ def make_clips(arm):
         key(arm, f, prev)
     linear(act)
     acts.append(act)
+    pose_idle(arm, legs, 0.0)
+    A = local_pose(arm)
+    reset(arm)
+    pose_back(arm, legs)
+    B = local_pose(arm)
     act = new_action(arm, "turn")
     prev = {}
     for f in range(0, 51):
-        pose_turn(arm, legs, f / 50)
+        pose_turn(arm, legs, f / 50, A, B)
         key(arm, f, prev)
     acts.append(act)
     print("leg IK clamped on", legs.clamped, "solves")

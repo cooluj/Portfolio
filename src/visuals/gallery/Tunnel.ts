@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { caseStudies } from '../../data/work';
 import { tunnelTextures } from './tunnelTextures';
-import { PersonalScreens } from './PersonalScreens';
+import { GifWalls, gifCount, type GifSlot } from './GifWalls';
 
 /** Images already in public/images/gallery, used only if the tunnel texture list is empty. */
 const fallback: Record<string, string[]> = {
@@ -53,25 +53,30 @@ uniform vec3 uCore;
 uniform float uCoreZ;
 uniform vec2 uPanel;
 uniform float uFade;
+uniform float uNear;
 varying vec2 vUv;
 varying vec2 vAtlas;
 varying float vShade;
 varying float vDepth;
 varying float vZ;
 void main() {
-  vec3 tex = texture2D(uMap, vAtlas).rgb;
   vec2 e = min(vUv, 1.0 - vUv) * uPanel;
   float edge = min(e.x, e.y);
-  float bezel = smoothstep(0.035, 0.07, edge);
-  vec3 screen = tex * vShade;
-  vec3 col = mix(vec3(0.012, 0.016, 0.026), screen, bezel);
-  col += vec3(0.10, 0.16, 0.30) * (1.0 - smoothstep(0.0, 0.035, edge)) * 0.6;
+  float w = fwidth(edge);
+  // Far rings: the bezel and its glow melt into the screen and the capture softens, so they do not alias into pinstripes.
+  float far = smoothstep(uNear + 10.0, uNear + 30.0, vDepth);
+  vec3 tex = texture2D(uMap, vAtlas, far * 1.5).rgb;
+  float bezel = mix(smoothstep(0.035 - w, 0.07 + w, edge), 1.0, far * 0.85);
+  vec3 col = mix(vec3(0.012, 0.016, 0.026), tex * vShade, bezel);
+  col += vec3(0.10, 0.16, 0.30) * (1.0 - smoothstep(0.0, 0.035 + w, edge)) * 0.6 * (1.0 - far);
   float near = smoothstep(uCoreZ + 16.0, uCoreZ, vZ);
-  col = col * (0.7 + 0.5 * near) + uCore * near * near * 0.5;
+  // Full brightness near the camera (white captures stay white), dimmer with depth, and depth fogs to blue, not grey.
+  col *= mix(1.0, 0.62, smoothstep(uNear + 6.0, uNear + 36.0, vDepth)) * (1.0 + 0.15 * near);
+  col += uCore * near * near * 0.35;
   // The outside of the tube stays close to black (no core glow), so gaps between the flared rings read as space.
   if (gl_FrontFacing) col = vec3(0.0015, 0.002, 0.0035) + vec3(0.01, 0.018, 0.045) * (1.0 - smoothstep(0.0, 0.04, edge));
-  float fog = exp(-vDepth * uFade);
-  col *= mix(0.08, 1.0, fog);
+  float fog = exp(-max(vDepth - uNear, 0.0) * uFade);
+  col = mix(uCore * 0.03, col, mix(0.06, 1.0, fog));
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -86,8 +91,9 @@ function glowTexture(stops: [number, string][]) {
 
 /**
  * The entrance: a ring of real project screens in a starfield that becomes a tunnel.
- * One shared panel geometry and one material; every screen is an instance that reads its
- * capture from a single atlas and turns with its ring in the vertex shader.
+ * One shared panel geometry; every case-study screen is an instance that reads its capture from a single atlas,
+ * and about two in three wall screens are Ujjawal's GIF loops (GifWalls), mixed into every ring.
+ * Everything turns with its ring in the vertex shader.
  * Local axis: the mouth is at z = 0 and the tunnel runs toward -z, ending at a blue core.
  */
 export class Tunnel {
@@ -105,7 +111,10 @@ export class Tunnel {
   private owned: { dispose(): void }[] = [];
   /** Tunnel-local z where each project stretch starts and ends (five stretches, equal length). */
   readonly stretches: number[] = [];
-  private personal: PersonalScreens;
+  private gifs: GifWalls;
+  private shared: Record<string, T.IUniform>;
+  /** How many GIF loops are decoding right now. */
+  playing = 0;
 
   constructor(maxTexture: number, small: boolean, base: string, still = false) {
     this.group.name = 'Project tunnel';
@@ -163,19 +172,23 @@ export class Tunnel {
 
     const geometry = new T.CylinderGeometry(R, R, H, 10, 1, true, -ARC / 2, ARC);
     geometry.rotateX(-Math.PI / 2);
-    const count = rings.length * K;
-    const atlasRect = new Float32Array(count * 4), spin = new Float32Array(count), shade = new Float32Array(count);
-    this.material = new T.ShaderMaterial({
-      vertexShader: vertex, fragmentShader: fragment, side: T.DoubleSide, toneMapped: false,
-      uniforms: {
-        uMap: { value: this.texture }, uTime: { value: 0 }, uCoreZ: { value: this.coreZ }, uFade: { value: 0.048 },
-        uCore: { value: new T.Color(0x3d7bff) }, uPanel: { value: new T.Vector2(R * ARC, H) },
-      },
-    });
-    this.mesh = new T.InstancedMesh(geometry, this.material, count);
-    this.mesh.frustumCulled = false;
+    // Uniforms shared by the case-study screens and every GIF mesh (one clock, one fog).
+    this.shared = {
+      uTime: { value: 0 }, uCoreZ: { value: this.coreZ }, uFade: { value: 0.048 }, uNear: { value: 4 },
+      uCore: { value: new T.Color(0x3d7bff) }, uPanel: { value: new T.Vector2(R * ARC, H) },
+    };
+    const makeMaterial = (map: T.Texture) => new T.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, side: T.DoubleSide, toneMapped: false, uniforms: { ...this.shared, uMap: { value: map } } });
+    this.material = makeMaterial(this.texture);
+
+    // Which wall slots are GIFs: two in three in each project stretch and every other one in the flared mouth,
+    // in a pattern that turns from ring to ring. GIFs are dealt in order, so neighbours never repeat.
+    const gifTotal = gifCount();
+    const isGif = (ring: Ring, ri: number, k: number) => gifTotal > 0 && (ring.project < 0 ? (k + ri) % 2 === 1 : (k + ri) % 3 !== 0);
     const m = new T.Matrix4(), turn = new T.Matrix4(), tilt = new T.Matrix4(), scale = new T.Matrix4(), q = new T.Quaternion(), axis = new T.Vector3(0, 0, 1);
-    let n = 0;
+    const screens: { matrix: T.Matrix4; cell: number; spin: number; shade: number }[] = [];
+    const gifSlots: GifSlot[] = [];
+    let dealt = 0, mouth = 0;
+    const seen = caseStudies.map(() => 0);
     rings.forEach((ring, ri) => {
       const offset = (ri % 2) * (Math.PI / K);
       // Tilt each screen about its own tangent so its near edge lifts outward (a funnel opening toward the viewer).
@@ -184,29 +197,39 @@ export class Tunnel {
         q.setFromAxisAngle(axis, offset + (k * Math.PI * 2) / K);
         turn.makeRotationFromQuaternion(q);
         m.copy(turn).multiply(tilt).multiply(scale.makeScale(ring.s, ring.s, ring.s));
-        this.mesh.setMatrixAt(n, m);
-        const cell = ring.project < 0 ? cellFor(k % lists.length, ri + Math.floor(k / lists.length) * 2) : cellFor(ring.project, k * 3 + ri * 5);
-        atlasRect.set(rect(cell), n * 4);
-        spin[n] = (ri % 2 ? -1 : 1) * (0.035 + (ri % 3) * 0.008);
-        const h = Math.sin(n * 12.9898) * 43758.5453;
-        shade[n] = (0.8 + (h - Math.floor(h)) * 0.28) * (ring.project < 0 ? 0.55 + ri * 0.12 : 1);
-        n++;
+        const spin = (ri % 2 ? -1 : 1) * (0.035 + (ri % 3) * 0.008);
+        const h = Math.sin((ri * K + k) * 12.9898) * 43758.5453;
+        const shade = 0.9 + (h - Math.floor(h)) * 0.16;
+        if (isGif(ring, ri, k)) { gifSlots.push({ matrix: m.clone(), spin, shade: 1.02, z: ring.z, gif: dealt++ % gifTotal }); continue; }
+        // Case-study screens: the mouth deals every project in turn; a stretch walks through its own captures, so no two neighbours match.
+        const cell = ring.project < 0 ? cellFor(mouth % lists.length, Math.floor(mouth++ / lists.length)) : cellFor(ring.project, seen[ring.project]++);
+        screens.push({ matrix: m.clone(), cell, spin, shade });
       }
     });
+    const count = screens.length;
+    const atlasRect = new Float32Array(count * 4), spin = new Float32Array(count), shade = new Float32Array(count);
+    this.mesh = new T.InstancedMesh(geometry, this.material, count);
+    this.mesh.frustumCulled = false;
+    screens.forEach((p, n) => { this.mesh.setMatrixAt(n, p.matrix); atlasRect.set(rect(p.cell), n * 4); spin[n] = p.spin; shade[n] = p.shade; });
     geometry.setAttribute('atlasRect', new T.InstancedBufferAttribute(atlasRect, 4));
     geometry.setAttribute('spin', new T.InstancedBufferAttribute(spin, 1));
     geometry.setAttribute('shade', new T.InstancedBufferAttribute(shade, 1));
     this.mesh.instanceMatrix.needsUpdate = true;
     this.group.add(this.mesh);
+    this.gifs = new GifWalls(geometry, makeMaterial, gifSlots, base, still);
+    this.group.add(this.gifs.group);
 
-    // The core: a deep blue glow at the far end that the last rings pick up.
-    const coreTex = glowTexture([[0, '#eef4ff'], [0.08, '#bcd2ff'], [0.22, '#4f86ff'], [0.45, '#1846e0'], [0.72, '#0a228a'], [1, 'rgba(4,10,40,0)']]);
-    const haloTex = glowTexture([[0, 'rgba(70,130,255,0.5)'], [0.3, 'rgba(30,80,230,0.16)'], [0.65, 'rgba(14,40,150,0.05)'], [1, 'rgba(10,30,120,0)']]);
+    // The core: a deep blue sun at the far end. The body is normally blended (no additive clipping to teal);
+    // only a small blue-white highlight and a faint halo add light.
+    const bodyTex = glowTexture([[0, '#f4f8ff'], [0.05, '#d6e3ff'], [0.14, '#7da4ff'], [0.3, '#2e62f2'], [0.52, '#1640d4'], [0.76, 'rgba(11,40,160,0.75)'], [1, 'rgba(6,20,90,0)']]);
+    const hotTex = glowTexture([[0, 'rgba(225,236,255,0.85)'], [0.2, 'rgba(110,150,255,0.4)'], [0.5, 'rgba(47,91,255,0.12)'], [1, 'rgba(30,60,255,0)']]);
+    const haloTex = glowTexture([[0, 'rgba(47,91,255,0.38)'], [0.3, 'rgba(30,70,230,0.13)'], [0.65, 'rgba(14,40,150,0.04)'], [1, 'rgba(10,30,120,0)']]);
     const disc = new T.PlaneGeometry(1, 1);
-    // Three stacked glows at different depths so the core keeps its volume as the camera closes in.
-    const coreMat = new T.MeshBasicMaterial({ map: coreTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, fog: false });
+    const bodyMat = new T.MeshBasicMaterial({ map: bodyTex, transparent: true, depthWrite: false, toneMapped: false, fog: false });
+    const hotMat = new T.MeshBasicMaterial({ map: hotTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, fog: false });
     const core = new T.Group();
-    [[R * 1.7, -1.8], [R * 1.25, -0.9], [R * 0.85, 0]].forEach(([size, z]) => { const d = new T.Mesh(disc, coreMat); d.scale.setScalar(size); d.position.z = z; core.add(d); });
+    const body = new T.Mesh(disc, bodyMat); body.scale.setScalar(R * 1.95); core.add(body);
+    const hot = new T.Mesh(disc, hotMat); hot.scale.setScalar(R * 0.8); hot.position.z = 0.05; core.add(hot);
     core.position.z = this.coreZ;
     const halo = new T.Mesh(disc, new T.MeshBasicMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, fog: false }));
     halo.scale.setScalar(R * 4.6); halo.position.z = this.coreZ - 3;
@@ -226,9 +249,7 @@ export class Tunnel {
     const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(pos, 3)); sg.setAttribute('color', new T.BufferAttribute(col, 3));
     const starField = new T.Points(sg, new T.PointsMaterial({ size: small ? 0.42 : 0.32, vertexColors: true, transparent: true, opacity: 0.85, fog: false, sizeAttenuation: true, toneMapped: false }));
     this.group.add(starField);
-    this.personal = new PersonalScreens({ radius: R, arc: ARC, height: H, stretches: this.stretches, pitch: PITCH, small, still, base });
-    this.group.add(this.personal.group);
-    this.owned.push(geometry, this.material, this.texture, disc, coreTex, haloTex, coreMat, halo.material, back.geometry, back.material as T.Material, sg, starField.material);
+    this.owned.push(geometry, this.material, this.texture, disc, bodyTex, hotTex, haloTex, bodyMat, hotMat, halo.material, back.geometry, back.material as T.Material, sg, starField.material);
   }
 
   /** Index of the project stretch that tunnel-local z lies in (the flared mouth counts as the first). */
@@ -237,20 +258,25 @@ export class Tunnel {
     return this.stretches.length - 2;
   }
 
-  /** cameraZ is the camera's tunnel-local z; active is true only while flying the tunnel act. */
-  update(time: number, cameraZ = 0, active = false) {
-    this.material.uniforms.uTime.value = time;
-    this.personal.update(cameraZ, active);
+  /**
+   * cameraZ is the camera's tunnel-local z. gifCap is how many GIF loops may play near the camera
+   * (0 pauses them all: reduced motion, paused, off screen, or in the room).
+   */
+  update(time: number, cameraZ = 0, gifCap = 0) {
+    this.shared.uTime.value = time;
+    // Outside the mouth the whole ring is lit (no fog until the far rings); inside, the falloff starts just ahead.
+    this.shared.uNear.value = Math.max(4, cameraZ + 1);
+    this.playing = this.gifs.update(cameraZ, gifCap, cameraZ > 2 ? cameraZ + 12 : 18);
     if (this.dirty) { this.dirty = false; this.texture.needsUpdate = true; }
   }
 
   /** Pause every loop (hero off screen or tab hidden). */
-  pauseMedia() { this.personal.update(0, false); }
+  pauseMedia() { this.gifs.pause(); this.playing = 0; }
 
   dispose() {
     this.disposed = true;
     this.mesh.dispose();
-    this.personal.dispose();
+    this.gifs.dispose();
     this.owned.forEach(o => o.dispose());
     this.group.removeFromParent();
   }

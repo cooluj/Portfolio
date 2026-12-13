@@ -5,16 +5,21 @@ export type Surface = (color: number, metal?: number, rough?: number, glow?: num
 type VectorSkin = { source: T.SkinnedMesh; display: T.Mesh; positions: T.BufferAttribute };
 
 /**
- * The figure carries its own light rig inside the shader, so it reads in the dark blue room without
- * brightening anything else: a soft warm key from the viewer's upper left, a cool fill from the right,
- * a sky and floor ambient, a crisp blue rim on the far edge and a gentle specular on hair and skin.
- * Directions are in view space, so he stays lit as he walks and turns. The room's own lights add a
- * small coloured tint on top. Diffuse light goes through five soft tone steps (stylised, not flat).
+ * Anime cel look for the figure, with its own light rig inside the shader so he reads in the dark
+ * blue room without brightening anything else. A key from the viewer's upper left splits each
+ * surface into clean flat tones: blue-violet shadow, lit colour and a highlight band, with a
+ * screen tone of fine diagonal lines only in the deepest shadow and a crisp blue rim on the far
+ * edge. Band edges are antialiased with fwidth, so shadow shapes stay clean with no speckle.
+ * Directions are in view space, so he stays lit as he walks and turns; the room's lights add a
+ * small coloured tint.
  */
 const FIGURE_LIGHT = /* glsl */`
   vec3 avAlbedo = max( diffuseColor.rgb, vec3( 0.002 ) );
-  #if defined( FIGURE_SKIN ) && ! defined( FIGURE_EYES )
-    avAlbedo = mix( avAlbedo, vec3( dot( avAlbedo, vec3( 0.3, 0.59, 0.11 ) ) ), 0.14 ) * 0.94;
+  float avLum = dot( avAlbedo, vec3( 0.3, 0.59, 0.11 ) );
+  #ifdef FIGURE_OUTFIT
+    // confident colour: a touch more saturation, and the near-black shirt and hair lifted so their tones read
+    avAlbedo = clamp( mix( vec3( avLum ), avAlbedo, 1.25 ), 0.0, 1.0 );
+    avAlbedo = max( avAlbedo, avAlbedo * 0.6 + vec3( 0.022, 0.022, 0.03 ) );
   #endif
   vec3 avN = normalize( normal );
   vec3 avV = normalize( vViewPosition );
@@ -23,49 +28,53 @@ const FIGURE_LIGHT = /* glsl */`
   #else
     float avEyes = 0.0;
   #endif
-  // the room's lights, as a capped tint so a close coloured lamp colours him without bleaching him
-  vec3 avRoom = ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) / avAlbedo;
-  avRoom = min( avRoom, vec3( 0.9 ) );
-  // five tone key: deep shadow, shadow, half tone, light, top light, with soft steps between
-  const vec3 avKeyDir = vec3( -0.68, 0.5, 0.54 );
+  vec3 avRoom = min( ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) / avAlbedo, vec3( 0.8 ) );
+  const vec3 avKeyDir = vec3( -0.62, 0.52, 0.58 );
   float avNL = dot( avN, normalize( avKeyDir ) );
-  float avTone = 0.16
-    + 0.2 * smoothstep( -0.5, -0.3, avNL )
-    + 0.22 * smoothstep( -0.04, 0.14, avNL )
-    + 0.24 * smoothstep( 0.36, 0.52, avNL )
-    + 0.18 * smoothstep( 0.72, 0.86, avNL );
-  float avFill = smoothstep( -0.2, 0.6, dot( avN, normalize( vec3( 0.75, 0.05, 0.66 ) ) ) );
-  float avSky = avN.y * 0.5 + 0.5;
-  vec3 avLight = vec3( 1.02, 0.97, 0.9 ) * avTone
-    + vec3( 0.13, 0.17, 0.26 ) * avFill
-    + mix( vec3( 0.05, 0.06, 0.1 ), vec3( 0.13, 0.15, 0.2 ), avSky )
-    + avRoom * 0.2;
-  vec3 avColor = avAlbedo * avLight;
-  // gentle specular from the key: a soft sheen on skin, a brighter cool band on the hair
+  float avW = clamp( fwidth( avNL ) * 0.9, 0.004, 0.08 );
+  float avLit = smoothstep( 0.02 - avW, 0.02 + avW, avNL );
+  float avTop = smoothstep( 0.66 - avW, 0.66 + avW, avNL );
+  float avDeep = 1.0 - smoothstep( -0.48 - avW, -0.48 + avW, avNL );
+  #ifdef FIGURE_SKIN
+    vec3 avShade = vec3( 0.6, 0.42, 0.5 );
+  #else
+    vec3 avShade = vec3( 0.42, 0.4, 0.66 );
+  #endif
+  vec3 avTone = mix( avShade, vec3( 1.06, 1.02, 0.96 ), avLit ) * ( 1.0 + 0.16 * avTop );
+  avTone = mix( avTone, vec3( 1.0 ), avEyes * 0.5 );
+  vec3 avColor = avAlbedo * ( avTone + avRoom * 0.14 );
+  // screen tone: fine diagonal lines, only in the deepest shadow
+  float avHatchP = abs( fract( ( gl_FragCoord.x + gl_FragCoord.y ) / 5.0 ) - 0.5 );
+  float avHatch = 1.0 - smoothstep( 0.14, 0.24, avHatchP );
+  avColor *= 1.0 - 0.32 * avHatch * avDeep * ( 1.0 - avEyes );
+  // hard highlights: a cool shine band on the hair, a small one on skin
   vec3 avH = normalize( normalize( avKeyDir ) + avV );
   float avNH = max( dot( avN, avH ), 0.0 );
   float avSpecK = 0.0;
   vec3 avSpecC = vec3( 1.0, 0.94, 0.86 );
-  #ifdef FIGURE_SKIN
-    avSpecK = 0.045 * smoothstep( 0.3, 0.85, pow( avNH, 20.0 ) ) * ( 1.0 - avEyes );
+  #if defined( FIGURE_SKIN ) && ! defined( FIGURE_EYES )
+    float avSp = pow( avNH, 40.0 );
+    avSpecK = 0.06 * smoothstep( 0.5 - fwidth( avSp ), 0.5 + fwidth( avSp ), avSp );
   #endif
   #if defined( FIGURE_OUTFIT ) && defined( USE_MAP )
     float avHair = step( 0.5, vMapUv.x ) * step( vMapUv.x, 0.75 );
-    avSpecK = avHair * 0.07 * smoothstep( 0.4, 0.7, pow( avNH, 18.0 ) );
-    avSpecC = vec3( 0.62, 0.72, 1.0 );
+    float avSh = pow( avNH, 16.0 );
+    avSpecK = avHair * 0.11 * smoothstep( 0.45 - fwidth( avSh ), 0.45 + fwidth( avSh ), avSh );
+    avSpecC = vec3( 0.58, 0.68, 1.0 );
   #endif
   avColor += avSpecC * avSpecK;
-  // blue rim: a crisp edge on his far side and a fainter one all round, so the black shirt and hair separate from the room
+  // crisp blue rim on the far edge, so the black shirt and hair separate from the room
   float avFres = 1.0 - clamp( dot( avN, avV ), 0.0, 1.0 );
-  float avRimSide = smoothstep( -0.15, 0.45, dot( avN, normalize( vec3( 0.82, 0.32, -0.46 ) ) ) );
-  float avRim = smoothstep( 0.52, 0.7, avFres ) * avRimSide * 0.42 + smoothstep( 0.6, 1.0, avFres ) * 0.12;
-  avColor += vec3( 0.3, 0.52, 1.0 ) * avRim * ( 1.0 - avEyes ) * mix( vec3( 1.0 ), avAlbedo * 2.0 + 0.5, 0.25 );
-  // soft shoulder instead of a hard clip, so the cream trousers and white sneakers keep their folds
-  avColor = mix( avColor, 0.7 + 0.3 * ( 1.0 - exp( -( avColor - 0.7 ) / 0.3 ) ), step( 0.7, avColor ) );
+  float avRimSide = dot( avN, normalize( vec3( 0.82, 0.3, -0.48 ) ) );
+  float avRimV = avFres * smoothstep( -0.1, 0.4, avRimSide );
+  float avRimW = max( fwidth( avRimV ), 0.01 );
+  float avRim = smoothstep( 0.58 - avRimW, 0.58 + avRimW, avRimV );
+  avColor = mix( avColor, vec3( 0.26, 0.5, 1.0 ) * ( 0.55 + avLum ), avRim * 0.6 * ( 1.0 - avEyes ) );
+  avColor = mix( avColor, 0.74 + 0.26 * ( 1.0 - exp( -( avColor - 0.74 ) / 0.26 ) ), step( 0.74, avColor ) );
   outgoingLight = avColor + totalEmissiveRadiance;
 `;
 
-/** Stylised shading for the loaded figure: his painted colours lit by his own rig (see FIGURE_LIGHT). */
+/** Cel shading for the loaded figure: his painted colours lit by his own rig (see FIGURE_LIGHT). */
 function toonMaterial(source: T.Material, kind: 'skin' | 'outfit' | 'eyes') {
   const old = source as T.MeshStandardMaterial;
   const material = new T.MeshToonMaterial({
@@ -101,9 +110,9 @@ void RE_IndirectDiffuse_Toon( const in vec3 irradiance, const in vec3 geometryPo
   return material;
 }
 
-/** Outline: the back faces pushed out about a pixel and sunk behind the surface, so it only draws at the silhouette. */
+/** Ink outline: the back faces pushed out by about two pixels at any distance, sunk a little so it draws the silhouette and the main folds. */
 function outlineMaterial(resolution: T.Vector2) {
-  const material = new T.MeshBasicMaterial({ name: 'figure outline', color: 0x070a14, side: T.BackSide, fog: false });
+  const material = new T.MeshBasicMaterial({ name: 'figure outline', color: 0x05040a, side: T.BackSide, fog: false });
   material.toneMapped = false;
   material.onBeforeCompile = shader => {
     shader.uniforms.inkResolution = { value: resolution };
@@ -115,11 +124,11 @@ function outlineMaterial(resolution: T.Vector2) {
   #else
     vec3 inkNormal = normalize( normalMatrix * normal );
   #endif
-  vec4 inkView = mvPosition; inkView.z -= 0.05;
+  vec4 inkView = mvPosition; inkView.z -= 0.016;
   gl_Position = projectionMatrix * inkView;
   vec2 inkDir = ( projectionMatrix * vec4( inkNormal, 0.0 ) ).xy;
   inkDir = normalize( inkDir * inkResolution + 1e-5 );
-  float inkPx = clamp( 0.006 * projectionMatrix[ 1 ][ 1 ] * inkResolution.y * 0.5 / gl_Position.w, 0.7, 1.8 );
+  float inkPx = clamp( 0.011 * projectionMatrix[ 1 ][ 1 ] * inkResolution.y * 0.5 / gl_Position.w, 1.7, 2.8 );
   gl_Position.xy += inkDir * inkPx * 2.0 / inkResolution * gl_Position.w;`);
   };
   return material;
@@ -183,7 +192,7 @@ export class Avatar {
     });
   }
 
-  /** Swap the loaded materials for the figure's own lit ones and, with WebGL, add the thin outline hull. */
+  /** Swap the loaded materials for the figure's own cel-lit ones and, with WebGL, add the ink outline hull. */
   private toon(scene: T.Object3D, surface: Surface) {
     const ink = this.webgl ? outlineMaterial(this.inkSize) : null;
     if (ink) this.owned.push(ink);

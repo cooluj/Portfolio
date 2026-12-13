@@ -77,7 +77,6 @@ export class GalleryEngine {
   private opaque = -1;
   private dpr = Math.min(devicePixelRatio, 1.75);
   private fly = { pos: new T.Vector3(), look: new T.Vector3(), roll: 0 };
-  private veilWhite = new T.Color(0xe4ecff);
   private lastInput = 0;
   /** The reel's pop-up: one framed case-study window per project, forward at each stop and at each tunnel stretch. */
   private pops: PopWindows | null = null;
@@ -144,7 +143,13 @@ export class GalleryEngine {
       this.tunnel = new Tunnel(r.capabilities.maxTextureSize, host.clientWidth < 600, import.meta.env.BASE_URL, this.motion.matches);
       this.tunnel.group.position.copy(this.tunnelOrigin); this.scene.add(this.tunnel.group);
       // A blue-white veil on the lens: the passage through the core into the room.
-      this.flash = new T.Mesh(new T.PlaneGeometry(4, 4), new T.MeshBasicMaterial({ color: 0xdce8ff, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false, fog: false }));
+      // A bloom from the core rather than a flat slab: blue-white at the centre, deep blue at the rim, growing to fill the frame.
+      const bloom = document.createElement('canvas'); bloom.width = bloom.height = 256;
+      const bg = bloom.getContext('2d')!, rg = bg.createRadialGradient(128, 128, 0, 128, 128, 128);
+      for (const [o, c] of [[0, '#f2f6ff'], [0.22, '#d3e0ff'], [0.48, '#7f9fff'], [0.7, 'rgba(47,91,255,0.85)'], [0.88, 'rgba(24,70,224,0.35)'], [1, 'rgba(16,50,200,0)']] as const) rg.addColorStop(o, c);
+      bg.fillStyle = rg; bg.fillRect(0, 0, 256, 256);
+      const bloomTex = new T.CanvasTexture(bloom); bloomTex.colorSpace = T.SRGBColorSpace;
+      this.flash = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: bloomTex, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false, fog: false }));
       this.flash.position.z = -0.5; this.flash.renderOrder = 10; this.flash.visible = false; this.camera.add(this.flash);
       this.pops = new PopWindows(import.meta.env.BASE_URL, this.motion.matches); this.scene.add(this.pops.group);
     }
@@ -348,9 +353,21 @@ export class GalleryEngine {
     this.camera.updateMatrixWorld();
     this.wasInRoom = inRoom;
     this.room.visible = inRoom;
-    if (this.tunnel) { this.tunnel.group.visible = !inRoom; this.tunnel.update(this.time, this.camera.position.z - this.tunnelOrigin.z, animated && flight && act === 'tunnel'); }
+    if (this.tunnel) {
+      this.tunnel.group.visible = !inRoom;
+      // GIF loops on the walls: up to four near the camera in the tunnel, two on the ring; none in the room, paused or reduced motion.
+      const gifCap = !animated || !flight || inRoom || !this.visible || document.hidden ? 0 : act === 'tunnel' ? (this.lowFps ? 2 : 4) : 2;
+      this.tunnel.update(this.time, this.camera.position.z - this.tunnelOrigin.z, gifCap);
+      const gifs = String(this.tunnel.playing); if (this.host.dataset.gifs !== gifs) this.host.dataset.gifs = gifs;
+    }
     const veil = !flight ? 0 : act === 'tunnel' ? smooth(0.8, 1, local) : act === 'gallery' ? 1 - smooth(0, 0.05, g) : 0;
-    if (this.flash) { this.flash.visible = veil > 0.002; this.flash.material.opacity = Math.min(1, veil * 1.15); this.flash.material.color.setHex(0x1f56ff).lerp(this.veilWhite, smooth(0.45, 1, veil)); }
+    if (this.flash) {
+      this.flash.visible = veil > 0.002;
+      // The plane sits 0.5 in front of the lens; at full veil its opaque middle covers the whole frame.
+      const tanV = Math.tan(T.MathUtils.degToRad(fov / 2)), span = Math.hypot(tanV * this.camera.aspect, tanV) * 0.5 * 2;
+      this.flash.scale.setScalar(mix(span * 0.45, span * 2.3, smooth(0, 0.75, veil)));
+      this.flash.material.opacity = Math.min(1, veil * 1.6);
+    }
     const opaque = inRoom ? 0 : 1;
     if (this.webgl && opaque !== this.opaque) { this.opaque = opaque; (this.renderer as T.WebGLRenderer).setClearColor(0x03060c, opaque); }
     this.scene.environmentRotation.set(this.pointer.y * 0.1, this.pointer.x * 0.3, 0);
@@ -559,7 +576,7 @@ export class GalleryEngine {
     this.disposed = true; cancelAnimationFrame(this.frame); this.observer.disconnect(); this.viewport.disconnect();
     this.avatar.dispose();
     this.tunnel?.dispose();
-    this.pops?.dispose(); this.dim.remove();
+    this.pops?.dispose(); this.dim.remove(); this.flash?.material.map?.dispose();
     for (const panel of this.panels) { panel.video?.pause(); panel.video?.removeAttribute('src'); panel.video?.load(); }
     this.host.removeEventListener('pointermove', this.pointerMove); this.host.removeEventListener('pointerleave', this.pointerLeave); this.host.removeEventListener('pointerdown', this.pointerDown); this.host.removeEventListener('click', this.onClick, true);
     window.removeEventListener('pointerup', this.pointerUp); window.removeEventListener('scroll', this.wake); document.removeEventListener('visibilitychange', this.onVisibility); this.motion.removeEventListener('change', this.wake);

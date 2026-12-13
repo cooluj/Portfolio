@@ -94,7 +94,7 @@ def face_features(ctx, eyes_co, eyes_faces):
         ul = [(x, z + 0.0006) for x, z in up[::2]]
         ox, oz = up[-1]
         ul += [(ox + s * 0.0035, oz + 0.0004), (ox + s * 0.0065, oz + 0.0022)]
-        feat[f"lash_{side}"] = dict(kind="line", pts=project(bt, ul), w0=4.0, wmid=12.0, w1=4.0, color=(20, 12, 10))
+        feat[f"lash_{side}"] = dict(kind="line", pts=project(bt, ul), w0=5.0, wmid=16.0, w1=5.0, color=(10, 6, 6))
         # lid crease
         cr = [(x, z + 0.0042 + 0.0012 * math.sin(math.pi * i / max(1, n - 1))) for i, (x, z) in enumerate(up)][n // 5::2]
         feat[f"crease_{side}"] = dict(kind="line", pts=project(bt, cr), w0=1.5, wmid=3.5, w1=1.5, alpha=0.85)
@@ -104,11 +104,11 @@ def face_features(ctx, eyes_co, eyes_faces):
         # under-eye line
         ue = [(x, z - 0.0045) for x, z in lo[n // 4: 3 * n // 4:2]]
         feat[f"bag_{side}"] = dict(kind="line", pts=project(bt, ue), w0=0.8, wmid=1.6, w1=0.8, alpha=0.1)
-        # brow: full but relaxed, a soft arch sitting a little higher (friendlier than a straight, low brow)
+        # brow: bold and defined, with a soft arch sitting a little higher (friendlier than a straight, low brow)
         top = up[:, 1].max()
         b = [(s * 0.009, top + 0.0100), (s * 0.017, top + 0.0124), (s * 0.028, top + 0.0140),
              (s * 0.040, top + 0.0136), (s * 0.050, top + 0.0108), (s * 0.055, top + 0.0074)]
-        feat[f"brow_{side}"] = dict(kind="line", pts=project(bt, b), w0=16.0, wmid=15.0, w1=4.0, color=(26, 16, 14))
+        feat[f"brow_{side}"] = dict(kind="line", pts=project(bt, b), w0=22.0, wmid=20.0, w1=5.0, color=(12, 8, 8))
         # cheekbone hatching
         for k in range(0):
             x0 = s * (0.046 + 0.0042 * k)
@@ -143,7 +143,7 @@ def face_features(ctx, eyes_co, eyes_faces):
     feat["mouth"] = dict(kind="line", pts=project(bt, [(-0.0235, zs + 0.0058), (-0.013, zs + 0.0010),
                                                        (0.0, zs + 0.0002), (0.013, zs + 0.0010),
                                                        (0.0235, zs + 0.0058)]),
-                         w0=1.5, wmid=3.8, w1=1.5, color=(84, 36, 30))
+                         w0=1.5, wmid=4.6, w1=1.5, color=(60, 24, 22))
     feat["lip_shadow"] = dict(kind="line", pts=project(bt, [(-0.008, zs - 0.0095), (0.0, zs - 0.0102),
                                                             (0.008, zs - 0.0095)]),
                               w0=1.0, wmid=3.0, w1=1.0, alpha=0.7, color=(90, 48, 30))
