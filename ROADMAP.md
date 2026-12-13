@@ -66,6 +66,10 @@ Rules for every beat
 - Hands-free reading joins the work stack as the fourth project (no separate block) and the constellation gains its node and themes.
 - Section copy tightened; nothing on the home page that a presenter would skip.
 
+### A5b. A fifth case study: Headliner (research that became a product)
+- Source: `cooluj/hcde-410-final` (the Spotify affinity vs popularity audit: personal affinity found 4 of 8 attended artists in its top 10, precision@10 0.40 vs 0.10 for global popularity; 3 of 8 attended artists missing from the 1.1M-artist popularity dataset) and `cooluj/headliner` (HCDE 438: React + Vite, Spotify PKCE sign-in, Firestore, demo data fallback, Seattle shows, concert history).
+- Story: the audit showed popularity misses the small-venue shows people actually attend; Headliner is the product that follows from it. Filmed from the running app in demo mode. Facts only from the two READMEs and the code, including the honest AI-use note and what was stubbed.
+
 ### A5. Video and media
 - YouTube becomes a click-to-play poster (no white flash, no third-party request until played).
 

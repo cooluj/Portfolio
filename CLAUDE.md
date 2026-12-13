@@ -1,7 +1,7 @@
 # Ujjawal Agrawal's portfolio
 
 Live at https://www.ujjawalportfolio.com (Vercel, deployed from this repo's default branch on every push).
-Vite + React 18 + TypeScript + react-router 6, plain CSS on tokens. No new dependencies without asking.
+Vite + React 18 + TypeScript + react-router 6, plain CSS on tokens. `three` is allowed for the 3D tunnel only, loaded with dynamic import so it stays out of the main bundle; no other new dependencies without asking.
 
 ## Rules that never change
 - No em dashes anywhere (the build fails on U+2014). No "passionate", no "leverage". No emoji, sparkle icons, glassmorphism or purple-blue gradients. Sentence case.
@@ -22,7 +22,13 @@ Vite + React 18 + TypeScript + react-router 6, plain CSS on tokens. No new depen
 
 ## Facts settled
 - Email is `ujjawal-agrawal@outlook.com` everywhere (site and resume agree).
+- Superpowr (confirmed by Ujjawal, Dec 13): he designed the redesign end to end and built it, shipping approved Figma designs as production-ready front-end components for the redesigned landing page and testing flow, working with leadership and engineering.
+- Eventully is not live right now: keep "previously deployed at eventully.org". Footage comes from running the codebase (`cooluj/eventully-project`) locally.
+- The 3D tunnel becomes the default home hero once it is reviewed; the constellation stays as a lab option.
+- No new uploads coming: build every film and animation from the repos, Figma files and captures already available.
+
+- More source material lives in public repos: `cooluj/headliner` (HCDE 438 concert app) and `cooluj/hcde-410-final` (Spotify vs concerts data audit). Facts from their READMEs and code are allowed.
 
 ## Open questions only Ujjawal can answer
-- One true sentence on what he coded at Superpowr.
-- Whether the real old Superpowr testing flow exists as a capture.
+- His GitHub profile README lists numbers the portfolio does not use yet (Eventully 2,000+ users, 200+ events, 45% faster loads; Superpowr 40+ components, 35% less duplication, 15+ features shipped). The site says Eventully helped "hundreds" (founder-reported). Until he confirms, use the qualitative claims only.
+- Whether the real old Superpowr testing flow exists as a capture (no upload coming; describe it in words).
