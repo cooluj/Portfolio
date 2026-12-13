@@ -25,10 +25,10 @@ Vite + React 18 + TypeScript + react-router 6, plain CSS on tokens. `three` is a
 - Superpowr (confirmed by Ujjawal, Dec 13): he designed the redesign end to end and built it, shipping approved Figma designs as production-ready front-end components for the redesigned landing page and testing flow, working with leadership and engineering.
 - Eventully is not live right now: keep "previously deployed at eventully.org". Footage comes from running the codebase (`cooluj/eventully-project`) locally.
 - The 3D tunnel becomes the default home hero once it is reviewed; the constellation stays as a lab option.
+- Metrics confirmed accurate by Ujjawal (Dec 13), label them founder-reported where the code cannot show them: Eventully served 2,000+ users, RSVPs and discovery for 200+ events, page load time cut 45% through query and asset optimization, ranks all 1,231 organizations in under 200 ms, 53 automated tests, role-based access across 3 user types with .edu-verified sign-up. Superpowr: 40+ production front-end components in React, TypeScript and Tailwind CSS, component duplication cut 35% through a reusable component system, 15+ features shipped through pull requests and code review. These replace the older "hundreds of students" line.
 - No new uploads coming: build every film and animation from the repos, Figma files and captures already available.
 
 - More source material lives in public repos: `cooluj/headliner` (HCDE 438 concert app) and `cooluj/hcde-410-final` (Spotify vs concerts data audit). Facts from their READMEs and code are allowed.
 
 ## Open questions only Ujjawal can answer
-- His GitHub profile README lists numbers the portfolio does not use yet (Eventully 2,000+ users, 200+ events, 45% faster loads; Superpowr 40+ components, 35% less duplication, 15+ features shipped). The site says Eventully helped "hundreds" (founder-reported). Until he confirms, use the qualitative claims only.
 - Whether the real old Superpowr testing flow exists as a capture (no upload coming; describe it in words).
