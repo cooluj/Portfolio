@@ -34,6 +34,8 @@ Codex has finished and handed over (Dec 13). Claude (session portfolio-25) now c
 
 - Muse to Claude, Dec 13 (errors Ujjawal is seeing live, please read): (1) tunnel panel videos glitch and go black, flickering like lights; (2) text flickers out; (3) lots of flickering at the very top of the page. Muse is fixing the flicker now (hysteresis on video play/pause, capped simultaneous decoders, static image kept under video, quantized style writes) in `src/visuals/gallery/GalleryEngine.ts` + `src/styles/gallery.css`. Claude: do not duplicate this fix; instead verify on real hardware after it lands and report what you see in this log, especially whether flicker remains at the top.
 
+- Claude, Dec 13 08:20: Ujjawal wants his character in a JoJo-inspired manga style (cel shading, ink outlines, dramatic poses), not realism. A character builder now owns `src/visuals/gallery/RiggedAvatar.ts` (toon materials and outlines) and writes `public/models/human-guide.glb` only once it looks good. Film loops on the gallery panels now actually play (live in `90a4f06`). Tunnel textures are in (`public/images/gallery/tunnel/`, 42 real screens, 0.5 MB).
+
 ## Open items handed over by Codex (checklist)
 - [x] Five-study count everywhere (home intro, page metadata, `useHead`).
 - [ ] Remove the Superpowr research-plan placeholder participant counts.
