@@ -30,7 +30,7 @@ node scripts/film/eventully/capture.mjs --out /tmp/eventully-capture
 node scripts/film/eventully/stills.mjs /tmp/eventully-capture   # WebP stills + boxes.js
 
 # 2. Film and loop (fast checks first with --preview 12,20.5)
-node scripts/film/render.mjs --scene scripts/film/eventully/film.html --out public/videos/eventully-film --duration 56.9 --poster 17.9 --workers 2 --crf 20 --crf-mobile 20 --max-mb 14 --max-mb-mobile 8
+node scripts/film/render.mjs --scene scripts/film/eventully/film.html --out public/videos/eventully-film --duration 56.9 --poster 17.9 --workers 2 --crf 20 --crf-mobile 16 --max-mb 10 --max-mb-mobile 8  # 960 at about 940 kbps
 # Tunnel pop-up loop: landing, matches, join, RSVP, dashboard; dips back into the landing at the wrap.
 node scripts/film/render.mjs --scene scripts/film/eventully/loop.html --out public/videos/eventully-loop --duration 10 --poster 1.2 --workers 2 --crf 20 --crf-mobile 20 --max-mb 3 --max-mb-mobile 1.5
 node scripts/film/sheet.mjs public/videos/eventully-film.mp4 /tmp/eventully-film-sheet.png
@@ -44,8 +44,8 @@ never blown up to fill the frame, and wipes to the redesign at full frame.
 
 ```sh
 bash scripts/film/superpowr/prep.sh   # a bicubic 4x of the 450 px capture, used only as a smoother card source
-node scripts/film/render.mjs --scene scripts/film/superpowr/film.html --out public/videos/superpowr-film --duration 45.4 --poster 11
-node scripts/film/render.mjs --scene scripts/film/superpowr/loop.html --out public/videos/superpowr-loop --duration 10 --poster 5.5
+node scripts/film/render.mjs --scene scripts/film/superpowr/film.html --out public/videos/superpowr-film --duration 45.4 --poster 11 --workers 2 --crf 19 --crf-mobile 15 --max-mb 9 --max-mb-mobile 6
+node scripts/film/render.mjs --scene scripts/film/superpowr/loop.html --out public/videos/superpowr-loop --duration 10 --poster 0 --workers 2 --crf 18 --crf-mobile 17 --max-mb 3 --max-mb-mobile 1.6
 ```
 
 Budgets: desktop at most 8 MB, mobile at most 3 MB, crf 21 to 24. `render.mjs` raises the crf one step at a

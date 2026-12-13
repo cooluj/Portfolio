@@ -119,7 +119,7 @@ export const loops: Record<string, Film> = {
     width: 1440,
     height: 900,
     duration: 10,
-    caption: 'Built from captures of the original and redesigned homepage: the original, shown at about its captured size, wipes to the redesign and back.',
+    caption: 'Built from captures of the redesigned production homepage in light and dark, two frames of the Figma redesign concept and the supplied capture of the original homepage.',
     chapters: [],
   },
   painsights: {
