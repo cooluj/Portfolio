@@ -37,6 +37,8 @@ DETAIL = [
     ("torso/torso-scale-depth-decr", 0.15),
     ("head/head-scale-vert-decr", 0.18),
     ("head/head-square", 0.70),          # an angular, squared jaw (no oval: it rounded it off)
+    ("chin/chin-bones-incr", 0.45),      # sharper jaw angles below the ears
+    ("forehead/forehead-temple-decr", 0.35),
     ("head/head-scale-depth-decr", 0.12),
     ("head/head-scale-horiz-decr", 0.10),
     ("head/head-age-decr", 0.35),
@@ -45,11 +47,13 @@ DETAIL = [
     ("chin/chin-height-decr", 0.20),
     ("lr:cheek/%s-cheek-bones-incr", 0.70),
     ("lr:cheek/%s-cheek-volume-decr", 0.60),
+    ("lr:cheek/%s-cheek-inner-decr", 0.35),   # a hollow under the cheekbone
     ("lr:eyes/%s-eye-scale-incr", 0.70),
     ("lr:eyes/%s-eye-height1-incr", 0.60),   # open the eyes: taller lids at the inner and outer thirds
     ("lr:eyes/%s-eye-height2-incr", 0.50),
     ("lr:eyes/%s-eye-height3-incr", 0.60),
     ("lr:eyes/%s-eye-trans-up", 0.20),
+    ("lr:eyes/%s-eye-corner2-up", 0.40),     # outer corners lifted: an upswept, intense eye
     ("eyebrows/eyebrows-trans-down", 0.50),  # low, intense brows
     ("eyebrows/eyebrows-angle-down", 0.30),
     ("nose/nose-scale-vert-incr", 0.30),
@@ -58,8 +62,8 @@ DETAIL = [
     ("nose/nose-hump-decr", 0.50),
     ("mouth/mouth-lowerlip-volume-incr", 0.25),
     ("mouth/mouth-upperlip-volume-incr", 0.15),
-    ("mouth/mouth-angles-up", 0.25),
-    ("mouth/mouth-scale-horiz-decr", 0.1),
+    ("mouth/mouth-angles-up", 0.45),     # a confident set to the mouth, corners level to slightly up
+    ("mouth/mouth-scale-horiz-incr", 0.15),
     ("lr:armslegs/%s-lowerarm-muscle-incr", 0.65),
     ("lr:armslegs/%s-upperarm-muscle-incr", 0.60),
     ("lr:armslegs/%s-hand-scale-incr", 0.1),
@@ -67,6 +71,35 @@ DETAIL = [
 
 BODY_HEIGHT = 1.755   # barefoot skin height; shoes add about 2.5 cm
 SOLE = 0.024          # the body stands this high, on the sneaker soles
+
+
+# eyelid reshaping on top of the targets (metres): the upper lid ring is lifted and the lower lid
+# dropped a little, so the eye openings are about a quarter taller than MakeHuman's
+LID_LIFT = 0.0026
+LID_DROP = 0.0007
+
+
+def open_eyes(co, groups):
+    """Lift the upper lids (most over the outer half of the eye, nothing at the corners) and drop
+    the lower lids a touch. Only skin vertices around the eye move; the brow ink is projected
+    after this, so it follows."""
+    body = co[:mh.BODY_VERTS]
+    for g in ("joint-l-eye", "joint-r-eye"):
+        c = co[groups[g]].mean(0)
+        s = 1.0 if c[0] > 0 else -1.0
+        dx = s * (body[:, 0] - c[0]) - 0.0015          # centred a little outward of the pupil
+        dz = body[:, 2] - c[2]
+        near = (np.abs(dx) < 0.03) & (np.abs(dz) < 0.035) & (body[:, 1] < c[1] + 0.008)
+        t = np.clip(np.abs(dx) / 0.0145, 0, 1)
+        wx = np.cos(t * np.pi / 2) ** 2
+        up = _ss(-0.002, 0.002, dz) * (1 - _ss(0.011, 0.026, dz))
+        lo = _ss(0.001, -0.002, dz) * (1 - _ss(-0.009, -0.018, dz))
+        body[:, 2] += np.where(near, wx * (LID_LIFT * up - LID_DROP * lo), 0.0)
+
+
+def _ss(e0, e1, x):
+    t = np.clip((x - e0) / (e1 - e0), 0, 1)
+    return t * t * (3 - 2 * t)
 
 
 def detail_targets():
@@ -98,6 +131,7 @@ def build_body():
         if g and g.startswith("joint-"):
             groups.setdefault(g, set()).update(vi)
     groups = {k: sorted(v) for k, v in groups.items()}
+    open_eyes(co, groups)
 
     def to_bl(c_mh):
         c = mh.mh_to_blender(c_mh)

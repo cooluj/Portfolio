@@ -101,9 +101,9 @@ def face_features(ctx, eyes_co, eyes_faces):
         sock += [(ox + s * 0.006, oz + 0.006), (ox + s * 0.004, top + 0.0105), (s * 0.028, top + 0.0125),
                  (ix + s * 0.001, top + 0.0095), (ix - s * 0.002, iz + 0.004)]
         feat[f"socket_{side}"] = dict(kind="poly", pts=project(bt, sock), color=(112, 56, 44), alpha=0.5)
-        feat[f"cheek_{side}"] = dict(kind="line", pts=project(bt, [(s * 0.056, E - 0.024), (s * 0.050, E - 0.036),
-                                                                    (s * 0.041, E - 0.050)]),
-                                     w0=1.0, wmid=3.5, w1=1.0, color=(110, 56, 36), alpha=0.85)
+        # a short tick under the cheekbone (a long line here read as a crease or a scar)
+        feat[f"cheek_{side}"] = dict(kind="line", pts=project(bt, [(s * 0.055, E - 0.031), (s * 0.050, E - 0.040)]),
+                                     w0=1.0, wmid=2.6, w1=0.8, color=(110, 56, 36), alpha=0.7)
         # the upper lid: a filled ink shape a good quarter of the eye's height, thickest past the
         # middle, ending in a sharp wing beyond the outer corner
         # (every point sits on the lid skin, just above the opening: a ray through the opening would
@@ -112,10 +112,12 @@ def face_features(ctx, eyes_co, eyes_faces):
         lid_hi = []
         for i, (x, z) in enumerate(up):
             f = i / max(1, n - 1)
-            th = 0.0016 + 0.0034 * math.sin(math.pi * min(1.0, f * 1.12)) + 0.0016 * f
+            th = 0.0022 + 0.0040 * math.sin(math.pi * min(1.0, f * 1.12)) + 0.0022 * f
             lid_hi.append((x, z + th))
-        wing = [(ox + s * 0.0035, oz + 0.0006), (ox + s * 0.0100, oz + 0.0040)]
-        lid = lid_lo + wing + [(ox + s * 0.003, lid_hi[-1][1] + 0.0004)] + lid_hi[::-1]
+        # the lid shape runs on past the opening's outer corner into a thick, sharp wing, so the eye
+        # reads larger than the mesh opening and survives being drawn small
+        wing = [(ox + s * 0.0020, oz - 0.0002), (ox + s * 0.0060, oz + 0.0010), (ox + s * 0.0125, oz + 0.0050)]
+        lid = lid_lo + wing + [(ox + s * 0.0055, lid_hi[-1][1] + 0.0008)] + lid_hi[::-1]
         feat[f"lid_{side}"] = dict(kind="poly", pts=project(bt, lid), color=(12, 6, 8), alpha=1.0)
         # three lash clumps flicking up and out from the outer third of the lid
         for k, (f, ln, ang) in enumerate(((0.80, 0.0040, 0.55), (0.95, 0.0055, 0.30))):
@@ -137,8 +139,8 @@ def face_features(ctx, eyes_co, eyes_faces):
         # brow: thick and angular, low over the eye, square at the inner end, a hard peak two thirds out
         b_lo = [(s * 0.008, top + 0.0058), (s * 0.020, top + 0.0066), (s * 0.035, top + 0.0074),
                 (s * 0.047, top + 0.0056), (s * 0.057, top + 0.0022)]
-        b_hi = [(s * 0.058, top + 0.0040), (s * 0.047, top + 0.0112), (s * 0.035, top + 0.0146),
-                (s * 0.020, top + 0.0132), (s * 0.008, top + 0.0128)]
+        b_hi = [(s * 0.059, top + 0.0046), (s * 0.047, top + 0.0124), (s * 0.035, top + 0.0160),
+                (s * 0.020, top + 0.0146), (s * 0.008, top + 0.0140)]
         feat[f"brow_{side}"] = dict(kind="poly", pts=project(bt, b_lo + b_hi), color=(14, 9, 9), alpha=1.0)
         # nostril tick
         nz = zs + 0.0128
@@ -146,7 +148,8 @@ def face_features(ctx, eyes_co, eyes_faces):
                                                                      (s * 0.0115, nz + 0.0036)]),
                                        w0=3.5, w1=1.0, color=(58, 28, 22))
         # mouth corner ticks
-        feat[f"corner_{side}"] = dict(kind="line", pts=project(bt, [(s * 0.0205, zs + 0.0042), (s * 0.0232, zs + 0.0016)]),
+        # mouth corners: a short tick turning up, for a confident set
+        feat[f"corner_{side}"] = dict(kind="line", pts=project(bt, [(s * 0.0215, zs + 0.0026), (s * 0.0242, zs + 0.0046)]),
                                       w0=3.0, w1=1.0, color=(58, 24, 22), alpha=0.9)
         # neck cords and collarbones
         feat[f"neck_{side}"] = dict(kind="line", pts=project(bt, [(s * 0.042, 1.545), (s * 0.030, 1.515),
@@ -157,22 +160,24 @@ def face_features(ctx, eyes_co, eyes_faces):
                                     w0=1.0, wmid=3.5, w1=1.0, alpha=0.5, color=(96, 52, 32))
     # nose: the shadow plane down the far side of the bridge, a crisp line along it, and a hard
     # triangle under the tip
-    feat["nose_plane"] = dict(kind="poly", color=SH, alpha=0.9, pts=project(bt, [
-        (0.0045, E - 0.006), (0.0075, E - 0.020), (0.0105, E - 0.034), (0.0125, zs + 0.019), (0.0060, zs + 0.0165),
-        (0.0050, E - 0.030), (0.0030, E - 0.012)]))
+    feat["nose_plane"] = dict(kind="poly", color=SH, alpha=0.85, pts=project(bt, [
+        (0.0050, E - 0.014), (0.0080, E - 0.024), (0.0108, E - 0.035), (0.0125, zs + 0.019), (0.0060, zs + 0.0165),
+        (0.0052, E - 0.031), (0.0040, E - 0.020)]))
     feat["nose_under"] = dict(kind="poly", color=(128, 70, 46), alpha=0.95, pts=project(bt, [
         (-0.0075, zs + 0.0150), (0.0095, zs + 0.0155), (0.0030, zs + 0.0108)]))
-    feat["nose"] = dict(kind="line", pts=project(bt, [(0.0046, E - 0.008), (0.0058, E - 0.022),
-                                                      (0.0082, E - 0.032), (0.0108, zs + 0.0175)]),
-                        w0=1.0, wmid=3.0, w1=2.5, color=(54, 26, 20), alpha=0.95)
+    # one crisp stroke down the lower half of the nose only (from the brow it read as a scar)
+    feat["nose"] = dict(kind="line", pts=project(bt, [(0.0070, E - 0.024), (0.0086, E - 0.032),
+                                                      (0.0108, zs + 0.0175)]),
+                        w0=0.8, wmid=2.8, w1=2.5, color=(54, 26, 20), alpha=0.95)
     # mouth: one firm upper lip line with a faint confident lift at the corners, and a short dark
     # shadow under the lower lip
-    feat["mouth"] = dict(kind="line", pts=project(bt, [(-0.0205, zs + 0.0040), (-0.012, zs + 0.0014),
-                                                       (0.0, zs + 0.0006), (0.012, zs + 0.0014),
-                                                       (0.0205, zs + 0.0040)]),
-                         w0=2.0, wmid=5.0, w1=2.0, color=(52, 20, 20))
-    feat["lip_shadow"] = dict(kind="poly", color=(136, 74, 50), alpha=0.9, pts=project(bt, [
-        (-0.0085, zs - 0.0085), (0.0, zs - 0.0072), (0.0085, zs - 0.0085), (0.0, zs - 0.0112)]))
+    feat["mouth"] = dict(kind="line", pts=project(bt, [(-0.0225, zs + 0.0030), (-0.013, zs + 0.0012),
+                                                       (0.0, zs + 0.0006), (0.013, zs + 0.0012),
+                                                       (0.0225, zs + 0.0030)]),
+                         w0=2.2, wmid=5.5, w1=2.2, color=(52, 20, 20))
+    feat["lip_shadow"] = dict(kind="poly", color=(112, 56, 40), alpha=1.0, pts=project(bt, [
+        (-0.0105, zs - 0.0078), (-0.004, zs - 0.0066), (0.004, zs - 0.0066), (0.0105, zs - 0.0078),
+        (0.004, zs - 0.0118), (-0.004, zs - 0.0118)]))
     feat["chin"] = dict(kind="line", pts=project(bt, [(-0.007, zs - 0.026), (0.0, zs - 0.0275),
                                                       (0.007, zs - 0.026)]),
                         w0=1.0, wmid=2.4, w1=1.0, alpha=0.5, color=(96, 52, 32))
@@ -212,7 +217,7 @@ def cull_body(ctx, covers):
     hidden |= torso & (z <= G.HEM_Z - 0.04) & (z > 0.5)
     for side in ("l", "r"):
         t = G.bone_t(ctx, f"upperarm_{side}", co)
-        hidden |= (dom == f"upperarm_{side}") & (t < G.SLEEVE_T - 0.10)
+        hidden |= (dom == f"upperarm_{side}") & (t < G.SLEEVE_T - 0.025)   # skin under the snug sleeve would poke through it
         hidden |= np.isin(dom, [f"thigh_{side}", f"calf_{side}", f"foot_{side}", f"ball_{side}"]) & (z > 0.02) & (z < G.WAIST_TOP - 0.03)
     adj = geom.adjacency(len(co), faces)
     h2 = hidden.copy()

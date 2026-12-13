@@ -178,12 +178,13 @@ def build_shirt(ctx, T):
     n = geom.vertex_normals(c, f)
     arm = t > 0.0
     d = np.full(len(c), 0.011)
-    # boxy camp sleeve: a constant stand-off along the arm, a little hem flare on the underside only,
-    # and a turned cuff (the last centimetre stands 4 mm proud, so the ink steps at its top edge)
+    # a trim camp sleeve that follows the arm: a small, even stand-off, a touch of ease on the
+    # underside near the hem, and a turned cuff (the last centimetre stands 3 mm proud, so the ink
+    # steps cleanly at its top edge)
     tt = np.clip(t / SLEEVE_T, 0, 1)
     under = np.clip(-n[:, 2], 0, 1)
     cuff = smoothstep(SLEEVE_T - 0.045, SLEEVE_T - 0.035, t)
-    d[arm] = (0.013 + 0.010 * under * smoothstep(0.55, 1.0, tt) + 0.004 * cuff)[arm]
+    d[arm] = (0.0085 + 0.004 * under * smoothstep(0.6, 1.0, tt) + 0.003 * cuff)[arm]
     c = c + n * d[:, None]
 
     # drape: below the chest the shirt hangs nearly straight (boxy camp shirt)
@@ -221,6 +222,24 @@ def build_shirt(ctx, T):
     hem = pin & (c[:, 2] < HEM_Z + 0.03) & (np.abs(c[:, 0]) < 0.25)
     c[hem, 2] = HEM_Z
     c = smooth_loops(c, f, 6)
+    # sleeve hems: put every edge vertex on one plane square to the upper arm, and pull back any
+    # cloth that reaches past it, so the hem is one clean line instead of a sawtooth face cut
+    for L in geom.boundary_loops(f):
+        L = np.array(L)
+        if np.abs(c[L, 0]).mean() < 0.2:
+            continue
+        side = "l" if c[L, 0].mean() > 0 else "r"
+        bh, btl = bone(ctx, f"upperarm_{side}")
+        ax = btl - bh
+        ln = np.linalg.norm(ax)
+        ax /= ln
+        tv = ((c - bh) @ ax) / ln
+        on_side = arm & (np.sign(c[:, 0]) == np.sign(c[L, 0].mean()))   # sleeve cloth only
+        t_hem = float(np.median(tv[L]))
+        c[L] += ax[None, :] * ((t_hem - tv[L]) * ln)[:, None]
+        over = on_side & (tv > t_hem - 0.012)
+        over[L] = False
+        c[over] += ax[None, :] * ((t_hem - 0.012 - tv[over]) * ln)[:, None]
 
     mat = [0] * len(f)
     f, u = list(f), list(u)
@@ -388,13 +407,14 @@ def build_trousers(ctx, T):
         r0 = np.linalg.norm(rv, axis=1)
         rh = rv / r0[:, None]
         front = smoothstep(-0.3, 1.0, -rh[:, 1])
-        zhem = 0.030 + 0.075 * front + 0.006 * smoothstep(0.2, 1.0, np.abs(rh[:, 0]))
+        # the hem rides higher at the front, over the instep, so the sneaker's toe box shows
+        zhem = 0.030 + 0.088 * front + 0.006 * smoothstep(0.2, 1.0, np.abs(rh[:, 0]))
         prev = list(L)
         for j in range(1, nring + 1):
             tj = j / nring
             zj = P[:, 2] + (zhem - P[:, 2]) * tj
             axj = leg_axis(ctx, s, zj)
-            rj = r0 + 0.11 * (P[:, 2] - zj)
+            rj = r0 + 0.11 * (P[:, 2] - zj) + 0.014 * front * tj   # and stands clear of the toe box
             ring = []
             for i in range(len(L)):
                 p = axj[i] + rh[i] * rj[i]
@@ -563,14 +583,17 @@ def build_trim(ctx, tr):
     ztop, zbot = WAIST_TOP - 0.03, 0.05
     nrow = 46
     tex_len = 0.16  # metres of ribbon per texture repeat
+    kz = bone(ctx, "calf_l")[0][2]
     for s, sx in (("l", 1.0), ("r", -1.0)):
         rows, vcoord, acc, last = [], [], 0.0, None
         for i in range(nrow + 1):
             zz = ztop + (zbot - ztop) * i / nrow
             ax = leg_axis(ctx, s, [zz])[0]
-            # on the outer seam, turned only slightly toward the front, so part of it wraps round to
-            # the back and it shows at the silhouette edge from behind
-            a = math.radians(14)
+            # on the outer seam: turned well toward the front over the thigh (32 degrees), so it
+            # reads from straight on from the waistband down (as in the approved design), easing
+            # back to 14 degrees on the flare so part of it still wraps round to show from behind
+            thigh = smoothstep(kz - 0.06, kz + 0.16, zz)
+            a = math.radians(14 + 18 * thigh)
             dirv = np.array([sx * math.cos(a), -math.sin(a), 0.0])
             hit, nn = cast(ax + dirv * 0.5 + np.array([0, 0, 0]), -dirv)
             if hit is None:
@@ -578,8 +601,9 @@ def build_trim(ctx, tr):
             side = np.cross(nn, [0, 0, 1.0])
             side /= np.linalg.norm(side)
             row = []
+            wd = width * (1.0 + 0.16 * thigh)       # a little wider over the thigh
             for k, off in enumerate((-0.5, -0.17, 0.17, 0.5)):
-                q, qn = nearest(hit + side * off * width)
+                q, qn = nearest(hit + side * off * wd)
                 row.append(q + qn * 0.0022)
             if last is not None:
                 acc += np.linalg.norm(hit - last)
@@ -626,7 +650,7 @@ def build_shoes(ctx):
     npf = len(SHOE_PROFILE)
     for s, sx in (("l", 1), ("r", -1)):
         foot = body_co[np.isin(dom, [f"foot_{s}", f"ball_{s}"])]
-        heel_y, toe_y = foot[:, 1].max() + 0.018, foot[:, 1].min() - 0.024
+        heel_y, toe_y = foot[:, 1].max() + 0.024, foot[:, 1].min() - 0.034
         cxm = np.median(foot[:, 0])
         L = heel_y - toe_y
         start = len(mb.co)
@@ -638,15 +662,15 @@ def build_shoes(ctx):
                 xmin, xmax = sl[:, 0].min(), sl[:, 0].max()
             else:
                 xmin, xmax = cxm - 0.03, cxm + 0.03
-            hw = max(0.5 * (xmax - xmin) + 0.018, 0.030)
+            hw = max(0.5 * (xmax - xmin) + 0.024, 0.036)
             cx = 0.5 * (xmin + xmax)
-            toe_lift = 0.012 * smoothstep(0.78, 1.0, t)
-            zb = toe_lift
-            z1 = zb + 0.014
-            z3 = 0.050 - 0.010 * t + toe_lift
+            toe_lift = 0.014 * smoothstep(0.80, 1.0, t)
+            zb = toe_lift * 0.6
+            z1 = zb + 0.015
+            z3 = 0.060 - 0.012 * t + toe_lift
             z2 = 0.5 * (z1 + z3)
-            zt = (0.122 * (1 - smoothstep(0.0, 0.45, t)) + 0.098 * smoothstep(0.0, 0.45, t) * (1 - smoothstep(0.45, 1.0, t))
-                  + 0.070 * smoothstep(0.45, 1.0, t))
+            zt = (0.128 * (1 - smoothstep(0.0, 0.45, t)) + 0.108 * smoothstep(0.0, 0.45, t) * (1 - smoothstep(0.45, 1.0, t))
+                  + 0.084 * smoothstep(0.45, 1.0, t))
             lv = [zb, z1, z2, z3]
             pts = []
             for a, lev in SHOE_PROFILE:
@@ -673,23 +697,24 @@ def build_shoes(ctx):
             t_end = svals[end]
             ctr_x = np.mean([p[0] for p in base])
             caps = []
-            rr = 0.030 if end == nr else 0.026     # plan radius of the rounded toe and heel
-            for k, (lat, ext) in enumerate(((0.78, 0.63 * rr), (0.42, 0.91 * rr), (0.10, 0.995 * rr))):
+            rr = 0.034 if end == nr else 0.028     # plan radius of the rounded toe and heel
+            # four rings on a quarter circle in plan, so the toe box and heel read round, not boxy
+            for k, (lat, ext) in enumerate(((0.92, 0.38 * rr), (0.72, 0.70 * rr), (0.45, 0.90 * rr), (0.14, 0.99 * rr))):
                 ring = []
                 for p in base:
                     q = p.copy()
                     q[0] = ctr_x + (p[0] - ctr_x) * lat
                     q[1] = p[1] + sgn * ext
                     if end == nr:  # the toe rounds down a little as well as in
-                        q[2] = p[2] - (p[2] - base[0][2]) * 0.10 * (k + 1) * (p[2] > base[4][2] + 0.002)
+                        q[2] = p[2] - (p[2] - base[0][2]) * 0.08 * (k + 1) * (p[2] > base[4][2] + 0.002)
                     ring.append(q)
                 caps.append(ring)
             if end == 0:
                 rings = caps[::-1] + rings
-                svals = [0.0, 0.015, 0.03] + svals
+                svals = [0.0, 0.012, 0.024, 0.036] + svals
             else:
                 rings = rings + caps
-                svals = svals + [0.97, 0.985, 1.0]
+                svals = svals + [0.964, 0.976, 0.988, 1.0]
         idx = [[mb.v(p) for p in r] for r in rings]
         for i in range(len(rings) - 1):
             for k in range(npf):
@@ -701,24 +726,36 @@ def build_shoes(ctx):
                 if sx < 0:
                     quad, uv = quad[::-1], uv[::-1]
                 mb.f(quad, uv, mat=0)
-        # close the tiny holes left at the heel and toe poles
+        # close the small holes left at the heel and toe: stitch each side of the profile to its
+        # mirror across the shoe, so every band (outsole, midsole, upper) runs straight across the
+        # end instead of fanning to a point
         for end in (0, len(rings) - 1):
-            ctr = mb.v(np.mean([mb.co[v] for v in idx[end]], axis=0))
-            for k in range(npf):
-                tri = [idx[end][k], idx[end][(k + 1) % npf], ctr]
+            R_ = idx[end]
+            for k in range(npf // 2):
+                a, b, c2, d2 = k, k + 1, npf - k - 1, (npf - k) % npf
+                if k == 0:
+                    qs = [a, b, c2]          # the bottom centre to the first pair
+                elif k == npf // 2 - 1:
+                    qs = [a, b, d2]          # the last pair to the top centre
+                else:
+                    qs = [a, b, c2, d2]
+                poly = [R_[q] for q in qs]
+                # a mirrored vertex takes its partner's place in the strip (the bands are the same on
+                # both sides), so the uvs never sweep across every band on the way over the end
+                uv = [TX.shoe_uv(svals[end], min(q, (npf - q) % npf) / npf) for q in qs]
                 if (end == 0) == (sx > 0):
-                    tri = tri[::-1]
-                mb.f(tri, [TX.shoe_uv(svals[end], 0.5)] * 3, mat=0)
+                    poly, uv = poly[::-1], uv[::-1]
+                mb.f(poly, uv, mat=0)
         # laces: raised bars over the instep
         for j in range(5):
             t = 0.40 + 0.075 * j
             pts, cx, yy = section(t)
-            ztop = max(p[2] for p in pts) + 0.003
-            for a, b in ((-0.017, 0.017),):
-                v0 = mb.v((cx + a, yy + 0.005, ztop - 0.003))
-                v1 = mb.v((cx + b, yy + 0.005, ztop - 0.003))
-                v2 = mb.v((cx + b, yy - 0.005, ztop))
-                v3 = mb.v((cx + a, yy - 0.005, ztop))
+            ztop = max(p[2] for p in pts) + 0.004
+            for a, b in ((-0.020, 0.020),):
+                v0 = mb.v((cx + a, yy + 0.006, ztop - 0.004))
+                v1 = mb.v((cx + b, yy + 0.006, ztop - 0.004))
+                v2 = mb.v((cx + b, yy - 0.006, ztop))
+                v3 = mb.v((cx + a, yy - 0.006, ztop))
                 mb.f([v0, v1, v2, v3] if sx > 0 else [v1, v0, v3, v2], mat=1)
         n_new = len(mb.co) - start
         w = np.zeros((n_new, len(ctx["bones"])))

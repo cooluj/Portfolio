@@ -19,6 +19,7 @@ import geom
 import mh
 from geom import smoothstep
 from hair import landmarks, hairline_z
+from textures import HAIR_V_HI, HAIR_V_PLAIN
 
 HAIR_U0, HAIR_U1 = 0.5, 0.75     # atlas strip for the hair (u range)
 HAIR_PAD = 8 / 1024.0            # keep clear of the strip edges so filtering never reaches the palette
@@ -31,6 +32,13 @@ SHELL_UV = (HAIR_U0 + HAIR_PAD + 0.012, 0.012)   # the dark root band of the hai
 def col_u(k):
     """u of section vertex k (0..SIDES) in the hair strip."""
     return HAIR_U0 + HAIR_PAD + (HAIR_U1 - HAIR_U0 - 2 * HAIR_PAD) * k / SIDES
+
+
+def env_thickness(height, phi):
+    """Hair mass thickness over the skull: thin at the hairline, tall over the crown (the approved
+    design's hair stands well above the head), a little fuller over the sides and back."""
+    return (0.020 + 0.064 * smoothstep(0.1, 1.05, height) + 0.012 * smoothstep(0.8, 2.2, phi)
+            + 0.010 * smoothstep(0.3, 0.8, height) * smoothstep(0.9, 1.6, phi))
 
 
 def _shell(ctx, lm):
@@ -57,7 +65,7 @@ def _shell(ctx, lm):
     taper = np.clip(ring / 5.0, 0, 1) ** 0.7
     height = (sc[:, 2] - lm["eye_z"]) / (lm["top"] - lm["eye_z"])
     phi = np.abs(np.arctan2(sc[:, 0], -(sc[:, 1] - lm["yc"])))
-    th = 0.020 + 0.030 * smoothstep(0.1, 1.0, height) + 0.010 * smoothstep(0.8, 2.2, phi)
+    th = env_thickness(height, phi)
     th = 0.004 + (th - 0.004) * taper
     shell = sc + n * th[:, None]
     shell = geom.taubin(shell, sf, 4, pin=bnd)
@@ -81,7 +89,7 @@ class Clumps:
         return q, n / np.linalg.norm(n)
 
     def add(self, root, d0, length, width, thick, curl, free=0.55, bend=0.0, rise=0.012, twist=0.0,
-            segs=10, sink=0.01):
+            segs=10, sink=0.01, hi=True):
         """root: a point near the head; d0: the start heading. curl: the outward roll (radians) spent
         over the free stretch (the last `1 - free` of the length); bend: a sideways turn (radians)
         spread over the lying stretch; rise: how far the clump lifts off the envelope before it
@@ -135,7 +143,7 @@ class Clumps:
             w = max(w, 0.0012)
             t = max(t, 0.0008)
             rings.append([mb.v(pts[i] + side * a * w * 0.5 + up * b * t * 0.5) for a, b in SECTION])
-        v0, v1 = 0.03, 0.97
+        v0, v1 = HAIR_V_HI if hi else HAIR_V_PLAIN
         for i in range(segs):
             va, vb = v0 + (v1 - v0) * i / segs, v0 + (v1 - v0) * (i + 1) / segs
             for k in range(SIDES):
@@ -147,7 +155,7 @@ class Clumps:
         for k in range(SIDES):
             k2 = (k + 1) % SIDES
             uc = 0.5 * (col_u(k) + col_u(k + 1))
-            mb.f([rings[segs][k], rings[segs][k2], tip], [(col_u(k), v1), (col_u(k + 1), v1), (uc, 0.985)])
+            mb.f([rings[segs][k], rings[segs][k2], tip], [(col_u(k), v1), (col_u(k + 1), v1), (uc, v1 + 0.012)])
         return pts
 
 
@@ -155,36 +163,45 @@ class Clumps:
 # centre's horizontal; heights in metres above the eyes. curl is the outward roll of the tip.
 CROWN = [  # (azimuth, elevation, length, width, thick, curl, free, bend)
     # short clumps from the whorl, flicking up early: the points on top of the silhouette
-    (0.35, 80, 0.090, 0.088, 0.034, 0.85, 0.55, 0.0),
-    (-0.9, 78, 0.090, 0.088, 0.034, 0.95, 0.55, 0.2),
-    (1.6, 76, 0.090, 0.088, 0.034, 0.95, 0.55, -0.2),
-    (-2.4, 74, 0.095, 0.088, 0.034, 0.85, 0.55, 0.2),
-    (2.7, 74, 0.095, 0.088, 0.034, 0.85, 0.55, -0.2),
+    (0.35, 80, 0.090, 0.088, 0.036, 0.95, 0.55, 0.0),
+    (-0.9, 78, 0.090, 0.088, 0.036, 1.05, 0.55, 0.2),
+    (1.6, 76, 0.090, 0.088, 0.036, 1.05, 0.55, -0.2),
+    (-2.4, 74, 0.095, 0.088, 0.036, 0.95, 0.55, 0.2),
+    (2.7, 74, 0.095, 0.088, 0.036, 0.95, 0.55, -0.2),
     # long clumps over the sides of the crown, flicking out round the head
-    (0.65, 52, 0.125, 0.092, 0.032, 1.25, 0.62, -0.25),
-    (-0.65, 52, 0.125, 0.092, 0.032, 1.25, 0.62, 0.25),
-    (1.65, 46, 0.120, 0.092, 0.032, 1.35, 0.60, 0.2),
-    (-1.65, 46, 0.120, 0.092, 0.032, 1.35, 0.60, -0.2),
-    (2.55, 44, 0.120, 0.095, 0.032, 1.20, 0.62, 0.15),
-    (-2.55, 44, 0.120, 0.095, 0.032, 1.20, 0.62, -0.15),
+    (0.65, 52, 0.130, 0.094, 0.034, 1.30, 0.60, -0.25),
+    (-0.65, 52, 0.130, 0.094, 0.034, 1.30, 0.60, 0.25),
+    (1.65, 46, 0.125, 0.094, 0.034, 1.40, 0.58, 0.2),
+    (-1.65, 46, 0.125, 0.094, 0.034, 1.40, 0.58, -0.2),
+    (2.55, 44, 0.125, 0.096, 0.034, 1.25, 0.60, 0.15),
+    (-2.55, 44, 0.125, 0.096, 0.034, 1.25, 0.60, -0.15),
 ]
-FRINGE = [  # (phi, root height above the eyes, length, width, curl, sideways)
-    (-0.62, 0.090, 0.068, 0.062, 1.05, -0.60),
-    (-0.31, 0.098, 0.070, 0.066, 1.10, -0.30),
-    (0.02, 0.102, 0.072, 0.068, 1.15, 0.12),
-    (0.33, 0.098, 0.070, 0.066, 1.10, 0.35),
-    (0.64, 0.090, 0.068, 0.062, 1.05, 0.60),
+# rolling curls on the crown: short, thick clumps that lie outward and roll up and over, so the
+# top of the silhouette is tall and lumpy rather than one flat dome
+ROLL = [  # (azimuth, elevation, length, width, thick, curl)
+    (-0.25, 66, 0.085, 0.082, 0.040, 2.3),
+    (1.05, 64, 0.085, 0.082, 0.040, 2.4),
+    (-1.35, 62, 0.085, 0.082, 0.040, 2.4),
+    (2.1, 60, 0.085, 0.080, 0.038, 2.2),
+    (-2.05, 60, 0.085, 0.080, 0.038, 2.2),
+]
+FRINGE = [  # (phi, root height above the eyes, length, width, curl, sideways, free)
+    (-0.66, 0.092, 0.068, 0.060, 1.05, -0.60, 0.50),
+    (-0.36, 0.100, 0.084, 0.062, 0.70, -0.25, 0.64),   # loose curls falling onto the forehead
+    (0.02, 0.104, 0.072, 0.066, 1.15, 0.12, 0.50),
+    (0.30, 0.100, 0.088, 0.060, 0.65, 0.30, 0.66),
+    (0.66, 0.092, 0.068, 0.060, 1.05, 0.60, 0.50),
 ]
 SIDE = [  # (|phi|, root height above the eyes, length, width, curl)
-    (1.10, 0.062, 0.088, 0.078, 1.85),
-    (1.45, 0.056, 0.090, 0.080, 1.95),
-    (1.80, 0.050, 0.090, 0.080, 1.80),
-    (2.15, 0.046, 0.095, 0.082, 1.55),
+    (1.10, 0.066, 0.092, 0.080, 1.85),
+    (1.45, 0.060, 0.094, 0.082, 1.95),
+    (1.80, 0.054, 0.094, 0.082, 1.80),
+    (2.15, 0.048, 0.098, 0.084, 1.55),
 ]
 BACK = [  # (phi offset from the back, root height above the eyes, length, width, curl)
-    (-0.62, 0.075, 0.115, 0.098, 1.15),
-    (0.00, 0.082, 0.120, 0.100, 1.05),
-    (0.62, 0.075, 0.115, 0.098, 1.15),
+    (-0.62, 0.075, 0.118, 0.100, 1.15),
+    (0.00, 0.082, 0.124, 0.102, 1.05),
+    (0.62, 0.075, 0.118, 0.100, 1.15),
 ]
 NAPE = [
     (-0.95, 0.025, 0.085, 0.080, 1.30),
@@ -211,7 +228,7 @@ def build_hair(ctx, seed=11):
         the hairline so the fringe and the side curls lie close)."""
         height = (q[2] - ez) / (top - ez)
         phi = abs(math.atan2(q[0], -(q[1] - yc)))
-        th = 0.020 + 0.030 * smoothstep(0.1, 1.0, height) + 0.010 * smoothstep(0.8, 2.2, phi)
+        th = env_thickness(height, phi)
         below = float(hairline_z(lm, np.array([q[0]]), np.array([q[1]]))[0]) - q[2]
         return th - (th - 0.010) * smoothstep(0.0, 0.03, below)
 
@@ -245,21 +262,27 @@ def build_hair(ctx, seed=11):
             d0 = outward(a) + down * 0.8
         C.add(on_dir(a, el), d0, ln, wd, th, 0.8 * cu, free=fr, bend=bd, rise=0.010)
         n_cl += 1
-    for phi, dz, ln, wd, cu, sd in FRINGE:
+    for a, el, ln, wd, th, cu in ROLL:
+        C.add(on_dir(a, el), outward(a) + down * 0.1, ln, wd, th, cu, free=0.42, rise=0.016)
+        n_cl += 1
+    for phi, dz, ln, wd, cu, sd, fr in FRINGE:
         sidev = np.array([math.cos(phi), math.sin(phi), 0.0])
-        C.add(at(phi, ez + dz), down + sidev * sd, ln, wd, 0.020, 0.85 * cu, free=0.5, bend=-0.25 * sd, rise=0.005)
+        C.add(at(phi, ez + dz), down + sidev * sd, ln, wd, 0.020, 0.85 * cu, free=fr, bend=-0.25 * sd, rise=0.005,
+              hi=False)
         n_cl += 1
     for s in (-1, 1):
         for ph, dz, ln, wd, cu in SIDE:
             phi = s * ph
-            d0 = down * 0.85 + np.array([0, 1.0, 0]) * 0.4
-            C.add(at(phi, ez + dz), d0, ln, wd, 0.024, 0.9 * cu, free=0.48, bend=0.25 * s, rise=0.008)
+            # the C hooks over the ears stand off the head a little more, so the mass is wider than
+            # the temples as in the approved design
+            d0 = down * 0.85 + np.array([0, 1.0, 0]) * 0.4 + outward(phi) * 0.3
+            C.add(at(phi, ez + dz), d0, ln, wd, 0.026, 0.9 * cu, free=0.48, bend=0.25 * s, rise=0.020)
             n_cl += 1
     for row in (BACK, NAPE):
         for off, dz, ln, wd, cu in row:
             phi = math.pi + off
             C.add(at(phi, ez + dz), down + outward(phi) * 0.1 * np.sign(off), ln, wd, 0.026, 0.8 * cu, free=0.55,
-                  bend=-0.2 * np.sign(off), rise=0.012)
+                  bend=-0.2 * np.sign(off), rise=0.012, hi=row is BACK)
             n_cl += 1
     hco, hf2, huv, hmat = mb.arrays()
     W = np.zeros((len(hco), len(ctx["bones"])))

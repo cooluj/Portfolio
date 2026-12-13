@@ -38,7 +38,9 @@ TRIM_U0, TRIM_U1 = 0.75, 1.0
 HAIR_U0, HAIR_U1, HAIR_PAD = 0.5, 0.75, 8 / 1024.0
 HAIR = (24, 23, 30)            # near black, a touch cool
 HAIR_ROOT = (15, 15, 20)
-HAIR_HI = (128, 146, 206)      # painted highlight (the shader shows it on the lit side only)
+HAIR_HI = (82, 87, 128)        # cool grey-violet highlight slivers (the shader shows them on the lit side only)
+HAIR_V_HI = (0.03, 0.47)       # v range of the clumps that carry highlights (crown, sides)
+HAIR_V_PLAIN = (0.53, 0.97)    # v range of the plain clumps (fringe, back, nape): black with ink edges
 STROKE = (44, 34, 38)          # fold and seam ink on the pale trousers and shoes
 
 # trousers unwrap (u 0..0.5): legs below the crotch, one quarter each, and the hips above
@@ -91,24 +93,36 @@ def uv_cyl(p, yc):
 def _hair_strip(cv, S):
     x0, x1 = int(HAIR_U0 * S), int(HAIR_U1 * S)
     P.rect(cv, x0, 0, x1, S, HAIR)
-    P.rect(cv, x0, 0, x1, int(0.10 * S), HAIR_ROOT)
+    P.rect(cv, x0, 0, x1, int(0.025 * S), HAIR_ROOT)
     p0 = (HAIR_U0 + HAIR_PAD) * S
     fw = ((HAIR_U1 - HAIR_U0 - 2 * HAIR_PAD) * S) / 8.0
     rng = np.random.default_rng(5)
-    # one hard, jagged highlight per clump on the top faces (columns 1 and 2), a thin crescent
-    # across the clump a third of the way along it
-    xa, xb = p0 + 0.85 * fw, p0 + 3.15 * fw
-    n = 7
-    top, bot = [], []
-    for k in range(n + 1):
-        f = k / n
-        xx = xa + (xb - xa) * f
-        arch = math.sin(math.pi * f)
-        top.append((xx, (0.36 + 0.07 * arch) * S + (rng.uniform(4, 10) if k % 2 else 0)))
-        bot.append((xx, (0.33 + 0.05 * arch) * S - (rng.uniform(2, 8) if k % 2 == 0 else 0)))
-    P.polygon(cv, top + bot[::-1], HAIR_HI)
+    # highlights: short, broken slivers running along the clump (v is the clump's length), on the
+    # upper face just off its crest (columns 1 to 3), only in the highlighted half of the strip.
+    # Each sliver is a thin spindle with a jagged side, and they come in a broken run of two or
+    # three dashes, like a brush flicked along the lock.
+    va, vb = HAIR_V_HI
+    L = vb - va
+    runs = [  # (column position, start, end along the clump 0..1, width px)
+        (1.55, 0.20, 0.33, 9.0), (1.70, 0.37, 0.50, 7.0), (1.80, 0.54, 0.60, 5.0),
+        (2.55, 0.28, 0.40, 6.0), (2.45, 0.44, 0.52, 4.5),
+    ]
+    for col, s0, s1, w in runs:
+        xc = p0 + col * fw
+        y0, y1 = (va + L * s0) * S, (va + L * s1) * S
+        n = 6
+        left, right = [], []
+        for k in range(n + 1):
+            f = k / n
+            yy = y0 + (y1 - y0) * f
+            half = 0.5 * w * math.sin(math.pi * f) ** 0.7
+            lean = 3.0 * (f - 0.5)
+            jag = rng.uniform(0.0, 0.45 * w) if 0 < k < n and k % 2 else 0.0
+            left.append((xc + lean - half - jag, yy))
+            right.append((xc + lean + half, yy))
+        P.polygon(cv, left + right[::-1], HAIR_HI)
     # ink down both sharp edges of every clump (section vertices 0 and 4, and 8 where it wraps)
-    for xc, wl, wr in ((p0, 0, 7), (p0 + 4 * fw, 4, 4), (p0 + 8 * fw, 7, 0)):
+    for xc, wl, wr in ((p0, 0, 8), (p0 + 4 * fw, 5, 5), (p0 + 8 * fw, 8, 0)):
         P.rect(cv, xc - wl, 0, xc + wr, S, PALETTE["Ink"])
 
 
@@ -273,21 +287,29 @@ def skin_sheet(path, feat, yc):
 
 
 def eye_sheet(cv, S):
-    """Toon eyes in the proxy's own layout: a large warm brown iris that fills the opening, shaded
-    dark under the lid, and two hard highlights (a big angled one top left, a small dot below right)."""
+    """Toon eyes in the proxy's own layout: a large amber-brown iris tucked up under the upper lid
+    (so the eye reads intent, never staring), a soft grey shadow the lid casts across the top of
+    the white, a hard black ring, a big pupil and two hard highlights (a big angled one top left,
+    a small dot below right)."""
     box = int(EYE_BOX[2] * S)
-    P.rect(cv, 0, 0, box, box, (212, 202, 194))
+    full = cv
+    cv = P.canvas(box, box, (214, 204, 196))   # drawn on its own sheet, so nothing spills onto the skin
     for (u, v) in ((0.293, 0.297), (0.703, 0.707)):
-        cx, cy = u * box, v * box
-        r = 0.25 * box
-        P.disc(cv, cx, cy, r + 3, (20, 12, 10))
-        P.disc(cv, cx, cy, r, (92, 50, 24))
-        P.disc(cv, cx, cy - r * 0.15, r * 0.72, (138, 80, 36))
+        cx, cy = u * box, (v + 0.035) * box
+        r = 0.30 * box
+        # the lid's shadow over the top of the white
+        P.polygon(cv, [(cx - r * 2.0, cy + r * 0.45), (cx + r * 2.0, cy + r * 0.45), (cx + r * 2.0, cy + r * 2.0),
+                       (cx - r * 2.0, cy + r * 2.0)], (128, 112, 116), 0.9)
+        P.disc(cv, cx, cy, r + 4, (14, 8, 8))
+        P.disc(cv, cx, cy, r, (84, 42, 18))
+        P.disc(cv, cx, cy - r * 0.18, r * 0.74, (150, 86, 34))
+        P.disc(cv, cx, cy - r * 0.30, r * 0.42, (178, 108, 44))
         # the lid's shadow across the top of the iris
-        P.polygon(cv, [(cx - r * 1.1, cy + r * 0.38), (cx + r * 1.1, cy + r * 0.38), (cx + r * 1.1, cy + r * 1.1),
-                       (cx - r * 1.1, cy + r * 1.1)], (40, 20, 14), 0.75)
-        P.disc(cv, cx, cy, r * 0.40, (10, 6, 6))
+        P.polygon(cv, [(cx - r * 1.1, cy + r * 0.30), (cx + r * 1.1, cy + r * 0.30), (cx + r * 1.1, cy + r * 1.1),
+                       (cx - r * 1.1, cy + r * 1.1)], (30, 14, 10), 0.85)
+        P.disc(cv, cx, cy, r * 0.42, (8, 4, 4))
         # highlights (v is up: +y toward the top of the eye)
-        hx, hy, hs = cx - r * 0.38, cy + r * 0.32, r * 0.24
+        hx, hy, hs = cx - r * 0.38, cy + r * 0.24, r * 0.24
         P.polygon(cv, [(hx - hs, hy), (hx, hy + hs * 0.8), (hx + hs, hy), (hx, hy - hs * 0.8)], (255, 255, 255))
-        P.disc(cv, cx + r * 0.36, cy - r * 0.36, r * 0.09, (245, 236, 226))
+        P.disc(cv, cx + r * 0.36, cy - r * 0.36, r * 0.10, (245, 236, 226))
+    full[:box, :box] = cv
