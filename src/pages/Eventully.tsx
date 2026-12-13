@@ -19,7 +19,7 @@ function Out({ href, children }: { href: string; children: string }) {
 }
 
 export default function Eventully() {
-  useHead('Eventully · Ujjawal Agrawal', 'A campus platform for discovering and engaging with 1,231 UW student organizations across 18 categories, with personalized matching, events, and officer tools.');
+  useHead('Eventully · Ujjawal Agrawal', 'A campus platform, previously deployed at eventully.org, for discovering and engaging with 1,231 UW student organizations across 18 categories, with personalized matching, events, and officer tools.');
   return (
     <article className="cs gutter eventully-case">
       <CaseHeader
@@ -55,7 +55,7 @@ export default function Eventully() {
             v: (
               <>
                 In usability testing with 20+ students, students found clubs they wanted to attend within minutes.
-                <small>Reach: hundreds of students, founder-reported.</small>
+                <small>Reach: served 2,000+ users, with RSVPs and discovery for 200+ events. Founder-reported.</small>
               </>
             ),
           },
@@ -197,7 +197,7 @@ export default function Eventully() {
           items={[
             { kind: 'Observed in testing', claim: 'With HuskyLink, students struggled to narrow their choices and repeatedly scrolled through listings.' },
             { kind: 'Observed in testing', claim: 'With Eventully, students identified clubs they wanted to attend within minutes.' },
-            { kind: 'Founder-reported', claim: 'Helped hundreds of students discover clubs they might otherwise have missed.' },
+            { kind: 'Founder-reported', claim: 'Served 2,000+ users, with RSVPs and discovery for 200+ events, while it was deployed at eventully.org.' },
           ]}
         />
         <Note>Qualitative: these are usability observations, and no precise time savings or controlled effect size is claimed. Directory data: 1,231 UW organizations across 18 categories describes directory coverage, not active club accounts.</Note>
@@ -213,8 +213,8 @@ export default function Eventully() {
             src={img('eventully-earlier.webp')}
             w={1440}
             h={900}
-            alt="An earlier Eventully landing page in cream and gold: UW has 1231 clubs, Eventully finds yours, with a three-step sample route explaining how clubs are scored"
-            caption="Earlier: the first full rebuild, July 2026."
+            alt="An earlier Eventully landing page in cream and gold: UW has 1,231 clubs, Eventully finds yours, with a three-step sample route explaining how clubs are scored"
+            caption="Earlier: the first full rebuild."
           />
           <Figure
             src={img('eventully-landing.webp')}

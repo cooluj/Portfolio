@@ -22,14 +22,14 @@ const by = (slug: string) => featured.find((f) => f.slug === slug) as Featured;
 const projects: Omit<SpatialNode, 'p'>[] = [
   { id: 'eventully', kind: 'project', label: 'Eventully', slug: 'eventully', featured: by('eventully'), note: 'Campus platform indexing 1,231 UW student organizations, founded June 2024.' },
   { id: 'superpowr', kind: 'project', label: 'Superpowr.ai', slug: 'superpowr', featured: by('superpowr'), note: 'End-to-end redesign, shipped as the production front-end in summer 2026.' },
-  { id: 'painsights', kind: 'project', label: 'PainSights', slug: 'painsights', featured: by('painsights'), note: 'Clinical dashboard for clinicians whose patients cannot report pain. FigBuild 2026, team of three.' },
+  { id: 'painsights', kind: 'project', label: 'PainSights', slug: 'painsights', featured: by('painsights'), note: 'Speculative clinical dashboard for clinicians whose patients cannot report pain. FigBuild 2026, team of three.' },
   { id: 'hands-free-reading', kind: 'project', label: 'Hands-free reading', slug: 'hands-free-reading', featured: by('hands-free-reading'), note: 'Voice and gesture reading in bed, tested as a two-week Wizard of Oz study with three participants.' },
 ];
 
 const themes: Omit<SpatialNode, 'p'>[] = [
   { id: 'interviews', kind: 'methods', label: 'User interviews', note: 'Talking to the people with the problem before drawing anything.' },
   { id: 'usability', kind: 'methods', label: 'Usability testing', note: 'Watching people use the thing, then fixing where they stall.' },
-  { id: 'abtest', kind: 'methods', label: 'A/B testing', note: 'Two versions in front of real users; the numbers pick.' },
+  { id: 'abtest', kind: 'methods', label: 'Comparative testing', note: 'Two approaches tested side by side with students, not a controlled experiment.' },
   { id: 'behavioral', kind: 'methods', label: 'Behavioral prototyping', note: 'Letting people try an interaction before it exists. For hands-free reading, a hidden teammate simulated the system’s responses.' },
   { id: 'synthesis', kind: 'methods', label: 'Synthesis', note: 'Many sources into a few findings, the way 100+ studies became one publication at UW.' },
   { id: 'ia', kind: 'craft', label: 'Information architecture', note: 'How things are named, grouped and found.' },

@@ -8,7 +8,7 @@ const img = (name: string) => `${import.meta.env.BASE_URL}images/${name}`;
 const VIDEO = 'https://www.youtube.com/watch?v=32cEmziZfrg';
 
 export default function HandsFreeReading() {
-  useHead('Hands-Free eBook Reading · Ujjawal Agrawal', 'A two-week Wizard of Oz prototype exploring voice and gesture controls for comfortable reading in bed. Tested with three participants.');
+  useHead('Hands-free reading · Ujjawal Agrawal', 'A two-week Wizard of Oz prototype exploring voice and gesture controls for comfortable reading in bed. Tested with three participants.');
   return (
     <article className="cs gutter ebook-case">
       <CaseHeader slug="hands-free-reading" lede="Read comfortably. Leave your hands at rest."
@@ -65,7 +65,7 @@ export default function HandsFreeReading() {
           <li><span className="mono-label">Projection</span><h3>See the book respond</h3><p>Continue reading on the ceiling.</p></li>
         </ol>
         <div className="ebook-video">
-          <iframe src="https://www.youtube-nocookie.com/embed/32cEmziZfrg" title="Hands-Free eBook Reading: Wizard of Oz behavioral prototype" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+          <iframe src="https://www.youtube-nocookie.com/embed/32cEmziZfrg" title="Hands-free reading: Wizard of Oz behavioral prototype video" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
         </div>
         <a className="ebook-read-link" href={VIDEO} target="_blank" rel="noopener noreferrer">Open the video on YouTube</a>
       </Block>
@@ -79,7 +79,7 @@ export default function HandsFreeReading() {
       </Block>
 
       <Block n="04" title="Comfort was promising. Interest was mixed.">
-        <p className="ebook-evidence">Findings from three exploratory participant sessions.</p>
+        <p className="ebook-evidence">Findings from three exploratory participant sessions. Recognition was simulated, so the study shows how the controls felt, not how well voice or gesture recognition would work, and it was not designed to assess accessibility needs.</p>
         <div className="ebook-findings">
           <div><span className="mono-label">Usability</span><h3>Gestures felt intuitive</h3><p>Participants understood the page-turning motion. Voice commands required more experimentation and clearer instructions.</p></div>
           <div><span className="mono-label">Desirability</span><h3>Comfort did not guarantee adoption</h3><p>The hands-free concept felt comfortable, but some participants preferred holding a tablet. Interest in using it varied.</p></div>

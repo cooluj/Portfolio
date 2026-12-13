@@ -11,13 +11,13 @@ const PROTOTYPE = 'https://www.figma.com/proto/3qsWtlluXq8KKnCkaAjHPk/PainSights
 const WORKFLOW = [
   { name: 'Patient queue', does: 'Every patient, prioritized by urgency and whether they need a scan.' },
   { name: 'Patient profile', does: 'Vitals, medical history, and whether the patient can communicate.' },
-  { name: 'Neural pain scan', does: 'Reads the brain activity associated with pain perception.' },
+  { name: 'Neural pain scan', does: 'Imagines a sensor reading brain activity associated with pain perception.' },
   { name: 'Pain visualization', does: 'Maps the signal onto the body, color-coded by severity.' },
-  { name: 'Clinical report', does: 'An AI summary of pain severity, risks and possible actions.' },
+  { name: 'Clinical report', does: 'A mock AI summary of pain severity, risks and possible actions.' },
 ];
 
 export default function PainSights() {
-  useHead('PainSights · Ujjawal Agrawal', 'A clinical dashboard from FigBuild 2026: a hi-fi prototype built with a team of three for clinicians caring for patients who cannot report their pain.');
+  useHead('PainSights · Ujjawal Agrawal', 'A speculative clinical dashboard concept from FigBuild 2026: a hi-fi prototype built with a team of three, imagining how clinicians might see pain in patients who cannot report it. The sensing technology is unvalidated.');
   return (
     <article className="cs gutter">
       <CaseHeader
@@ -38,8 +38,8 @@ export default function PainSights() {
         <div className="prose">
           <p>
             FigBuild asked for speculative design rooted in human need, built around senses beyond the visible ones.
-            We took <strong>the sense nobody can see</strong>. Pain has no external signal. It's the one thing in
-            medicine that's entirely self-reported, which means a doctor isn't diagnosing pain, they're diagnosing a
+            We took <strong>the sense nobody can see</strong>. Pain has no external signal. It's one of the few things in
+            medicine that's almost entirely self-reported, which means a doctor isn't diagnosing pain, they're diagnosing a
             description of pain.
           </p>
           <p>
@@ -79,7 +79,7 @@ export default function PainSights() {
       <Block n="03" title="The design">
         <div className="prose">
           <p>
-            PainSights renders that signal on a body model, so a doctor can see exactly where a patient hurts and
+            PainSights renders that imagined signal on a body model, so a doctor could see where a patient hurts and
             how much, instead of parsing "sharp", "dull" or a number out of ten. We explored several approaches
             before landing on color-coded severity levels, because in triage the reading has to land at a glance.
           </p>
@@ -102,8 +102,9 @@ export default function PainSights() {
         </ol>
         <p className="prose" style={{ marginTop: '1.5rem' }}>
           <span style={{ color: 'var(--muted-fg)', lineHeight: 1.75 }}>
-            Built as an interactive prototype in Figma and Figma Make, simulating a real hospital workflow from
-            intake to report. PainSights supports clinical judgement rather than replacing it.
+            Built as an interactive prototype in Figma and Figma Make, simulating a hospital workflow from
+            intake to report. The patients and readings are placeholders, not real patient data, and the sensing
+            and AI report are unvalidated. The concept is meant to support clinical judgment, not replace it.
           </span>
         </p>
         <a className="ctl" href={PROTOTYPE} target="_blank" rel="noopener noreferrer" style={{ marginTop: '1.5rem' }}>
@@ -114,12 +115,12 @@ export default function PainSights() {
           <Figure
             src={img('painsights-scan.webp')}
             alt="PainSights patient profile after a scan: a body model with pain glowing at the head, right shoulder and upper chest, and a list of detected pain points rated critical and moderate"
-            caption="After a scan: detected pain points on the body, ranked by severity."
+            caption="After a simulated scan of a placeholder patient: pain points on the body, ranked by severity."
           />
           <Figure
             src={img('painsights-queue.webp')}
             alt="PainSights patient queue: patient cards tagged comatose, sedated, intubated and pediatric, each with detected pain or a scan-required warning, filterable by urgency"
-            caption="The patient queue. Patients who can't communicate are flagged for a scan."
+            caption="The patient queue, with placeholder patients. Those who can't communicate are flagged for a scan."
           />
         </div>
       </Block>

@@ -29,7 +29,8 @@ Codex has finished and handed over (Dec 13). Claude (session portfolio-25) now c
 - [ ] PainSights ethics and timeline framing; spelling; card overlaps; the three Also entries.
 - [ ] Tunnel galaxy as the home entrance, with keyboard route, reduced motion and designed fallback; performance checked.
 - [ ] Approved character reconstructed and rigged (gap 1 in `TUNNEL-STATUS.md`).
-- [ ] Exhibition work layout QA before it becomes the default.
+- [ ] Exhibition work layout QA (it is the live default now; the content workflow checks overlaps at 390 to 1920).
+- [ ] Later, only if Ujjawal wants it (he likes the case studies as they are): normalize the shared at-a-glance and process sections across the five studies, and more real Superpowr process material (only from existing files; nothing invented).
 
 ## Done
 - Claude, Dec 13: merged Codex's `codex/tunnel-galaxy-rebuild` into `main` (gallery engine, exhibition layout, gallery thumbnails, approved character reference, five-study data and honesty edits). Codex has handed over; Claude carries its open items below.

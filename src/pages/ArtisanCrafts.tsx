@@ -16,11 +16,11 @@ function Screen({ file, alt, caption, crop = false }: { file: string; alt: strin
 }
 
 export default function ArtisanCrafts() {
-  useHead('ArtisanCrafts · Ujjawal Agrawal', 'An IBM UX Design capstone exploring trust, maker stories and a clear path to checkout for a handmade marketplace.');
+  useHead('ArtisanCrafts · Ujjawal Agrawal', 'An IBM UX Design Capstone project exploring trust, maker stories and a clear path to checkout for a handmade marketplace.');
   return <article className="cs gutter artisan-case">
     <CaseHeader slug="artisancrafts" lede="A more human way to shop handmade."
       meta={[
-        { k: 'Context', v: 'IBM UX Design capstone · 2026' },
+        { k: 'Context', v: 'IBM UX Design Capstone · 2026' },
         { k: 'Focus', v: 'Product discovery, trust and checkout' },
         { k: 'Deliverable', v: 'Interactive Figma marketplace prototype' },
         { k: 'Status', v: 'Course concept · not a launched store' },

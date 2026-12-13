@@ -13,7 +13,7 @@ const additions: Featured[] = [
     slug: 'artisancrafts', title: 'ArtisanCrafts',
     kicker: 'IBM UX Design Capstone · Figma prototype · 2026',
     problem: 'A handmade object has a story. A marketplace should make it as easy to understand the maker as it is to find a product.',
-    call: 'Bring the evidence into the shopping journey: visible materials, maker stories, product details and a clear route from discovery to checkout.',
+    call: 'Bring trust information into the shopping journey: visible materials, maker stories, product details and a clear route from discovery to checkout. A course concept built around a fictional persona, not yet tested with shoppers.',
     image: { src: 'artisan-cover.webp', alt: 'The ArtisanCrafts high-fidelity handmade marketplace design', pos: '50% 0%' },
   },
 ];

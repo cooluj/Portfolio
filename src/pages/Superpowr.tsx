@@ -80,7 +80,7 @@ function ThemeSwitch({ theme, switchTheme }: { theme: Theme; switchTheme: (t: Th
         <button type="button" className="ctl" aria-pressed={theme === 'dark'} onClick={pick('dark')}>Dark</button>
         <button type="button" className="ctl" aria-pressed={theme === 'light'} onClick={pick('light')}>Light</button>
       </div>
-      <span className="mono-label theme-note">Both modes shipped to production at Superpowr.</span>
+      <span className="mono-label theme-note">Both modes shipped to production at Superpowr.ai.</span>
     </div>
   );
 }
@@ -137,8 +137,8 @@ export default function Superpowr() {
           </p>
           <p>
             I owned the information architecture, user flows, wireframes and high-fidelity interfaces, plus the
-            motion concepts for a scroll-driven product experience. The research started from one question: at
-            which step does the ten-minute assessment promise stop being believed?
+            motion concepts for a scroll-driven product experience. The research plan started from one question:
+            at which step does the ten-minute assessment promise stop being believed?
           </p>
           <p>
             I worked directly alongside the engineering team through implementation. Not handing off mockups, but
@@ -152,11 +152,15 @@ export default function Superpowr() {
           caption="Original homepage supplied for comparison, alongside the redesigned production homepage."
         />
         <div className="cs-figs">
-          <Figure
-            src={img('superpowr-research-plan.webp')}
-            alt="Superpowr research plan titled Why candidates stop mid-battery, with background, objectives, four research questions, a methods table, a six-week timeline and planned outputs"
-            caption="The research plan from my deliverables file. Participant counts in it are placeholders."
-          />
+          <div style={{ maxWidth: '46rem' }}>
+            <Figure
+              src={img('superpowr-research-plan-questions.webp')}
+              w={730}
+              h={352}
+              alt="Objectives and four research questions from a Superpowr research plan titled Why candidates stop mid-battery"
+              caption="Objectives and research questions from the research plan in my deliverables file. Its participant counts and timeline were placeholders, so they are left out."
+            />
+          </div>
         </div>
       </Block>
 
@@ -201,7 +205,7 @@ export default function Superpowr() {
             The internship's metrics are not mine to publish, so there are no lift percentages here. What
             shipped is the evidence: the rebuilt testing flow and landing page are the production site today.
             The landing page comparison and the dark mode screen above are captured from the live product; the
-            research plan is from my deliverables file.
+            research plan excerpt is from my deliverables file.
           </p>
         </div>
       </Block>
