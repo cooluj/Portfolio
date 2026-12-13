@@ -17,10 +17,10 @@ export default function Eventully() {
     <article className="cs gutter">
       <CaseHeader
         slug="eventully"
-        lede="Supply was never the problem at UW. Discovery was."
+        lede="Helping students find their community and stay involved."
         meta={[
           { k: 'Role', v: 'Founder, product designer and developer. Designed and built end to end.' },
-          { k: 'Status', v: 'Launched at eventully.org' },
+          { k: 'Status', v: 'Previously deployed at eventully.org' },
           { k: 'Timeline', v: 'June 2024 to now' },
           { k: 'Built with', v: 'Flask and Tailwind CSS' },
         ]}
@@ -50,41 +50,24 @@ export default function Eventully() {
         <span className="stats-src mono-label">The directory contained 1,231 UW organizations across 18 categories. Audience count is a product-scope descriptor, not an adoption metric.</span>
       </div>
 
-      <Block n="01" title="The problem">
+      <Block n="01" title="Finding community">
         <div className="prose">
-          <p>
-            I started Eventully to address a problem I experienced at UW: finding a community takes more work than simply knowing clubs exist. The earliest class prototype focused on coordinating meetings and participation. Research and workflow mapping with students and club officers helped me see that scheduling was only one part of a larger journey.
-          </p>
-          <p>
-            UW has <strong>1,231 registered student organizations</strong>. The challenge was not a lack of options; it was helping students understand which organizations fit their interests, major, and available time, then giving them a clear path from discovery to participation.
-          </p>
-          <p>
-            The problem extended beyond discovery. Club officers also needed a better way to represent their
-            organizations and keep students informed. Eventully had to work for both sides: the student looking
-            for a community and the officer trying to build one.
-          </p>
+          <p>When I arrived at UW, I struggled to find a community. HuskyLink offered a directory of student organizations, but the number of options was overwhelming. I wanted to find clubs that fit my interests, major, and available time.</p>
+          <p>After joining clubs, I encountered another problem: finding meeting times that worked for everyone and coordinating with teammates. Discovery was an occasional need; participation was an ongoing one.</p>
+          <p>I created Eventully to help students find their community and stay involved.</p>
         </div>
       </Block>
 
-      <Block n="02" title="Research before the interface">
+      <Block n="02" title="Research and early prototype">
         <div className="prose">
-          <p>
-            I used a combination of interviews, workflow mapping, prototyping, and user feedback to understand both sides of the campus community. Early research with students and club officers focused on how students discover and participate in organizations, and how officers coordinate meetings, communicate opportunities, and maintain club information.
-          </p>
-          <p>
-            The early project began with scheduling and participation. As I explored the broader journey, I saw that a student must first find an organization that fits before they can attend its events. That reframed the product from a scheduling utility into a platform spanning discovery, engagement, and club operations.
-          </p>
-          <p>
-            This changed the product question: how might one experience help students move from an initial interest to a relevant organization, then make it easier to participate?
-          </p>
+          <p>I spoke with prospective members and club leaders to see whether others shared my frustrations. Students described feeling overwhelmed by the directory, while leaders struggled with scheduling, attendance, and coordination.</p>
+          <p>Eventully began as a class project to prototype software that would be useful to me. My initial student experience offered a preference survey, direct club search, and a calendar of upcoming information sessions. Research and prototyping encouraged me to develop the idea into a working application.</p>
         </div>
       </Block>
 
-      <Block n="03" title="Test the discovery model">
+      <Block n="03" title="Choosing the right discovery interaction">
         <div className="prose">
-          <p>
-            During exploration, I compared an AI-first prompt with a more structured discovery approach. The prompt assumed students could already articulate what they wanted. In testing, that assumption created friction for people who were still figuring out what options existed.
-          </p>
+          <p>I explored an AI-first search alongside structured discovery. A blank prompt offers flexibility, but assumes students know how to describe what they want. For students still exploring, categories and guided preferences provide a clearer starting point.</p>
         </div>
         <div className="cs-figs">
           <figure className="cs-fig">
@@ -108,36 +91,18 @@ export default function Eventully() {
         </div>
       </Block>
 
-      <Block n="04" title="A parallel design exploration: Clubly">
+      <Block n="04" title="From prototype to interface">
         <div className="prose">
-          <p>
-            Alongside the product build, I explored the same campus-discovery problem through Clubly, an
-            earlier HCDE design project. The mid-fidelity prototype helped shape the core information
-            architecture; the high-fidelity exploration developed the student-facing experience in greater
-            detail. I am showing these as design explorations, not as screenshots of the Eventully production build.
-          </p>
-          <p>
-            The work brought together a searchable club directory, a multi-step preference survey, explainable
-            match results, club profiles, and an info-session calendar. The strongest design decision was to
-            make recommendations legible: a match should explain which interests and availability signals
-            contributed, rather than presenting a score without context.
-          </p>
-          <p>
-            <a href="https://www.figma.com/design/ZAqhUvfYxK0JKNhODPMkQF/Clubly-HiFi?node-id=0-1" target="_blank" rel="noopener noreferrer">Explore the Clubly high-fidelity designs ↗</a>
-            {' · '}
-            <a href="https://www.figma.com/make/HbQfLrArF57xX8HMzOx9vy/Clubly-Mid-Fidelity-Website-Prototype" target="_blank" rel="noopener noreferrer">Explore the interactive mid-fidelity prototype ↗</a>
-          </p>
+          <p>Through Clubly, an HCDE design project exploring the same problem, I developed the information architecture and refined the student experience from mid- to high-fidelity. The prototypes explored a directory, preference survey, match explanations, profiles, and an information-session calendar.</p>
+          <p>These are design explorations, not production screenshots.</p>
+          <p><a href="https://www.figma.com/design/ZAqhUvfYxK0JKNhODPMkQF/Clubly-HiFi?node-id=0-1" target="_blank" rel="noopener noreferrer">High-fidelity designs ↗</a>{' · '}<a href="https://www.figma.com/make/HbQfLrArF57xX8HMzOx9vy/Clubly-Mid-Fidelity-Website-Prototype" target="_blank" rel="noopener noreferrer">Interactive prototype ↗</a></p>
         </div>
       </Block>
 
-      <Block n="05" title="From discovery to explainable recommendations">
+      <Block n="05" title="Engineering personalized discovery">
         <div className="prose">
-          <p>
-            The production experience moved toward structured onboarding and interpretable recommendations. Students select interests, choose a major, and indicate their desired time commitment. They can also browse the directory through keyword search and category filters.
-          </p>
-          <p>
-            The matching system ranks clubs against those preferences and provides human-readable reasons for recommendations. The goal was to reduce the effort of evaluating a large directory without presenting the score as an unquestionable answer.
-          </p>
+          <p>I built the application with Flask and Tailwind CSS. Structured onboarding captures interests, major, and desired time commitment. The matching system ranks organizations against those preferences and explains the recommendations. Keyword search and category filters provide a more direct path for students who know what they want.</p>
+          <p>Both paths use the same directory, allowing students to move between guided discovery and direct browsing without committing to a single interaction model.</p>
         </div>
 
         <div className="paths" role="group" aria-label="Two discovery paths into the Eventully directory">
@@ -180,26 +145,14 @@ export default function Eventully() {
         </div>
       </Block>
 
-      <Block n="06" title="Design for both sides of campus">
+      <Block n="06" title="Beyond discovery">
         <div className="prose">
-          <p>
-            Eventully is not only a student-facing discovery tool. It also includes an officer-facing experience,
-            because a directory is only useful when the organizations behind it can maintain a presence and reach
-            the people they want to bring in.
-          </p>
-          <p>
-            That made the product a two-sided platform: students need a clear way to find and evaluate communities;
-            officers need tools that help their organizations stay visible and communicate opportunities. I
-            designed for both journeys rather than treating club information as a static list.
-          </p>
-          <p>
-            The same product decision shaped the overall experience: make it easier for students to find a fit,
-            while giving clubs a practical way to show what they offer.
-          </p>
+          <p>Finding a club is only the beginning. I designed the officer experience around maintaining club information and communicating opportunities, while students could save clubs, join organizations, and discover events.</p>
+          <p>Scheduling and coordination motivated this broader direction. Memberships, events, RSVPs, and messaging extended the product beyond a static directory.</p>
         </div>
       </Block>
 
-      <Block n="07" title="What shipped">
+      <Block n="07" title="Outcome">
         <div className="cs-figs two" style={{ marginTop: 0, marginBottom: '2.5rem' }}>
           <Figure
             src={img('eventully-earlier.webp')}
@@ -221,14 +174,13 @@ export default function Eventully() {
             The production build brought together <strong>1,231 UW student organizations across 18 categories</strong>, preference-based recommendations, keyword search, category filters, memberships, saved clubs, events, RSVPs, messaging, and officer tools. The product was previously deployed at eventully.org; that hosted instance is currently offline.
           </p>
           <p>
-            I do not publish usage or conversion figures that I cannot substantiate. The evidence I can show here
-            is the product scope, the shipped interface and the design decisions that connect the research to it.
+            These figures describe the scope of the implementation, not user adoption or measured impact.
           </p>
         </div>
       </Block>
 
       <Reflection>
-        The early prototype taught me that a compelling interaction is not necessarily the most useful one. Comparing an AI-first prompt with structured discovery helped me prioritize a more understandable path: collect a small amount of preference context, explain why organizations are recommended, and preserve direct browsing for people who already know what they want.
+        Building Eventully taught me to choose interactions based on the user's needs rather than the novelty of the technology. Guided preferences help students who are exploring, while direct search and filters preserve control for students with a specific goal. My next step would be to evaluate discovery success and ongoing participation with real usage data.
       </Reflection>
 
       <NextCase slug="eventully" />
