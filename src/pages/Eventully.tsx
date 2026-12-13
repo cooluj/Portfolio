@@ -198,6 +198,8 @@ export default function Eventully() {
             { kind: 'Observed in testing', claim: 'With HuskyLink, students struggled to narrow their choices and repeatedly scrolled through listings.' },
             { kind: 'Observed in testing', claim: 'With Eventully, students identified clubs they wanted to attend within minutes.' },
             { kind: 'Founder-reported', claim: 'Served 2,000+ users, with RSVPs and discovery for 200+ events, while it was deployed at eventully.org.' },
+            { kind: 'Founder-reported', claim: 'Cut page load time 45% through query and asset optimization; the matcher ranks all 1,231 organizations in under 200 ms.' },
+            { kind: 'Founder-reported', claim: <>53 automated tests, and role-based access across 3 user types with .edu-verified sign-up. <Out href={CODE}>See the code and tests</Out></> },
           ]}
         />
         <Note>Qualitative: these are usability observations, and no precise time savings or controlled effect size is claimed. Directory data: 1,231 UW organizations across 18 categories describes directory coverage, not active club accounts.</Note>
@@ -214,7 +216,7 @@ export default function Eventully() {
             w={1440}
             h={900}
             alt="An earlier Eventully landing page in cream and gold: UW has 1,231 clubs, Eventully finds yours, with a three-step sample route explaining how clubs are scored"
-            caption="Earlier: the first full rebuild."
+            caption="An earlier full rebuild of the interface."
           />
           <Figure
             src={img('eventully-landing.webp')}

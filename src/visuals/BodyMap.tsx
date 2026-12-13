@@ -154,7 +154,7 @@ export default function BodyMap() {
           </button>
           <p className="scan-status mono-label" aria-live="polite" data-phase={phase}>{status}</p>
         </div>
-        <h3 className="mono-label">Pain regions, strongest first</h3>
+        <p className="mono-label">Pain regions, strongest first</p>
         <div className="region-list" style={{ marginTop: '1rem' }}>
           {REGIONS.map((r) => (
             <button

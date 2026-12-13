@@ -21,11 +21,13 @@ const meta = (attr: 'name' | 'property', key: string, content: string) =>
   }, content);
 
 /**
- * Per-route head: the tab title, the description, and the Open Graph title, description and url.
+ * Per-route head: the tab title, the description, the Open Graph title, description and url, and the
+ * canonical link. `noindex` adds a robots noindex tag while the page is mounted (the 404).
  * Call it once at the top of each page component. The title is used as given; pass the full string,
  * suffix included, so the tab reads exactly what you wrote.
  */
-export function useHead(title: string, description: string) {
+export function useHead(title: string, description: string, opts: { noindex?: boolean } = {}) {
+  const { noindex = false } = opts;
   useEffect(() => {
     document.title = title;
     meta('name', 'description', description);
@@ -37,5 +39,19 @@ export function useHead(title: string, description: string) {
     const base = import.meta.env.BASE_URL;
     const path = location.pathname.startsWith(base) ? location.pathname.slice(base.length) : location.pathname.replace(/^\//, '');
     meta('property', 'og:url', SITE + path);
-  }, [title, description]);
+    // Each route is its own canonical page, not a duplicate of home.
+    let canon = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canon) {
+      canon = document.createElement('link');
+      canon.rel = 'canonical';
+      document.head.appendChild(canon);
+    }
+    canon.href = SITE + path;
+    if (!noindex) return;
+    const robots = document.createElement('meta');
+    robots.name = 'robots';
+    robots.content = 'noindex';
+    document.head.appendChild(robots);
+    return () => robots.remove();
+  }, [title, description, noindex]);
 }

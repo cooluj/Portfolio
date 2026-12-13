@@ -65,7 +65,7 @@ export default function HandsFreeReading() {
           <li><span className="mono-label">Projection</span><h3>See the book respond</h3><p>Continue reading on the ceiling.</p></li>
         </ol>
         <div className="ebook-video">
-          <iframe src="https://www.youtube-nocookie.com/embed/32cEmziZfrg" title="Hands-free reading: Wizard of Oz behavioral prototype video" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+          <iframe src="https://www.youtube-nocookie.com/embed/32cEmziZfrg" title="Hands-free reading: Wizard of Oz behavioral prototype video" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" />
         </div>
         <a className="ebook-read-link" href={VIDEO} target="_blank" rel="noopener noreferrer">Open the video on YouTube</a>
       </Block>
@@ -87,7 +87,7 @@ export default function HandsFreeReading() {
         </div>
         <div className="ebook-quotes">
           <figure><blockquote>“I like the flipping pages.”</blockquote><figcaption><a href={`${VIDEO}&t=72`} target="_blank" rel="noopener noreferrer">Participant feedback · 1:12</a></figcaption></figure>
-          <figure><blockquote>“It's not for me”</blockquote><figcaption><a href={`${VIDEO}&t=64`} target="_blank" rel="noopener noreferrer">A participant who preferred using a tablet · 1:04</a></figcaption></figure>
+          <figure><blockquote>“It’s not for me.”</blockquote><figcaption><a href={`${VIDEO}&t=64`} target="_blank" rel="noopener noreferrer">A participant who preferred using a tablet · 1:04</a></figcaption></figure>
         </div>
       </Block>
 

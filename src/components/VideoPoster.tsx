@@ -34,7 +34,6 @@ export default function VideoPoster({ youtubeId, title, poster, posterAlt }: Pro
           src={src}
           title={title}
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-          allowFullScreen
           referrerPolicy="strict-origin-when-cross-origin"
           onLoad={() => setReady(true)}
         />

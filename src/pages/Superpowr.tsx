@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { Block, CaseHeader, NextCase, Reflection } from '../components/CaseShell';
+import { Block, CaseHeader, Evidence, NextCase, Reflection } from '../components/CaseShell';
 import { useHead } from '../components/useHead';
 import Figure from '../components/Figure';
 import { prefersReducedMotion } from '../components/useReveal';
@@ -86,7 +86,7 @@ function ThemeSwitch({ theme, switchTheme }: { theme: Theme; switchTheme: (t: Th
 }
 
 export default function Superpowr() {
-  useHead('Superpowr.ai · Ujjawal Agrawal', 'The end-to-end redesign I led as Product Design & Development Intern, shipped as the production front-end with light and dark modes, built to WCAG guidelines.');
+  useHead('Superpowr.ai · Ujjawal Agrawal', 'The end-to-end redesign I led as Product Design & Development Intern, shipped as the production front-end with light and dark modes, worked to WCAG guidelines.');
   const [theme, switchTheme] = useCaseTheme();
   return (
     <article className="cs gutter">
@@ -95,7 +95,7 @@ export default function Superpowr() {
         lede="Real capability underneath, and people couldn't get to it."
         meta={[
           { k: 'Role', v: 'Product Design & Development Intern' },
-          { k: 'Time', v: 'June to September 2026, full time' },
+          { k: 'Time', v: 'June to September 2026' },
           { k: 'Status', v: <>Shipped to production at <a href={SITE} target="_blank" rel="noopener noreferrer">superpowr.ai</a></> },
         ]}
       />
@@ -202,13 +202,19 @@ export default function Superpowr() {
             Figma file.
           </p>
           <p>
-            The internship's metrics are not mine to publish, so there are no lift percentages here. What
-            shipped is the evidence: the rebuilt testing flow and landing page are the production site today.
-            The redesigned homepage and the dark mode screen above are captured from the live product; the
-            original homepage was supplied for comparison, and the research plan excerpt is from my deliverables
-            file.
+            No conversion or lift numbers are published here. What shipped is the evidence: the rebuilt testing
+            flow and landing page are the production site today. The redesigned homepage and the dark mode screen
+            above are captured from the live product; the original homepage was supplied for comparison, and the
+            research plan excerpt is from my deliverables file.
           </p>
         </div>
+        <Evidence
+          items={[
+            { kind: 'Self-reported', claim: 'Built 40+ production front-end components in React, TypeScript and Tailwind CSS.' },
+            { kind: 'Self-reported', claim: 'Cut component duplication 35% through a reusable component system.' },
+            { kind: 'Self-reported', claim: 'Shipped 15+ features through pull requests and code review.' },
+          ]}
+        />
       </Block>
 
       <Reflection>

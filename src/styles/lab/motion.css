@@ -83,7 +83,8 @@ html[data-l-reveal='mask'] .rv {
   transform: translateY(24px);
   transition: clip-path 0.8s var(--expo), transform 0.8s var(--expo);
 }
-html[data-l-reveal='mask'] .rv.in { clip-path: inset(0 0 0 0); transform: none; }
+/* Revealed blocks open 8px past their box so focus rings on edge controls are not cut off. */
+html[data-l-reveal='mask'] .rv.in { clip-path: inset(-8px); transform: none; }
 
 /* ---------- reveal: scale ---------- */
 html[data-l-reveal='scale'] .rv {
@@ -99,7 +100,7 @@ html[data-l-reveal='clip'] .rv {
   clip-path: inset(0 100% 0 0);
   transition: clip-path 0.9s var(--expo);
 }
-html[data-l-reveal='clip'] .rv.in { clip-path: inset(0 0 0 0); }
+html[data-l-reveal='clip'] .rv.in { clip-path: inset(-8px); }
 
 /* ---------- reveal: none ---------- */
 html[data-l-reveal='none'] .rv,

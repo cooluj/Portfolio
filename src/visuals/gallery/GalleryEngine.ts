@@ -112,7 +112,7 @@ export class GalleryEngine {
       renderer.toneMapping = T.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.12;
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = T.PCFSoftShadowMap;
+      renderer.shadowMap.type = T.PCFShadowMap;
       renderer.domElement.addEventListener('webglcontextlost', this.contextLost);
       this.renderer = renderer; this.webgl = true;
       this.makeStudio(renderer);

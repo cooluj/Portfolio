@@ -19,6 +19,12 @@
 .ebook-nav { position: sticky; top: 4rem; z-index: 40; display: flex; gap: 1.75rem; padding: 1.1rem 0; background: var(--bg); border-bottom: 1px solid var(--line); overflow-x: auto; }
 .ebook-nav a { font-size: 0.875rem; color: var(--muted-fg); white-space: nowrap; padding: 0.25rem 0; }
 .ebook-nav a:hover { color: var(--fg); }
+/* Room for the 3px focus ring inside the scroll box, without moving the links. */
+.ebook-nav { padding-inline: 4px; margin-inline: -4px; }
+/* Phones: sit right under the 3.5rem header, and wrap the links like the ArtisanCrafts nav instead of cutting them off. */
+@media (max-width: 767px) {
+  .ebook-nav { top: 3.5rem; flex-wrap: wrap; gap: 0.35rem 1.25rem; padding-block: 0.75rem; overflow: visible; }
+}
 .ebook-case .cs-block { scroll-margin-top: 8rem; padding-block: 3.5rem; }
 .ebook-case .cs-block > div { min-width: 0; }
 .ebook-case .cs-block > h2 { font-family: var(--sans); font-size: clamp(1.35rem, 2.1vw, 1.75rem); font-weight: 600; line-height: 1.2; letter-spacing: -0.025em; text-transform: none; color: var(--fg); }

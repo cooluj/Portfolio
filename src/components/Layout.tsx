@@ -13,6 +13,8 @@ const NAV = [
   { label: 'Contact', hash: '#contact' },
 ];
 const RESUME = `${import.meta.env.BASE_URL}Ujjawal-Agrawal-Resume.pdf`;
+/** Routes App.tsx serves; anything else is the 404, where the footer does not say "what you just read". */
+const ROUTES = new Set(['/', '/work/eventully', '/work/superpowr', '/work/painsights', '/work/hands-free-reading', '/work/artisancrafts', '/lab']);
 
 export function Glyph({ width = 56, height = 44, stroke = 'currentColor', strokeWidth = 3 }) {
   return (
@@ -49,7 +51,7 @@ function ScrollManager() {
  * The last thing on every page: the site is a design lab, and the arrow points at the Lab button in the corner.
  * The arrow draws itself once the footer scrolls into view; it is hidden on narrow screens.
  */
-function LeaveNote() {
+function LeaveNote({ known }: { known: boolean }) {
   const lab = useLab();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -76,8 +78,8 @@ function LeaveNote() {
       <p>
         <span className="mono-label">Before you leave</span>
         <span className="foot-leave-body">
-          This site is a design lab: {NUMBERED.length} options across type, color, cursor, hero and layout, and what you
-          just read is my pick.{' '}
+          This site is a design lab: {NUMBERED.length} options across type, color, cursor, hero and layout
+          {known ? ', and what you just read is my pick.' : '.'}{' '}
           <button type="button" className="foot-leave-btn" onClick={() => lab.setOpen(true)}>Open the lab</button>
           {' '}or press Shift+L.
         </span>
@@ -194,7 +196,7 @@ export default function Layout() {
       <Presenter />
 
       <footer className="gutter hm-foot">
-        <LeaveNote />
+        <LeaveNote known={ROUTES.has(pathname.replace(/(.)\/$/, '$1'))} />
         <span>&copy; 2026 Ujjawal Agrawal · Seattle</span>
         <Link to="/lab" className="foot-lab">Lab</Link>
         <span id="foot-slot" className="foot-slot" />

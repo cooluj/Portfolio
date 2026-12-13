@@ -9,6 +9,7 @@ export default function LabPanel() {
   const [copied, setCopied] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const fab = useRef<HTMLButtonElement>(null);
+  const [tucked, setTucked] = useState(false);
   const changed = DIMENSIONS.filter((d) => differs(d.id, lab.sel[d.id])).length;
 
   useEffect(() => {
@@ -22,6 +23,21 @@ export default function LabPanel() {
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
   }, [lab]);
+
+  // Phones only (CSS applies it below 768px): the pill slides away while scrolling down so it never sits on
+  // the text being read, and comes back on any scroll up or at the end of the page.
+  useEffect(() => {
+    let last = scrollY;
+    const onScroll = () => {
+      const y = scrollY;
+      const atEnd = y + innerHeight >= document.documentElement.scrollHeight - 8;
+      if (Math.abs(y - last) < 6 && !atEnd) return;
+      setTucked(y > last && y > 120 && !atEnd);
+      last = y;
+    };
+    addEventListener('scroll', onScroll, { passive: true });
+    return () => removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     if (lab.open) panel.current?.querySelector<HTMLElement>('button, input')?.focus();
@@ -46,7 +62,7 @@ export default function LabPanel() {
 
   return (
     <>
-      <div className="lab-dock">
+      <div className={`lab-dock${tucked && !lab.open ? ' is-tucked' : ''}`}>
         {changed > 0 && (
           <button type="button" className="lab-fab-reset" onClick={lab.reset}>
             Reset to my pick
