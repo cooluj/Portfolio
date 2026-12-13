@@ -421,7 +421,6 @@ export class GalleryEngine {
     this.updatePops(act, chapter, entered, leave, inRoom, flight, animated);
     // Room GIFs: three on a laptop, one on a phone or slow frames, beside the one window film (at most four decoders).
     this.roomWalls(inRoom, index, inRoom && animated && this.visible && !document.hidden ? (mobile || this.lowFps ? 1 : 3) : 0);
-    const activeAngle = (index - 2) * Math.PI / 9;
     // The guide waits where the tunnel opens into the room, then turns and walks to the active stop.
     // At a stop he stands to the right of the window, on the floor in front of the wall: beside it, never over it, and clear of the card.
     const spot = this.guideSpot(mobile);
@@ -430,7 +429,14 @@ export class GalleryEngine {
     if (!control.paused || still) {
       const direction = this.avatarGoal.clone().sub(this.avatar.root.position);
       if (gap > 0.035) this.avatar.root.rotation.y = T.MathUtils.lerp(this.avatar.root.rotation.y, Math.atan2(direction.x, direction.z), easing * 0.5);
-      else this.avatar.root.rotation.y = mix(this.avatar.root.rotation.y, 0.25 + activeAngle * 0.5, easing * 0.3);
+      else {
+        // At rest he faces the viewer (the camera, wherever it is), turned a little toward the window so he reads
+        // three-quarter, and turns the short way round. The face is the strongest part of the character.
+        const toCam = Math.atan2(this.camera.position.x - this.avatar.root.position.x, this.camera.position.z - this.avatar.root.position.z);
+        const goal = toCam + (mobile ? 0 : -0.32);
+        const turn = Math.atan2(Math.sin(goal - this.avatar.root.rotation.y), Math.cos(goal - this.avatar.root.rotation.y));
+        this.avatar.root.rotation.y += turn * easing * 0.3;
+      }
       this.avatar.root.position.lerp(this.avatarGoal, still ? 1 : Math.min(1, dt * 0.7, dt * 0.8 / Math.max(0.001, gap)));
     }
     this.avatar.pose(this.time, animated ? clamp(gap * 2.3, 0, 1) : 0, this.pointer.x * 0.5, still);
