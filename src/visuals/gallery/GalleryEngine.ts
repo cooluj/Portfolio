@@ -7,7 +7,7 @@ import { caseStudies } from '../../data/work';
 
 export type GalleryControls = { paused: boolean; wireframe: boolean; exploded: boolean };
 export type GalleryState = { progress: number; active: number; ready: boolean; renderer: 'webgl' | 'vector' };
-type Panel = { group: T.Group; html: CSS3DObject; base: T.Vector3; order: number; angle: number; video: HTMLVideoElement | null; wantPlay: boolean };
+type Panel = { group: T.Group; html: CSS3DObject; base: T.Vector3; order: number; angle: number; video: HTMLVideoElement | null; wantPlay: boolean; playPending: boolean; opacity: number; pointer: string };
 const clamp = T.MathUtils.clamp;
 const smooth = (a: number, b: number, x: number) => T.MathUtils.smoothstep(x, a, b);
 const mix = T.MathUtils.lerp;
@@ -60,6 +60,7 @@ export class GalleryEngine {
   private performanceStart = 0;
   private performanceFrames = 0;
   private lowFps = false;
+  private cssVars = new Map<string, string>();
 
   constructor(private host: HTMLElement, private controls: () => GalleryControls, private state: (s: GalleryState) => void) {
     const canvas = document.createElement('canvas');
@@ -204,7 +205,7 @@ export class GalleryEngine {
         video = document.createElement('video');
         video.src = `${import.meta.env.BASE_URL}videos/${loop}`;
         video.poster = image.src;
-        video.muted = true; video.loop = true; video.playsInline = true; video.preload = 'auto'; video.autoplay = false;
+        video.muted = true; video.loop = true; video.playsInline = true; video.preload = 'auto';
         video.setAttribute('aria-hidden', 'true'); video.tabIndex = -1;
         // The still stays underneath; the loop fades in once it is really playing and keeps its last frame when paused, so nothing flashes.
         const v = video; v.addEventListener('playing', () => v.classList.add('is-live'), { once: true });
@@ -214,7 +215,7 @@ export class GalleryEngine {
       anchor.append(image); if (video) anchor.append(video); anchor.append(title, detail);
       const html = new CSS3DObject(anchor); html.position.copy(group.position); html.rotation.copy(group.rotation); html.scale.setScalar(width / 960);
       this.media.add(html);
-      this.panels.push({ group, html, base: group.position.clone(), order: col / 12, angle, video, wantPlay: false });
+      this.panels.push({ group, html, base: group.position.clone(), order: col / 12, angle, video, wantPlay: false, playPending: false, opacity: -1, pointer: '' });
     }
   }
 
@@ -272,21 +273,24 @@ export class GalleryEngine {
       panel.group.rotation.z = stagger * (panel.order - 0.5) * 0.14;
       panel.html.position.copy(panel.group.position); panel.html.rotation.copy(panel.group.rotation);
       const facing = new T.Vector3(0, 0, 1).applyQuaternion(panel.group.quaternion).dot(this.camera.position.clone().sub(panel.group.position).normalize());
-      panel.html.element.style.opacity = String(smooth(-0.15, 0.23, facing));
-      panel.html.element.style.pointerEvents = facing > 0.2 ? 'auto' : 'none';
+      const opacity = Math.round(smooth(-0.15, 0.23, facing) * 50) / 50;
+      if (opacity !== panel.opacity) { panel.opacity = opacity; panel.html.element.style.opacity = String(opacity); }
+      const pointer = facing > 0.25 ? 'auto' : facing < 0.1 ? 'none' : panel.pointer || 'none';
+      if (pointer !== panel.pointer) { panel.pointer = pointer; panel.html.element.style.pointerEvents = pointer; }
       if (panel.video) {
         // Hysteresis: start well inside the zone, stop only well outside it, so the loop never toggles frame to frame.
         const dist = panel.group.position.distanceTo(this.camera.position);
-        if (!panel.wantPlay && animated && dist < 22 && facing > 0.2) panel.wantPlay = true;
-        else if (panel.wantPlay && (!animated || dist > 27 || facing < 0.05)) panel.wantPlay = false;
+        if (!panel.wantPlay && animated && dist < 12 && facing > 0.45) panel.wantPlay = true;
+        else if (panel.wantPlay && (!animated || dist > 16 || facing < 0.15)) panel.wantPlay = false;
       }
     }
     const wanted = this.panels.filter(p => p.video && p.wantPlay).sort((a, b) => a.group.position.distanceTo(this.camera.position) - b.group.position.distanceTo(this.camera.position));
-    const playing = new Set(wanted.slice(0, this.lowFps ? 2 : 4));
+    const playing = new Set(wanted.slice(0, this.lowFps ? 3 : 6));
     for (const panel of this.panels) {
       if (!panel.video) continue;
-      if (playing.has(panel)) { if (panel.video.paused) panel.video.play().catch(() => undefined); }
-      else if (!panel.video.paused) panel.video.pause();
+      if (playing.has(panel)) {
+        if (panel.video.paused && !panel.playPending) { panel.playPending = true; panel.video.play().then(() => { panel.playPending = false; }).catch(() => { panel.playPending = false; }); }
+      } else if (!panel.video.paused) panel.video.pause();
     }
     const activeAngle = (index - 2) * Math.PI / 9;
     this.avatarGoal.set(mix(0.7, Math.sin(activeAngle) * 2.6 + 0.6, entered), 0.02, mix(0.6, -Math.cos(activeAngle) * 2.45, entered));
@@ -305,20 +309,25 @@ export class GalleryEngine {
       this.wireframe = control.wireframe;
       this.scene.traverse(o => { if (o instanceof T.Mesh) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if ('wireframe' in m) m.wireframe = control.wireframe; }); } });
     }
-    hero.style.setProperty('--gallery-p', p.toFixed(4));
-    hero.style.setProperty('--intro-out', smooth(0.04, 0.22, p).toFixed(4));
-    hero.style.setProperty('--outro-in', smooth(0.88, 0.97, p).toFixed(4));
-    hero.style.setProperty('--tour-in', (smooth(0.14, 0.27, p) * (1 - smooth(0.88, 0.95, p))).toFixed(4));
-    hero.style.setProperty('--chapter-p', (chapter % 1).toFixed(4));
+    this.setVar(hero, '--gallery-p', p);
+    this.setVar(hero, '--intro-out', smooth(0.04, 0.22, p));
+    this.setVar(hero, '--outro-in', smooth(0.88, 0.97, p));
+    this.setVar(hero, '--tour-in', smooth(0.14, 0.27, p) * (1 - smooth(0.88, 0.95, p)));
+    this.setVar(hero, '--chapter-p', chapter % 1);
     this.css.render(this.media, this.camera);
     this.renderer.render(this.scene, this.camera);
     this.performanceFrames++;
     if (!this.performanceStart) this.performanceStart = now;
     if (now - this.performanceStart > 1500) { this.host.dataset.fps = (this.performanceFrames * 1000 / (now - this.performanceStart)).toFixed(1); this.performanceFrames = 0; this.performanceStart = now; }
-    if (this.active !== index || now - this.lastState > 100) { this.active = index; this.lastState = now; this.state({ progress: p, active: index, ready: true, renderer: this.webgl ? 'webgl' : 'vector' }); }
+    if (this.active !== index || now - this.lastState > 250) { this.active = index; this.lastState = now; this.state({ progress: p, active: index, ready: true, renderer: this.webgl ? 'webgl' : 'vector' }); }
     if (animated && !this.adaptive) { this.frames++; this.elapsed += dt; if (this.elapsed > 4) { if (this.frames / this.elapsed < 38) { this.lowFps = true; if (this.webgl) { (this.renderer as T.WebGLRenderer).setPixelRatio(1); (this.renderer as T.WebGLRenderer).shadowMap.enabled = false; } } this.adaptive = true; } }
     if (animated || Math.abs(raw - p) > 0.0003 || (!control.paused && gap > 0.03) || Math.abs(this.open - (control.exploded ? 1 : leave * 0.7)) > 0.001 || this.camera.position.distanceTo(this.cameraGoal) > 0.005) this.wake(); else this.last = 0;
   };
+
+  private setVar(hero: HTMLElement, name: string, value: number) {
+    const text = (Math.round(value * 500) / 500).toFixed(3);
+    if (this.cssVars.get(name) !== text) { this.cssVars.set(name, text); hero.style.setProperty(name, text); }
+  }
 
   dispose() {
     this.disposed = true; cancelAnimationFrame(this.frame); this.observer.disconnect(); this.viewport.disconnect();
