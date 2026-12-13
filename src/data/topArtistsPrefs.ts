@@ -4,8 +4,8 @@
  * Names are matched without regard to case or accents.
  */
 export const topArtistsPrefs = {
-  /** How many artists to show at most (5 fills one row on a laptop). */
-  max: 5,
+  /** How many artists to show at most (Spotify is asked for 20, so up to 20 after hidden ones are removed). */
+  max: 12,
   /** Show Spotify's artist photos. false shows every artist as a lettered circle instead. */
   photos: true,
   /** Artists shown with a lettered circle instead of their Spotify photo (photo not portfolio-safe). */

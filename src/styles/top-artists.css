@@ -7,11 +7,8 @@
 
 .ta-row {
   list-style: none; margin: 1.5rem 0 0; padding: 0;
-  /* Spotify sends ten: two rows of five on tablets and small laptops, one row of ten on wide screens. */
-  display: grid; grid-template-columns: repeat(5, minmax(0, 10rem)); gap: 1.5rem 1rem;
-}
-@media (min-width: 1200px) {
-  .ta-row { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  /* A bunch of artists as small circles in a grid that wraps (Ujjawal: more artists, smaller images). */
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: 1.25rem 1rem;
 }
 .ta-item { min-width: 0; }
 
@@ -20,16 +17,16 @@
   color: var(--fg); text-decoration: none; border-radius: 0.5rem;
 }
 .ta-art {
-  display: block; aspect-ratio: 1; width: 100%; overflow: hidden; border-radius: 50%;
+  display: block; aspect-ratio: 1; width: 100%; max-width: 4.5rem; overflow: hidden; border-radius: 50%;
   background: var(--card); border: 1px solid var(--line); margin-bottom: 0.5rem;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .ta-art img { display: block; width: 100%; height: 100%; object-fit: cover; filter: grayscale(0.35); transition: filter 0.3s ease; }
 .ta-initial {
   display: grid; place-items: center; width: 100%; height: 100%;
-  font-size: 1.75rem; font-weight: 600; color: var(--muted-fg);
+  font-size: 1.25rem; font-weight: 600; color: var(--muted-fg);
 }
-.ta-name { font-size: 0.9375rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.ta-name { font-size: 0.8125rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .ta-genre {
   font-family: var(--mono); font-size: 0.6875rem; letter-spacing: 0.04em; line-height: 1.4; color: var(--muted-fg);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -40,18 +37,11 @@
 .ta-link:hover .ta-name, .ta-link:focus-visible .ta-name { color: var(--ember); }
 .ta-link:focus-visible { outline: 2px solid var(--ember); outline-offset: 6px; box-shadow: none; }
 
-/* Phones: one swipeable row instead of a tall grid. The links inside keep it keyboard reachable. */
+/* Phones: the same wrapping grid, four small circles to a row. */
 @media (max-width: 640px) {
   .ta { margin-top: 2.5rem; }
-  .ta-row {
-    display: flex; gap: 1rem; overflow-x: auto; overscroll-behavior-x: contain;
-    scroll-padding-inline: 0.75rem;
-    margin-inline: -0.5rem; padding: 0.5rem 0.5rem 1rem; scrollbar-width: thin;
-  }
-  /* Three and a bit per screen: the cut-off fourth artist shows there is more to swipe to. */
-  .ta-item { flex: 0 0 calc((100% - 3rem) / 3.4); }
-  /* Inside the scroller the ring sits closer, so the row's padding never clips it. */
-  .ta-link:focus-visible { outline-offset: 3px; }
+  .ta-row { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem 0.75rem; }
+  .ta-art { max-width: 3.75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

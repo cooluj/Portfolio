@@ -21,7 +21,7 @@
 // ---------------------------------------------------------------------------
 
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
-const TOP_URL = 'https://api.spotify.com/v1/me/top/artists?time_range=short_term&limit=10';
+const TOP_URL = 'https://api.spotify.com/v1/me/top/artists?time_range=short_term&limit=20';
 /** Treat a token as expired a minute early so no request leaves with one that dies in flight. */
 const EXPIRY_SKEW_MS = 60_000;
 const UPSTREAM_TIMEOUT_MS = 8_000;
