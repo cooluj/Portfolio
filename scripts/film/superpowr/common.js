@@ -144,10 +144,11 @@
     if (opts.align === 'right') { node.style.left = 'auto'; node.style.right = (opts.right ?? 0) + 'px'; }
     if (opts.mono) { node.style.fontFamily = "'IBM Plex Mono', ui-monospace, monospace"; node.style.fontWeight = '400'; node.style.letterSpacing = '.01em'; }
     const span = S.el('span', null, node);
+    let last = null;
     return {
       el: node,
       render(text, pin, pout = 0) {
-        if (span.innerHTML !== text) span.innerHTML = text;
+        if (last !== text) { span.innerHTML = text; last = text; }
         node.style.visibility = pin <= 0 || pout >= 1 ? 'hidden' : 'visible';
         span.style.transform = `translateY(${(1 - pin) * 110 - pout * 110}%)`;
         node.style.opacity = String(Math.min(S.clamp(pin * 1.5), 1 - pout));
