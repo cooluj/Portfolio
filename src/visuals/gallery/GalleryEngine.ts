@@ -5,13 +5,22 @@ import { Avatar, type Surface } from './RiggedAvatar';
 import { createSculpture, type Sculpture } from './Sculptures';
 import { Tunnel } from './Tunnel';
 import { PopWindows } from './PopWindows';
+import { gifList } from './GifWalls';
 import { actAt, type Act } from './acts';
 import { caseStudies } from '../../data/work';
 
 export type GalleryControls = { paused: boolean; wireframe: boolean; exploded: boolean };
 /** act and actLocal follow ACTS in ./acts (ring, tunnel, gallery); optional only until every caller passes them. */
-export type GalleryState = { progress: number; active: number; ready: boolean; renderer: 'webgl' | 'vector'; act?: Act; actLocal?: number };
-type Panel = { group: T.Group; html: CSS3DObject; base: T.Vector3; order: number; angle: number; project: number; video: HTMLVideoElement | null; film: string | null; playPending: boolean; retryAt: number; opacity: number; pointer: string };
+/** window: the project whose preview window is in front (-1 for none), so the DOM can name it during the tunnel. */
+export type GalleryState = { progress: number; active: number; ready: boolean; renderer: 'webgl' | 'vector'; act?: Act; actLocal?: number; window?: number };
+/**
+ * A room wall screen. The screen in the active stop's column shows that project's capture (the "main middle" one the
+ * window rises from); every other screen shows one of Ujjawal's GIF loops (poster first, the nearest few play).
+ */
+type Panel = {
+  group: T.Group; html: CSS3DObject; base: T.Vector3; order: number; angle: number; project: number; col: number;
+  opacity: number; pointer: string; gif: boolean; gifSrc: string | null; gifPoster: string | null; gifImg: HTMLImageElement; video: HTMLVideoElement | null; playPending: boolean;
+};
 const clamp = T.MathUtils.clamp;
 const smooth = (a: number, b: number, x: number) => T.MathUtils.smoothstep(x, a, b);
 const mix = T.MathUtils.lerp;
@@ -23,8 +32,8 @@ const images = [
   ['artisan-cover.webp', 'artisan-product.webp', 'artisan-checkout.webp'],
 ];
 const colors = [0x3f7dff, 0x5b93ff, 0x2f6bff, 0x6fa2ff, 0x4a86ff];
-// Seamless 10 s case-study loops (public/videos, src/data/films.ts). ArtisanCrafts has no film: static.
-const loops: (string | null)[] = ['eventully-loop-960.mp4', 'superpowr-loop-960.mp4', 'painsights-loop-960.mp4', 'hands-free-reading-loop-960.mp4', null];
+/** The wall column each project's stop faces (the panel its window rises from). */
+const stopCol = (i: number) => i + 4;
 
 /** One scene, one camera script, one character clock. CSS3D surfaces are actual image planes in the same world. */
 export class GalleryEngine {
@@ -66,6 +75,10 @@ export class GalleryEngine {
   private performanceStart = 0;
   private performanceFrames = 0;
   private lowFps = false;
+  /** How many wall GIF loops may decode at once; tuned live by tuneGifBudget (Ujjawal: as many moving as the machine can take). */
+  private gifBudget = 12;
+  private gifFrames = 0;
+  private gifTime = 0;
   private cssVars = new Map<string, string>();
   /** The room (floor, panels, sculptures, lights, guide) and the entrance tunnel, far apart in one world. */
   private room = new T.Group();
@@ -85,6 +98,7 @@ export class GalleryEngine {
   private dim = document.createElement('div');
   private hover: string | null = null;
   private roomPlay = { key: '', set: new Set<Panel>() };
+  private idleTimer = 0;
 
   constructor(private host: HTMLElement, private controls: () => GalleryControls, private state: (s: GalleryState) => void, private openCase: (slug: string) => void = () => undefined) {
     const canvas = document.createElement('canvas');
@@ -237,29 +251,24 @@ export class GalleryEngine {
 
       const anchor = document.createElement('a'); anchor.href = `${import.meta.env.BASE_URL}work/${project.slug}`;
       anchor.className = 'gallery-screen'; anchor.tabIndex = -1; anchor.setAttribute('aria-hidden', 'true'); anchor.dataset.project = project.slug;
-      const image = document.createElement('img'); image.src = `${import.meta.env.BASE_URL}images/gallery/${images[index][row ? (col % 2 ? 1 : 2) : 0]}`; image.alt = ''; image.draggable = false;
+      const image = document.createElement('img'); image.className = 'gallery-screen-shot'; image.alt = ''; image.draggable = false;
+      // Captures only ever show in the stop columns, so only those are fetched.
+      const own = col === stopCol(index);
+      if (own) image.src = `${import.meta.env.BASE_URL}images/gallery/${images[index][row ? 1 : 0]}`;
       if (index === 4) image.style.objectPosition = '50% 0%';
-      // Video loop over the static image; poster keeps the still as fallback
-      // (reduced motion, low fps, or before the loop can play).
-      // Lazy: no source and nothing fetched until the loop is chosen to play (see playRoomLoops).
-      let video: HTMLVideoElement | null = null;
-      const loop = loops[index];
-      if (loop && !this.motion.matches) {
-        video = document.createElement('video');
-        video.poster = image.src;
-        video.muted = true; video.defaultMuted = true; video.loop = true; video.playsInline = true; video.preload = 'none';
-        // Attributes as well as properties: some browsers only honour muted/playsinline playback from attributes.
-        video.setAttribute('muted', ''); video.setAttribute('playsinline', ''); video.disableRemotePlayback = true;
-        video.setAttribute('aria-hidden', 'true'); video.tabIndex = -1;
-        // The still stays underneath; the loop fades in once it is really playing and keeps its last frame when paused, so nothing flashes.
-        const v = video; v.addEventListener('playing', () => v.classList.add('is-live'));
-      }
+      // The GIF layer: poster image (fetched when the screen first shows its GIF) and a lazy muted loop over it.
+      const list = gifList(), pick = list.length ? list[(Math.floor(list.length / 2) + row * 13 + col) % list.length] : null;
+      const url = (s: string | null) => (!s ? null : /^https?:/.test(s) ? s : `${import.meta.env.BASE_URL}${s.replace(/^\//, '')}`);
+      const layer = document.createElement('span'); layer.className = 'gallery-screen-gif';
+      const gifImg = document.createElement('img'); gifImg.alt = ''; gifImg.draggable = false; gifImg.decoding = 'async';
+      layer.append(gifImg);
       const title = document.createElement('span'); title.className = 'gallery-screen-label'; title.textContent = project.title;
       const detail = document.createElement('span'); detail.className = 'gallery-screen-detail'; detail.textContent = row ? 'Process & prototype' : project.cat;
-      anchor.append(image); if (video) anchor.append(video); anchor.append(title, detail);
+      anchor.append(image, layer, title, detail);
       const html = new CSS3DObject(anchor); html.position.copy(group.position); html.rotation.copy(group.rotation); html.scale.setScalar(width / 960);
       this.media.add(html);
-      this.panels.push({ group, html, base: group.position.clone(), order: col / 12, angle, project: index, video, film: loop ? `${import.meta.env.BASE_URL}videos/${loop}` : null, playPending: false, retryAt: 0, opacity: -1, pointer: '' });
+      this.panels.push({ group, html, base: group.position.clone(), order: col / 12, angle, project: index, col, opacity: -1, pointer: '', gif: false,
+        gifSrc: pick && !this.motion.matches ? url(pick.src) : null, gifPoster: url(pick?.poster ?? null), gifImg, video: null, playPending: false });
     }
   }
 
@@ -355,12 +364,14 @@ export class GalleryEngine {
     this.room.visible = inRoom;
     if (this.tunnel) {
       this.tunnel.group.visible = !inRoom;
-      // GIF loops on the walls: up to four near the camera in the tunnel, two on the ring; none in the room, paused or reduced motion.
+      // GIF loops on the walls: none in the room, when paused or with reduced motion.
       // How many wall GIFs decode at once (Ujjawal: far more of them should move). Small 640x400 loops, so a laptop
       // handles many; phones and slow frames get fewer. The rest hold their poster until sprite animation lands.
+      // Loops behind the camera or out of range pause and keep their last frame (GifWalls.update).
       const small = this.host.clientWidth < 600;
-      const gifCap = !animated || !flight || inRoom || !this.visible || document.hidden ? 0
-        : this.lowFps ? (small ? 3 : 6) : small ? 6 : act === 'tunnel' ? 16 : 12;
+      const flying = animated && flight && !inRoom && this.visible && !document.hidden;
+      if (flying) this.tuneGifBudget(dt, small);
+      const gifCap = !flying ? 0 : this.lowFps ? Math.min(this.gifBudget, small ? 3 : 6) : this.gifBudget;
       this.tunnel.update(this.time, this.camera.position.z - this.tunnelOrigin.z, gifCap);
       const gifs = String(this.tunnel.playing); if (this.host.dataset.gifs !== gifs) this.host.dataset.gifs = gifs;
     }
@@ -389,7 +400,8 @@ export class GalleryEngine {
       if (pointer !== panel.pointer) { panel.pointer = pointer; panel.html.element.style.pointerEvents = pointer; }
     }
     const popActive = this.updatePops(act, chapter, entered, leave, inRoom, flight, animated);
-    this.playRoomLoops(inRoom && animated && !mobile && !this.lowFps, index, popActive);
+    // Room GIFs: three on a laptop, one on a phone or slow frames, beside the one window film (at most four decoders).
+    this.roomWalls(inRoom, index, inRoom && animated && this.visible && !document.hidden ? (mobile || this.lowFps ? 1 : 3) : 0);
     const activeAngle = (index - 2) * Math.PI / 9;
     // The guide waits where the tunnel opens into the room, then turns and walks to the active stop.
     // At a stop he stands to the right of the window, on the floor in front of the wall: beside it, never over it, and clear of the card.
@@ -440,6 +452,20 @@ export class GalleryEngine {
     }
     if (animated || Math.abs(raw - p) > 0.0003 || (!control.paused && gap > 0.03) || Math.abs(this.open - (control.exploded ? 1 : leave * 0.7)) > 0.001 || this.camera.position.distanceTo(this.cameraGoal) > 0.005) this.schedule(); else this.last = 0;
   };
+
+  /**
+   * Adaptive GIF budget: starts at 12 loops, adds 6 every ~1.2 s while frames stay smooth and the budget is in use,
+   * up to every loop in view; drops quickly when frames slow, before the global quality fallback lowers sharpness.
+   */
+  private tuneGifBudget(dt: number, small: boolean) {
+    const max = small ? 12 : 72, min = small ? 3 : 6;
+    this.gifFrames++; this.gifTime += dt;
+    if (this.gifTime < 1.2) return;
+    const fps = this.gifFrames / this.gifTime; this.gifFrames = 0; this.gifTime = 0;
+    const used = this.tunnel ? this.tunnel.playing >= this.gifBudget - 1 : false;
+    if (fps >= 56 && used) this.gifBudget = Math.min(max, this.gifBudget + 6);
+    else if (fps < 50) this.gifBudget = Math.max(min, this.gifBudget - 8);
+  }
 
   /** Ring and tunnel camera: outside the ring with a slow drift, then down the axis toward the core. Returns the field of view. */
   private flyCamera(act: Act, local: number, baseFov: number) {
@@ -548,29 +574,53 @@ export class GalleryEngine {
     return this.spot;
   }
 
-  /** Wall loops in the room: at most two neighbours of the stop, one panel per film, never the film already in the window; re-ranked only when the stop changes. */
-  private playRoomLoops(allowed: boolean, index: number, windowFilm: number) {
-    const key = allowed ? `${index}` : '';
+  /**
+   * Room walls: the active stop's column shows its project's captures, every other screen one of Ujjawal's GIF loops.
+   * Posters load as a screen first shows its GIF and faces the camera; the `cap` GIF screens nearest the camera play,
+   * re-ranked only when the stop changes. A screen that stops playing is released back to its poster.
+   */
+  private roomWalls(inRoom: boolean, index: number, cap: number) {
+    const col = stopCol(index);
+    for (const panel of this.panels) {
+      const gif = !!panel.gifPoster && panel.col !== col;
+      if (gif !== panel.gif) { panel.gif = gif; panel.html.element.classList.toggle('is-gif', gif); }
+      if (gif && inRoom && panel.opacity > 0 && !panel.gifImg.src && panel.gifPoster) panel.gifImg.src = panel.gifPoster;
+    }
+    const key = inRoom && cap > 0 ? `${index}:${cap}` : '';
     if (key !== this.roomPlay.key) {
       this.roomPlay.key = key;
-      const chosen = new Set<Panel>(), films = new Set<number>([windowFilm < 0 ? index : windowFilm]);
-      if (allowed) {
-        const ranked = this.panels.filter(p => p.film && p.video).map(p => {
+      const chosen = new Set<Panel>();
+      if (key) {
+        const ranked = this.panels.filter(p => p.gif && p.gifSrc).map(p => {
           const facing = new T.Vector3(0, 0, 1).applyQuaternion(p.group.quaternion).dot(this.cameraGoal.clone().sub(p.base).normalize());
           return { p, score: facing / Math.max(1, p.base.distanceTo(this.cameraGoal)), facing };
         }).filter(r => r.facing > 0.5).sort((a, b) => b.score - a.score);
-        for (const { p } of ranked) { if (chosen.size >= 2) break; if (!films.has(p.project)) { films.add(p.project); chosen.add(p); } }
+        for (const { p } of ranked.slice(0, cap)) chosen.add(p);
       }
       this.roomPlay.set = chosen;
+      for (const panel of this.panels) if (panel.video && !chosen.has(panel)) this.releaseRoomVideo(panel);
     }
-    const now = performance.now();
-    for (const panel of this.panels) {
-      const v = panel.video; if (!v) continue;
-      if (this.roomPlay.set.has(panel)) {
-        if (!v.src && panel.film) { v.src = panel.film; v.preload = 'auto'; }
-        if (v.paused && !panel.playPending && now >= panel.retryAt) { panel.playPending = true; v.play().then(() => { panel.playPending = false; }).catch(() => { panel.playPending = false; panel.retryAt = performance.now() + 800; }); }
-      } else if (!v.paused) v.pause();
+    for (const panel of this.roomPlay.set) {
+      let v = panel.video;
+      if (!v) {
+        v = document.createElement('video');
+        v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
+        // Attributes as well as properties: some browsers only honour muted/playsinline playback from attributes.
+        v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.disableRemotePlayback = true;
+        v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1;
+        // The poster stays underneath; the loop fades in once it is really playing, so nothing flashes.
+        const live = v; live.addEventListener('playing', () => live.classList.add('is-live'));
+        v.src = panel.gifSrc!;
+        panel.gifImg.after(v); panel.video = v;
+      }
+      if (v.paused && !panel.playPending) { panel.playPending = true; v.play().then(() => { panel.playPending = false; }).catch(() => { panel.playPending = false; }); }
     }
+  }
+
+  private releaseRoomVideo(panel: Panel) {
+    const v = panel.video; if (!v) return;
+    v.pause(); v.removeAttribute('src'); v.load(); v.remove();
+    panel.video = null; panel.playPending = false;
   }
 
   private setVar(hero: HTMLElement, name: string, value: number) {
@@ -583,7 +633,7 @@ export class GalleryEngine {
     this.avatar.dispose();
     this.tunnel?.dispose();
     this.pops?.dispose(); this.dim.remove(); this.flash?.material.map?.dispose();
-    for (const panel of this.panels) { panel.video?.pause(); panel.video?.removeAttribute('src'); panel.video?.load(); }
+    for (const panel of this.panels) this.releaseRoomVideo(panel);
     this.host.removeEventListener('pointermove', this.pointerMove); this.host.removeEventListener('pointerleave', this.pointerLeave); this.host.removeEventListener('pointerdown', this.pointerDown); this.host.removeEventListener('click', this.onClick, true);
     window.removeEventListener('pointerup', this.pointerUp); window.removeEventListener('scroll', this.wake); document.removeEventListener('visibilitychange', this.onVisibility); this.motion.removeEventListener('change', this.wake);
     const geometries = new Set<T.BufferGeometry>(), materials = new Set<T.Material>();

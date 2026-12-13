@@ -1,0 +1,324 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Viaduct train</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c" width="960" height="600"></canvas>
+<script src="lib.js"></script>
+<script>
+// Deep dusk over a valley: a long stone viaduct, a town below, mist on the valley floor. A short commuter train
+// crosses right to left. Trains repeat every W + L pixels and move exactly that far per loop, so as one tail
+// leaves on the left the next head enters on the right and frame 150 equals frame 0.
+const { T, TAU, rng, fbm, noise3, clamp, smooth, mix, mixc, loopW, canvas, rgba, bloom, vignette } = L;
+const W = 960, H = 600;
+const ctx = document.getElementById('c').getContext('2d');
+const R = rng(1871);
+
+const DECK = 318, CROWN = 334, SPAN = 152, PIER = 30, ARCH_R = (SPAN - PIER) / 2;
+const RAIL = DECK - 2;
+
+// Sky with stars, a thin moon and a few peach-lit cloud strands.
+const sky = canvas(W, H);
+{
+  const g = sky.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 420);
+  gr.addColorStop(0, '#0b1433'); gr.addColorStop(0.32, '#1a2654'); gr.addColorStop(0.55, '#3c4a86');
+  gr.addColorStop(0.7, '#8a6f98'); gr.addColorStop(0.8, '#f3a77e'); gr.addColorStop(0.9, '#ffd2a0'); gr.addColorStop(1, '#ffe0b4');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const glow = g.createRadialGradient(W * 0.62, 400, 0, W * 0.62, 400, 520);
+  glow.addColorStop(0, 'rgba(255,214,170,0.45)'); glow.addColorStop(0.4, 'rgba(243,167,126,0.15)'); glow.addColorStop(1, 'rgba(243,167,126,0)');
+  g.fillStyle = glow; g.fillRect(0, 0, W, H);
+  // cloud strands
+  const cw = 320, ch = 200, cc = canvas(cw, ch), cx = cc.getContext('2d'), im = cx.createImageData(cw, ch);
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+    const u = x / cw, v = y / ch;
+    const env = Math.exp(-(((v - 0.66) / 0.1) ** 2)) * 0.9 + Math.exp(-(((v - 0.48) / 0.05) ** 2)) * 0.6;
+    const n = fbm(u * 3, v * 18, 2.7, 5);
+    const a = smooth(0.0, 0.35, n + 0.05) * env;
+    const lit = smooth(0.4, 0.8, v);
+    const c = mixc([40, 46, 96], [255, 176, 140], lit);
+    const o = (y * cw + x) * 4;
+    im.data[o] = c[0]; im.data[o + 1] = c[1]; im.data[o + 2] = c[2]; im.data[o + 3] = 255 * clamp(a * 0.75);
+  }
+  cx.putImageData(im, 0, 0);
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(cc, 0, 0, W, 300 * 1.0 + 60);
+  for (let i = 0; i < 380; i++) {
+    const y = Math.pow(R(), 1.7) * 250, m = Math.pow(R(), 3);
+    g.fillStyle = `rgba(220,228,255,${(0.2 + 0.6 * m) * (1 - y / 260)})`;
+    g.beginPath(); g.arc(R() * W, y, 0.5 + 0.9 * m, 0, TAU); g.fill();
+  }
+  // crescent moon
+  g.save();
+  const mx = 168, my = 74, mr = 13;
+  const mg = g.createRadialGradient(mx, my, 0, mx, my, 60);
+  mg.addColorStop(0, 'rgba(255,236,210,0.22)'); mg.addColorStop(1, 'rgba(255,236,210,0)');
+  g.fillStyle = mg; g.fillRect(mx - 60, my - 60, 120, 120);
+  const mc = canvas(40, 40), mcx = mc.getContext('2d');
+  mcx.fillStyle = '#ffeccc'; mcx.beginPath(); mcx.arc(20, 20, mr, 0, TAU); mcx.fill();
+  mcx.globalCompositeOperation = 'destination-out'; mcx.beginPath(); mcx.arc(26, 16, mr * 0.92, 0, TAU); mcx.fill();
+  g.drawImage(mc, mx - 20, my - 20);
+  g.restore();
+}
+const twinkle = Array.from({ length: 40 }, () => ({ x: R() * W, y: Math.pow(R(), 1.5) * 220, r: 0.8 + R() * 1.1, k: 1 + Math.floor(R() * 3), p: R() * TAU }));
+
+// Ridges behind the viaduct, with tree-top texture on the nearer one.
+function ridgeY(x, base, amp, freq, seed, tree) {
+  let y = base + amp * (fbm(x / freq, seed, 0.5, 4) + 0.3 * Math.sin(x / 300 + seed));
+  if (tree) y += 3.2 * Math.abs(Math.sin(x * 0.21 + seed)) * (0.6 + 0.6 * noise3(x * 0.05, seed, 1)) - 3;
+  return y;
+}
+const land = canvas(W, H);
+{
+  const g = land.getContext('2d');
+  const layer = (base, amp, freq, seed, tree, top, bot) => {
+    g.beginPath(); g.moveTo(0, H);
+    for (let x = 0; x <= W; x += 2) g.lineTo(x, ridgeY(x, base, amp, freq, seed, tree));
+    g.lineTo(W, H); g.closePath();
+    const gr = g.createLinearGradient(0, base - amp, 0, H);
+    gr.addColorStop(0, top); gr.addColorStop(1, bot);
+    g.fillStyle = gr; g.fill();
+  };
+  layer(372, 34, 170, 2.2, false, '#4a4570', '#2a2a4c');
+  layer(410, 30, 120, 5.1, true, '#1f2442', '#151a32');
+  layer(458, 22, 140, 8.4, true, '#141832', '#0d1022');
+  layer(505, 10, 220, 3.3, false, '#0d1022', '#090b18');
+}
+// Town lights in the valley.
+const town = [];
+for (let i = 0; i < 230; i++) {
+  const cl = Math.floor(R() * 5), cxs = [130, 330, 520, 700, 860][cl];
+  const x = cxs + (R() - 0.5) * 220 * (0.4 + R()), y = 470 + Math.pow(R(), 0.8) * 110 + (cl % 2) * 8;
+  if (y > H) continue;
+  town.push({ x, y, b: 0.35 + 0.65 * R(), blue: R() < 0.12, k: 1 + Math.floor(R() * 3), p: R() * TAU, s: 1 + Math.pow(R(), 3) * 1.5 });
+}
+// Road on the middle ridge: the car follows it once per loop, appearing from and disappearing into trees.
+const road = [[40, 468], [120, 452], [200, 446], [260, 432], [330, 428], [400, 418], [470, 414]];
+function roadAt(u) {
+  const n = road.length - 1, f = u * n, i = Math.min(n - 1, Math.floor(f)), k = f - i;
+  return [mix(road[i][0], road[i + 1][0], k), mix(road[i][1], road[i + 1][1], k)];
+}
+
+// The viaduct as a silhouette with arch openings, plus a rim-lit parapet line.
+const via = canvas(W, H), viaMask = canvas(W, H);
+{
+  for (const [cv, col] of [[via, '#140f1c'], [viaMask, '#fff']]) {
+    const g = cv.getContext('2d');
+    g.fillStyle = col; g.fillRect(0, DECK - 6, W, H - DECK + 6);
+    g.globalCompositeOperation = 'destination-out';
+    const off = 40;
+    for (let x = off - SPAN; x < W + SPAN; x += SPAN) {
+      const l = x + PIER / 2, rr = x + SPAN - PIER / 2, mid = (l + rr) / 2;
+      const spring = CROWN + ARCH_R;
+      g.beginPath(); g.moveTo(l + 4, H + 5);
+      g.lineTo(l, spring); g.arc(mid, spring, ARCH_R, Math.PI, 0); g.lineTo(rr - 4, H + 5); g.closePath(); g.fill();
+    }
+    g.globalCompositeOperation = 'source-over';
+  }
+  const g = via.getContext('2d');
+  g.save(); g.globalCompositeOperation = 'source-atop';
+  // stone shading: lighter near the top (sky light), darker into the valley
+  const sh = g.createLinearGradient(0, DECK, 0, H);
+  sh.addColorStop(0, 'rgba(70,56,84,0.38)'); sh.addColorStop(0.2, 'rgba(30,24,40,0.2)'); sh.addColorStop(1, 'rgba(0,0,0,0.3)');
+  g.fillStyle = sh; g.fillRect(0, DECK - 6, W, H);
+  // courses of stone, faint
+  g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 1;
+  for (let y = DECK + 8; y < H; y += 9) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  // voussoir rim light around each arch
+  const off = 40;
+  for (let x = off - SPAN; x < W + SPAN; x += SPAN) {
+    const mid = x + SPAN / 2, spring = CROWN + ARCH_R;
+    g.strokeStyle = 'rgba(243,167,126,0.18)'; g.lineWidth = 2;
+    g.beginPath(); g.arc(mid, spring, ARCH_R + 1, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+    g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 5;
+    g.beginPath(); g.arc(mid, spring, ARCH_R + 6, Math.PI, 0); g.stroke();
+    // pier edge catching the sky glow
+    g.fillStyle = 'rgba(243,167,126,0.06)'; g.fillRect(x + SPAN - PIER / 2 - 2, spring, 2, H - spring);
+  }
+  g.restore();
+  // parapet with a rim of peach light
+  g.fillStyle = '#100c17'; g.fillRect(0, DECK - 8, W, 6);
+  g.fillStyle = 'rgba(255,200,160,0.45)'; g.fillRect(0, DECK - 8, W, 1);
+  // catenary masts above each pier and a contact wire
+  for (let x = off - SPAN; x < W + SPAN; x += SPAN) {
+    const mx = x + SPAN - PIER / 2 - 6;
+    g.fillStyle = '#0c0912'; g.fillRect(mx, DECK - 52, 3, 46); g.fillRect(mx - 14, DECK - 50, 17, 2);
+  }
+}
+const masts = []; for (let x = 40 - SPAN; x < W + SPAN; x += SPAN) masts.push(x + SPAN - PIER / 2 - 6);
+
+// Foreground trees, bottom corners.
+const trees = canvas(W, H);
+{
+  const g = trees.getContext('2d');
+  g.fillStyle = '#05060d';
+  const fir = (x, base, h, w) => {
+    g.beginPath(); g.moveTo(x, base - h);
+    const tiers = 7;
+    for (let i = 1; i <= tiers; i++) { const y = base - h + (h * i) / tiers, ww = (w * i) / tiers; g.lineTo(x + ww, y); g.lineTo(x + ww * 0.45, y); }
+    g.lineTo(x + w * 0.1, base); g.lineTo(x - w * 0.1, base);
+    for (let i = tiers; i >= 1; i--) { const y = base - h + (h * i) / tiers, ww = (w * i) / tiers; g.lineTo(x - ww * 0.45, y); g.lineTo(x - ww, y); }
+    g.closePath(); g.fill();
+  };
+  const rr = rng(88);
+  for (let i = 0; i < 16; i++) { const x = -20 + rr() * 170; fir(x, H + 10, 90 + rr() * 110, 20 + rr() * 16); }
+  for (let i = 0; i < 18; i++) { const x = 760 + rr() * 230; fir(x, H + 10, 80 + rr() * 140, 20 + rr() * 18); }
+  g.fillRect(0, H - 14, W, 14);
+  g.beginPath(); g.moveTo(0, H); g.bezierCurveTo(300, H - 30, 600, H - 22, W, H - 34); g.lineTo(W, H); g.fill();
+}
+
+// Mist field on the valley floor, drifting slowly (seamless blend).
+const MW = 240, MH = 60, MY = 455, MHH = 150;
+const mist = canvas(MW, MH), mx = mist.getContext('2d'), mimg = mx.createImageData(MW, MH);
+
+// Train: three cars, moving right to left.
+const CAR = 170, GAP = 6, NCAR = 3, TL = NCAR * CAR + (NCAR - 1) * GAP, TH = 28, TOP = RAIL - TH - 3;
+const DIST = W + TL;
+const winLit = Array.from({ length: NCAR * 12 }, () => 0.55 + 0.45 * R());
+function trainShape(g, x0) {
+  for (let c = 0; c < NCAR; c++) {
+    const x = x0 + c * (CAR + GAP);
+    g.beginPath();
+    if (c === 0) { g.moveTo(x + 18, TOP); g.lineTo(x + CAR, TOP); g.lineTo(x + CAR, TOP + TH); g.lineTo(x + 2, TOP + TH); g.quadraticCurveTo(x - 2, TOP + TH * 0.4, x + 18, TOP); }
+    else if (c === NCAR - 1) { g.moveTo(x, TOP); g.lineTo(x + CAR - 18, TOP); g.quadraticCurveTo(x + CAR + 2, TOP + TH * 0.4, x + CAR - 2, TOP + TH); g.lineTo(x, TOP + TH); }
+    else g.rect(x, TOP, CAR, TH);
+    g.closePath(); g.fill();
+  }
+}
+
+window.__render = (t) => {
+  const ph = t / T;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(sky, 0, 0);
+  ctx.globalCompositeOperation = 'lighter';
+  for (const s of twinkle) {
+    const a = 0.5 + 0.5 * Math.sin(TAU * s.k * ph + s.p);
+    ctx.fillStyle = `rgba(230,236,255,${0.15 + 0.6 * a})`;
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, TAU); ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(land, 0, 0);
+
+  // town lights
+  ctx.globalCompositeOperation = 'lighter';
+  for (const l of town) {
+    const a = l.b * (0.75 + 0.25 * Math.sin(TAU * l.k * ph + l.p));
+    const c = l.blue ? [154, 215, 255] : [255, 191, 110];
+    const r = 4 * l.s;
+    const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, r);
+    g.addColorStop(0, rgba([255, 240, 220], a)); g.addColorStop(0.3, rgba(c, a * 0.5)); g.addColorStop(1, rgba(c, 0));
+    ctx.fillStyle = g; ctx.fillRect(l.x - r, l.y - r, 2 * r, 2 * r);
+  }
+  // the car on the ridge road
+  {
+    const u = ph, [x, y] = roadAt(u);
+    const a = smooth(0, 0.06, u) * smooth(1, 0.94, u);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, 10);
+    g.addColorStop(0, `rgba(255,250,235,${a})`); g.addColorStop(0.3, `rgba(255,230,190,${0.4 * a})`); g.addColorStop(1, 'rgba(255,220,170,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - 10, y - 10, 20, 20);
+    const [x2, y2] = roadAt(Math.min(1, u + 0.06));
+    const bg = ctx.createLinearGradient(x, y, x2, y2);
+    bg.addColorStop(0, `rgba(255,236,200,${0.25 * a})`); bg.addColorStop(1, 'rgba(255,236,200,0)');
+    ctx.strokeStyle = bg; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+
+  // mist, a seamless blend of drifting noise
+  const [wa, wb, wn] = loopW(t);
+  const md = mimg.data;
+  for (let y = 0; y < MH; y++) {
+    const v = y / MH, env = Math.sin(Math.PI * v) ** 1.5;
+    for (let x = 0; x < MW; x++) {
+      const u = x / MW;
+      const f = (tt) => fbm(u * 5 + 0.09 * tt, v * 3.2, 0.05 * tt + 1.7, 4);
+      const n = (wa * f(t) + wb * f(t - T)) * wn;
+      const a = smooth(-0.15, 0.45, n) * env;
+      const o = (y * MW + x) * 4;
+      md[o] = 150; md[o + 1] = 140; md[o + 2] = 170; md[o + 3] = 255 * clamp(a * 0.55);
+    }
+  }
+  mx.putImageData(mimg, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(mist, 0, MY, W, MHH);
+
+  // viaduct
+  ctx.drawImage(via, 0, 0);
+  // contact wire with a gentle sag between masts
+  ctx.strokeStyle = 'rgba(20,16,30,0.9)'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = 0; i < masts.length - 1; i++) {
+    const a = masts[i] - 12, b = masts[i + 1] - 12;
+    ctx.moveTo(a, DECK - 49); ctx.quadraticCurveTo((a + b) / 2, DECK - 45, b, DECK - 49);
+  }
+  ctx.stroke();
+
+  // trains (two copies so one always wraps in as the other leaves)
+  const x0 = W - DIST * ph;
+  for (const xs of [x0, x0 + DIST]) {
+    if (xs > W + 40 || xs + TL < -40) continue;
+    {
+      // warm window spill on the parapet and spandrels below, masked to the stone
+      const sw = TL + 40, sx = Math.floor(xs - 20);
+      const tmp = spill; const tg = tmp.getContext('2d');
+      tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, W, 120);
+      const gx = tg.createLinearGradient(sx, 0, sx + sw, 0);
+      gx.addColorStop(0, 'rgba(255,190,110,0)'); gx.addColorStop(0.1, 'rgba(255,190,110,1)'); gx.addColorStop(0.9, 'rgba(255,190,110,1)'); gx.addColorStop(1, 'rgba(255,190,110,0)');
+      tg.fillStyle = gx; tg.fillRect(sx, 0, sw, 120);
+      tg.globalCompositeOperation = 'destination-in';
+      const gy = tg.createLinearGradient(0, 0, 0, 90);
+      gy.addColorStop(0, 'rgba(0,0,0,0.42)'); gy.addColorStop(0.15, 'rgba(0,0,0,0.24)'); gy.addColorStop(1, 'rgba(0,0,0,0)');
+      tg.fillStyle = gy; tg.fillRect(0, 0, W, 120);
+      tg.drawImage(viaMask, 0, -(DECK - 8));
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.drawImage(tmp, 0, DECK - 8);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    // body
+    ctx.fillStyle = '#0a0812'; trainShape(ctx, xs);
+    // roof rim light
+    ctx.fillStyle = 'rgba(255,205,170,0.35)'; ctx.fillRect(xs + 18, TOP, TL - 36, 1);
+    // pantograph on the middle car
+    const pmx = xs + CAR + GAP + CAR * 0.5;
+    ctx.strokeStyle = '#0a0812'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(pmx - 10, TOP); ctx.lineTo(pmx, DECK - 49 + 1); ctx.lineTo(pmx + 10, TOP); ctx.stroke();
+    // windows
+    ctx.globalCompositeOperation = 'lighter';
+    for (let c = 0; c < NCAR; c++) for (let w = 0; w < 9; w++) {
+      const cx0 = xs + c * (CAR + GAP) + (c === 0 ? 30 : 14) + w * 15.5;
+      if (c === NCAR - 1 && w > 7) continue;
+      const lit = winLit[c * 12 + w];
+      ctx.fillStyle = rgba([255, 211, 138], 0.75 * lit + 0.2);
+      ctx.fillRect(cx0, TOP + 7, 10, 10);
+      const g = ctx.createRadialGradient(cx0 + 5, TOP + 12, 0, cx0 + 5, TOP + 12, 16);
+      g.addColorStop(0, rgba([255, 200, 120], 0.25 * lit)); g.addColorStop(1, 'rgba(255,200,120,0)');
+      ctx.fillStyle = g; ctx.fillRect(cx0 - 11, TOP - 4, 32, 32);
+    }
+    // a warm stripe below the windows (reflected interior light)
+    ctx.fillStyle = 'rgba(255,190,110,0.12)'; ctx.fillRect(xs + 10, TOP + 20, TL - 20, 2);
+    // headlight and its beam along the rails, tail light at the back
+    const hx = xs + 3, hy = TOP + TH - 7;
+    let g = ctx.createRadialGradient(hx, hy, 0, hx, hy, 26);
+    g.addColorStop(0, 'rgba(255,255,240,1)'); g.addColorStop(0.15, 'rgba(255,240,200,0.6)'); g.addColorStop(1, 'rgba(255,230,180,0)');
+    ctx.fillStyle = g; ctx.fillRect(hx - 26, hy - 26, 52, 52);
+    const beam = ctx.createLinearGradient(hx, 0, hx - 170, 0);
+    beam.addColorStop(0, 'rgba(255,236,200,0.35)'); beam.addColorStop(1, 'rgba(255,236,200,0)');
+    ctx.fillStyle = beam;
+    ctx.beginPath(); ctx.moveTo(hx, hy - 2); ctx.lineTo(hx - 170, hy - 14); ctx.lineTo(hx - 170, RAIL + 2); ctx.lineTo(hx, hy + 3); ctx.closePath(); ctx.fill();
+    const tx = xs + TL - 3, ty = TOP + TH - 7;
+    g = ctx.createRadialGradient(tx, ty, 0, tx, ty, 10);
+    g.addColorStop(0, 'rgba(255,120,110,0.95)'); g.addColorStop(0.3, 'rgba(255,40,50,0.45)'); g.addColorStop(1, 'rgba(255,40,50,0)');
+    ctx.fillStyle = g; ctx.fillRect(tx - 10, ty - 10, 20, 20);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  // rails line over the train wheels
+  ctx.fillStyle = '#0a0812'; ctx.fillRect(0, RAIL - 3, W, 3);
+
+  // a second, thinner mist layer in front of the pier feet
+  ctx.globalAlpha = 0.5;
+  ctx.drawImage(mist, 0, MY + 70, W, MHH * 0.8);
+  ctx.globalAlpha = 1;
+  ctx.drawImage(trees, 0, 0);
+  bloom(ctx, 0.45, 6);
+  vignette(ctx, 0.45, 0.6);
+};
+const spill = canvas(W, 120);
+</script>
