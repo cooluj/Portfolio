@@ -10,8 +10,7 @@
 .gallery-screen { will-change: transform, opacity; display: block; position: relative; width: 960px; height: 635px; padding: 12px; background: #080c13; border: 1px solid #7f9dc044; color: #c9d5e6; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; box-shadow: 0 0 45px #1c3b5d38, inset 0 0 0 2px #2c3e54; border-radius: 9px; cursor: pointer; }
 .gallery-screen img { display: block; height: 548px; width: 100%; object-fit: cover; object-position: 50% 12%; pointer-events: none; opacity: 0.9; filter: saturate(0.82); border-radius: 3px; }
 .gallery-screen::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(135deg, #dbeaff0f, transparent 45%, #205baa07); border: 1px solid #b1cefa13; }
-.gallery-screen:hover img { opacity: 1; filter: saturate(1.05); }
-.gallery-screen:hover { border-color: #b2d0ff; box-shadow: 0 0 70px #5897ee50; }
+/* No hover filter/shadow on CSS3D panels: repainting a 3D-transformed surface on hover flickers, and pointer parallax toggles hover. */
 .gallery-screen-label { position: absolute; bottom: 21px; left: 25px; font: 500 27px var(--sans); letter-spacing: -0.035em; }
 .gallery-screen-detail { position: absolute; bottom: 25px; right: 24px; max-width: 490px; font: 15px var(--mono); color: #7d8fa9; text-transform: uppercase; letter-spacing: 0.025em; text-align: right; }
 .gallery-vignette { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(#030508a6, transparent 19%, transparent 64%, #030508e6 100%), linear-gradient(90deg, #0305086b, transparent 22%, transparent 82%, #0305083b); }
