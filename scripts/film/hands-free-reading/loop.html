@@ -54,8 +54,8 @@ const S = Stage;
 S.init({ width: 1440, height: 900 });
 const IMG = '../../../public/images/';
 const W = 1440, H = 900, L = 10;
-const T = { reader: 2.4, team: 4.7, ceil: 7.4 }; // cuts; the projection runs 7.4 -> 10 -> 0 -> 2.4
-const CEIL_LEN = L - T.ceil + T.reader; // 5.0 s of one continuous move
+const T = { reader: 2.4, team: 4.7, ceil: 7.4, covers: 9.1 }; // cuts; the cover pan runs 9.1 -> 10 -> 0 -> 2.4
+const COV_LEN = L - T.covers + T.reader; // 3.3 s of one continuous pan across the wrap
 
 // ---------- a full-bleed photo with a camera: show the source rect centred on (cx, cy), sw source px wide ----------
 function bleed(src, natW, natH, maxY, z) {
@@ -162,13 +162,15 @@ const whipBlur = document.getElementById('whipBlur');
 
 // ---------- cameras ----------
 // Projection: wide on the library, push to the tabs and covers (the wrap lands here), then drift right along the covers.
-// The caption sits under the covers until 3.9 s into the shot, then lifts away and the camera pushes onto the top row.
+// Shot 1 lands in the projector's light, wide, and pushes in with the caption under the covers.
 const cWide = { cx: 1090, cy: 540, sw: 1560 };
-const cMid = { cx: 1088, cy: 515, sw: 1150 };
-const cHold = { cx: 1095, cy: 500, sw: 1100 };
-const cEnd = { cx: 1112, cy: 420, sw: 880 };
-const CAP_OUT = 3.75;
-const ceilCam = (u) => S.k(u, [[0, cWide], [L - T.ceil, cMid, 'cubicOut'], [CAP_OUT - 0.15, cHold, 'sineInOut'], [CEIL_LEN, cEnd, 'cubicInOut']]);
+const cMid = { cx: 1090, cy: 512, sw: 1120 };
+const ceilCam = (u) => S.k(u, [[0, cWide], [T.covers - T.ceil, cMid, 'cubicOut']]);
+// Shot 2, a hard cut in tight: one steady pan along the top row of covers, left to right (the content moves the
+// way the page-turn swipe goes). It straddles the wrap, so the loop point is mid-pan and seamless.
+const pA = { cx: 935, cy: 410, sw: 790 };
+const pB = { cx: 1330, cy: 400, sw: 720 };
+const coverCam = (v) => S.k(v, [[0, pA], [COV_LEN, pB, 'linear']]);
 // Control table: wide, push onto the iPad, a tap, whip left to the projector lens, push into its light.
 const dWide = { cx: 560, cy: 302, sw: 966 };
 const dPad = { cx: 862, cy: 352, sw: 640 };
@@ -207,16 +209,18 @@ function pill(n, t, tin, tout, x, y) {
 window.__render = (time) => {
   const t = ((time % L) + L) % L;
   const inCeil = t >= T.ceil || t < T.reader;
+  const inCov = t >= T.covers || t < T.reader;
   const inRoom = t >= T.reader && t < T.team;
   const inDesk = t >= T.team && t < T.ceil;
 
   // ----- projection -----
   ceil.show(inCeil);
-  const u = t >= T.ceil ? t - T.ceil : t + (L - T.ceil);
-  if (inCeil) ceil.set(ceilCam(u));
-  capCeil.render(inCeil ? u : -1, 0.35, CAP_OUT, 0.35);
+  const u = t - T.ceil; // shot 1 only (7.4 to 9.1)
+  const v = t >= T.covers ? t - T.covers : t + (L - T.covers);
+  if (inCeil) ceil.set(inCov ? coverCam(v) : ceilCam(u));
+  capCeil.render(inCeil && !inCov ? u : -1, 0.22, T.covers - T.ceil + 0.01, 0.3);
   // The projector's light lands on the ceiling: a bright frame that settles.
-  const fl = inCeil ? 1 - S.seg(u, 0, 0.55, 'cubicOut') : inDesk ? S.seg(t, T.ceil - 0.22, T.ceil, 'expoIn') : 0;
+  const fl = inCeil && !inCov ? 1 - S.seg(u, 0, 0.55, 'cubicOut') : inDesk ? S.seg(t, T.ceil - 0.22, T.ceil, 'expoIn') : 0;
   flash.style.opacity = String(fl * 0.85);
   if (inDesk) { const lp = desk.pt(462, 222); flash.style.setProperty('--fx', lp[0] + 'px'); flash.style.setProperty('--fy', lp[1] + 'px'); }
   else { flash.style.setProperty('--fx', '50%'); flash.style.setProperty('--fy', '38%'); }

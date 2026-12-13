@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { aboutItems, type AboutItem } from '../data/about';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { aboutItems, aboutTeaser, type AboutItem } from '../data/about';
 import { photos as homePhotos } from '../data/home';
 import { prefersReducedMotion } from './useReveal';
 import '../styles/about.css';
@@ -13,6 +13,10 @@ const COLS = 4;
 const TOTAL = aboutItems.length;
 const EMAIL = 'ujjawal-agrawal@outlook.com';
 const pad = (n: number) => String(n).padStart(2, '0');
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+/** The About intro's links open a slot here; the event carries the slot id and, for Music, an artist to light. */
+const OPEN = 'inv:open';
+type OpenDetail = { id?: string; chip?: string };
 
 /**
  * Line glyphs on a 24 grid: round caps and joins, no fill. Generic shapes, no game or brand assets.
@@ -29,6 +33,8 @@ const GLYPHS: Record<string, ReactNode> = {
   ),
   climbing: (
     <>
+      <path d="M2 22.5 5 1.5" />
+      <path d="M10.5 1.5v.5c0 3 1.6 5.2 1.4 8.4-.2 2.6-1.6 3.8-1.2 6.4.3 2 1.3 3.4 1.3 5.7" />
       <path d="M14.5 3.2c2.4-.6 5.2.6 5.3 2.7.1 1.9-1.9 3.6-4.1 3.7-2 .1-3.4-1-3.4-2.7 0-1.6.8-3.3 2.2-3.7z" />
       <circle cx="16" cy="6.3" r="0.6" />
       <path className="f" d="M5.4 10.6c1.3-1.4 4-1.3 4.9.4.8 1.6-.2 3.5-2 3.9-2 .4-3.8-.6-3.9-2.1 0-.8.4-1.6 1-2.2z" />
@@ -232,17 +238,19 @@ export default function Inventory({ tunnel = true }: { tunnel?: boolean }) {
   const focusNext = useRef<number | null>(null);
 
   const shown = (it: AboutItem): Shown => (!tunnel && it.offTunnel ? it.offTunnel : it);
-  const noteText = (it: AboutItem) => `${shown(it).note}${it.jump ? ` ${it.jump.label}${it.jump.after}` : ''}`;
 
   // Focus a slot once it is on screen again (after arrows, the Golf link or leaving the list view).
   useEffect(() => {
     if (focusNext.current === null || listView) return;
     const slot = slots.current[focusNext.current];
     focusNext.current = null;
+    const preventScroll = quietFocus.current;
+    quietFocus.current = false;
     if (!slot) return;
-    slot.focus();
+    slot.focus({ preventScroll });
   });
 
+  // The tab itself announces the slot and the panel follows it, so the live region only says the count.
   const select = (i: number, focus = false) => {
     const item = aboutItems[i];
     const next = new Set(found);
@@ -251,8 +259,27 @@ export default function Inventory({ tunnel = true }: { tunnel?: boolean }) {
     setSelected(i);
     if (focus) focusNext.current = i;
     const done = next.size === TOTAL && found.size < TOTAL ? ' All twelve found.' : '';
-    setAnnounce(`${shown(item).title}. ${noteText(item)} ${next.size} of ${TOTAL} found.${done}`);
+    setAnnounce(`${next.size} of ${TOTAL} found.${done}`);
   };
+
+  // Links in the About intro open a slot: scroll to this section, pick the slot, focus its tab.
+  // No id ("and nine more") opens the first slot not found yet.
+  const quietFocus = useRef(false);
+  const openRef = useRef<(d: OpenDetail) => void>(() => {});
+  openRef.current = ({ id, chip }) => {
+    let i = id ? aboutItems.findIndex((it) => it.id === id) : aboutItems.findIndex((it) => !found.has(it.id));
+    if (i < 0) i = selected;
+    setListView(false);
+    if (chip) setArtist(chip);
+    quietFocus.current = true;
+    select(i, true);
+    document.getElementById('off-the-clock')?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  };
+  useEffect(() => {
+    const onOpen = (e: Event) => openRef.current((e as CustomEvent<OpenDetail>).detail ?? {});
+    window.addEventListener(OPEN, onOpen);
+    return () => window.removeEventListener(OPEN, onOpen);
+  }, []);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const row = Math.floor(selected / COLS);
@@ -406,7 +433,9 @@ export default function Inventory({ tunnel = true }: { tunnel?: boolean }) {
             })}
           </div>
 
-          <div className="inv-pane" role="tabpanel" id="inv-panel" aria-labelledby={`inv-tab-${item.id}`} tabIndex={0}>
+          <div className="inv-pane" role="tabpanel" id="inv-panel" aria-labelledby={`inv-tab-${item.id}`}
+            // A panel takes focus itself only when nothing inside it can (APG tabs pattern).
+            tabIndex={item.picker || item.jump || item.clip ? undefined : 0}>
             <div className="inv-pane-in" key={item.id}>
               <div className="inv-pane-text">
                 <p className="inv-kicker">{pad(selected + 1)} / {TOTAL} · {item.tag}</p>
@@ -418,6 +447,37 @@ export default function Inventory({ tunnel = true }: { tunnel?: boolean }) {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * One line for the About intro: three slots from the inventory and the rest, each a link that opens
+ * its slot below. Without script the links still go to the section.
+ */
+export function OffClockTeaser() {
+  const rest = TOTAL - new Set(aboutTeaser.map((t) => t.id)).size;
+  const open = (e: MouseEvent<HTMLAnchorElement>, detail: OpenDetail) => {
+    e.preventDefault();
+    window.dispatchEvent(new CustomEvent<OpenDetail>(OPEN, { detail }));
+  };
+  return (
+    <div className="inv-teaser">
+      <dt>Off the clock</dt>
+      <dd>
+        {aboutTeaser.map((t, i) => (
+          <span key={t.text}>
+            <a href="#off-the-clock" className="inv-teaser-link" onClick={(e) => open(e, { id: t.id, chip: t.chip })}>
+              <Glyph id={t.id} />{t.text}
+            </a>
+            {i < aboutTeaser.length - 2 ? ', ' : i === aboutTeaser.length - 2 ? ' and ' : ''}
+          </span>
+        ))}
+        {', plus '}
+        <a href="#off-the-clock" className="inv-teaser-link is-more" onClick={(e) => open(e, {})}>
+          {WORDS[rest] ?? rest} more
+        </a>
+      </dd>
     </div>
   );
 }

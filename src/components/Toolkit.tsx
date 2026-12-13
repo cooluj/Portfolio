@@ -43,7 +43,7 @@ export default function Toolkit() {
           onClick={() => setColour((v) => !v)}
         >
           <span className="kit-swatch" aria-hidden="true" />
-          {colour ? 'Color on' : 'Color off'}
+          Color
         </button>
       </div>
       <p className="kit-hint" aria-live="polite">

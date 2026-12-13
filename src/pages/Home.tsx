@@ -1,7 +1,8 @@
 import CopyEmail from '../components/CopyEmail';
-import Inventory from '../components/Inventory';
+import Inventory, { OffClockTeaser } from '../components/Inventory';
 import { useHead } from '../components/useHead';
 import Toolkit from '../components/Toolkit';
+import TunnelSound from '../components/TunnelSound';
 import { useReveal } from '../components/useReveal';
 import { caseStudies, otherWork } from '../data/work';
 import { timeline } from '../data/home';
@@ -48,6 +49,8 @@ export default function Home() {
       {tunnel ? (
         <div className="hm-hero-wrap">
           <HeroSwitch />
+          {/* Opt-in tunnel sound and the Roi panel: off on every visit, nothing plays before a click. */}
+          <TunnelSound />
           {/* Lands the Work link, the skip link and the case pages' back links on the gallery act. */}
           <span id="work" className="hm-work-anchor" aria-hidden="true" />
         </div>
@@ -96,13 +99,14 @@ export default function Home() {
               <div><dt>Graduating</dt><dd>June 2027</dd></div>
               <div><dt>Certifications</dt><dd>IBM UX Design Capstone, Google UX Design, AWS Academy Cloud Foundations, PMI Project Leadership</dd></div>
               <div><dt>Resume</dt><dd><a href={RESUME} target="_blank" rel="noopener noreferrer" className="other-link">Download PDF</a></dd></div>
+              <OffClockTeaser />
             </dl>
           </div>
           <div className="hm-portrait rv">
             <img
               src={img('portrait-kerry-park.webp')}
               srcSet={`${img('portrait-kerry-park-320.webp')} 320w, ${img('portrait-kerry-park-640.webp')} 640w, ${img('portrait-kerry-park.webp')} 1320w`}
-              sizes="(min-width: 900px) 22rem, 100vw"
+              sizes="(min-width: 1200px) 30rem, (min-width: 900px) 20rem, 100vw"
               alt="Ujjawal Agrawal in a dark blazer at sunset, with the Seattle skyline behind him"
               loading="lazy"
             />

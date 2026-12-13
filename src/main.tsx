@@ -27,6 +27,7 @@ import './styles/lab/layout.css';
 import './styles/lab/case.css';
 import './styles/lab/features.css';
 import './styles/portfolio-polish.css';
+import './styles/sound.css';
 
 // Start at the very top on load/refresh; no browser scroll restoration.
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';

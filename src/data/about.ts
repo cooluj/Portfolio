@@ -55,7 +55,7 @@ export const aboutItems: AboutItem[] = [
   },
   {
     id: 'music', label: 'Music', title: 'On repeat', tag: 'Listen',
-    note: 'Five artists, in no particular order. Ask the button for one.',
+    note: 'Five artists, in no particular order. Ask the button for one. And one song I keep coming back to: Roi by Videoclub.',
     chips: ['Logic', 'Tame Impala', 'Wallows', 'Twenty One Pilots', 'Frank Ocean'],
     picker: true,
   },
@@ -80,8 +80,8 @@ export const aboutItems: AboutItem[] = [
     note: 'Where I live and study: Kerry Park, Lake Union, and Rainier Vista on the UW campus.',
     photos: [
       { src: 'portrait-kerry-park.webp', cap: 'Kerry Park', pos: '60% 30%' },
-      { src: 'skyline-night.webp', cap: 'Lake Union' },
-      { src: 'rainier-vista.webp', cap: 'Rainier Vista, UW', pos: '50% 85%' },
+      { src: 'skyline-night.webp', cap: 'Lake Union', pos: '15% 50%' },
+      { src: 'rainier-vista.webp', cap: 'Rainier Vista', pos: '50% 85%' },
     ],
   },
   {
@@ -92,7 +92,7 @@ export const aboutItems: AboutItem[] = [
   },
   {
     id: 'tunnel', label: 'Tunnel', title: 'The tunnel clips', tag: 'Saves',
-    note: 'The clips in the tunnel up top are from my own Pinterest saves. Here is one.',
+    note: 'Some of the clips in the tunnel up top are from my own Pinterest saves. Here is one.',
     offTunnel: { label: 'Clips', title: 'Saved clips', note: 'Looping clips from my own Pinterest saves. Here is one.' },
     clip: {
       src: 'videos/tunnel/pins/moon-clouds.mp4',
@@ -100,4 +100,11 @@ export const aboutItems: AboutItem[] = [
       label: 'Moon behind drifting clouds, a looping clip',
     },
   },
+];
+
+/** The About intro's "Off the clock" line: slot ids from aboutItems, with the words shown for each. */
+export const aboutTeaser: { id: string; text: string; chip?: string }[] = [
+  { id: 'golf', text: 'golf' },
+  { id: 'zelda', text: 'Zelda' },
+  { id: 'music', text: 'Frank Ocean', chip: 'Frank Ocean' },
 ];
