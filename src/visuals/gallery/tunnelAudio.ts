@@ -20,10 +20,11 @@ export type TunnelAct = 'ring' | 'tunnel' | 'gallery';
 export const BED_URL = `${import.meta.env.BASE_URL}audio/roi-instrumental-loop.m4a`;
 
 /**
- * Master gain at full level. The file sits near -20 LUFS with peaks near -4.5 dBFS; after the band-pass this lands
- * the bed around -29 LUFS with true peaks under -12 dBFS (see the offline check).
+ * Master gain at full level. The file sits near -19 LUFS with peaks near -4.5 dBFS. After the band-pass and the
+ * compressor (whose make-up gain adds about 6 dB) this lands the bed near -29 LUFS with true peaks near -14 dBFS
+ * (offline check of the real file through buildBedGraph).
  */
-export const BED_LEVEL = 0.54;
+export const BED_LEVEL = 0.3;
 /** Sample rate the context asks for: enough for a bed that is low-passed at rest, and half the memory of 44.1 kHz. */
 export const CONTEXT_RATE = 22050;
 /** Crossfade baked into the decoded copy where the loop wraps, in seconds, so the seam is continuous. */
@@ -42,8 +43,10 @@ export const AWAY_LEVEL = 0.5;
 const CUTOFF: Record<TunnelAct, number> = { ring: 1000, tunnel: 1400, gallery: 1200 };
 /** Fully open, at a fast scroll (capped below the context's Nyquist frequency). */
 const OPEN = 11000;
-/** A gentle high-pass under everything, to calm the kick's sub and keep peaks down. */
-const LOW_CUT = 130;
+/** A high-pass under everything: thins the kick and the sub so the song carries on small speakers and peaks stay low. */
+const LOW_CUT = 150;
+/** Gentle compression on the bed (the browser adds its own make-up gain, which BED_LEVEL accounts for). */
+const COMP = { threshold: -26, knee: 12, ratio: 4, attack: 0.004, release: 0.3 };
 
 export type BedGraph = {
   /** Fade the master from wherever it is to on (1) or off (0), starting at `at`. */
@@ -121,14 +124,19 @@ export function buildBedGraph(ctx: BaseAudioContext, buffer: AudioBuffer, act: T
   const node = <N extends AudioNode>(n: N) => { nodes.push(n); return n; };
   const gain = (v: number) => { const g = node(ctx.createGain()); g.gain.value = v; return g; };
 
-  // loop -> high-pass -> low-pass -> near/away -> master -> out
+  // loop -> high-pass -> low-pass -> compressor -> near/away -> master -> out
   const master = gain(0);
   master.connect(ctx.destination);
   const near = gain(1);
   near.connect(master);
+  // A soft compressor rounds off the kick and snare transients, so the song can sit at a quiet level with low peaks.
+  const comp = node(ctx.createDynamicsCompressor());
+  comp.threshold.value = COMP.threshold; comp.knee.value = COMP.knee; comp.ratio.value = COMP.ratio;
+  comp.attack.value = COMP.attack; comp.release.value = COMP.release;
+  comp.connect(near);
   const filter = node(ctx.createBiquadFilter());
   filter.type = 'lowpass'; filter.Q.value = 0.7; filter.frequency.setValueAtTime(CUTOFF[act], at);
-  filter.connect(near);
+  filter.connect(comp);
   const lowCut = node(ctx.createBiquadFilter());
   lowCut.type = 'highpass'; lowCut.Q.value = 0.6; lowCut.frequency.value = LOW_CUT;
   lowCut.connect(filter);
@@ -196,14 +204,15 @@ export function buildBedGraph(ctx: BaseAudioContext, buffer: AudioBuffer, act: T
       hold(near.gain, t); near.gain.setTargetAtTime(isNear ? 1 : AWAY_LEVEL, t, 0.5);
     },
     cue(t) {
-      // Three inharmonic partials around 1.1 kHz, 6 ms attack, about 1.3 s decay. Peak near -38 dBFS at full level.
+      // Two inharmonic partials around 1.1 kHz, 6 ms attack, about 1.3 s decay, peaking near -40 dBFS at full level.
+      // The bed rests near 1 kHz, so the bell sits inside the music rather than above it on small speakers.
       const f = 1108.7;
       const env = ctx.createGain();
       env.gain.setValueAtTime(0.0001, t);
       env.gain.exponentialRampToValueAtTime(0.03, t + 0.006);
       env.gain.exponentialRampToValueAtTime(0.0001, t + 1.3);
       env.connect(bells);
-      const partials: [number, number][] = [[1, 1], [2.76, 0.28], [5.4, 0.08]];
+      const partials: [number, number][] = [[1, 1], [2.76, 0.18]];
       partials.forEach(([ratio, level], k) => {
         const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f * ratio;
         const g = ctx.createGain(); g.gain.value = level;
