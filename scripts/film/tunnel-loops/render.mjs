@@ -37,8 +37,10 @@ const W = 960, H = 600, FPS = 30, DUR = 5, N = FPS * DUR, BUDGET = 600 * 1000;
 const workers = Number(opt.workers || 4);
 fs.mkdirSync(outDir, { recursive: true });
 
+// Every scene is canvas 2D, so no GPU flags: software canvas raster is far faster here than SwiftShader GL.
+// A future WebGL scene needs --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist.
 const browser = await chromium.launch({
-  args: ['--force-color-profile=srgb', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+  args: ['--force-color-profile=srgb', ...(opt.webgl ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : ['--disable-gpu'])],
 });
 
 async function openPage(id) {
