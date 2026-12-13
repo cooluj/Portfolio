@@ -21,7 +21,10 @@ export type AboutItem = {
   label: string;
   title: string;
   tag: AboutTag;
+  /** The pane text. Never repeats the title, which sits right above it. */
   note: string;
+  /** Replaces label, title and note when the tunnel is not the home hero (the other lab heroes). */
+  offTunnel?: { label: string; title: string; note: string };
   /** An inline button after the note that selects another slot. */
   jump?: { label: string; to: string; after: string };
   photos?: AboutPhoto[];
@@ -34,47 +37,47 @@ export type AboutItem = {
 export const aboutItems: AboutItem[] = [
   {
     id: 'golf', label: 'Golf', title: 'Golf', tag: 'Play',
-    note: 'Golf. Exhibit A: a course with Mount Fuji behind it.',
+    note: 'Exhibit A: a course with Mount Fuji behind it.',
     photos: [{ src: 'fuji-golf.webp', cap: 'Fuji' }],
   },
   {
     id: 'climbing', label: 'Climbing', title: 'Rock climbing', tag: 'Play',
-    note: 'Rock climbing. The only item in this inventory that needs chalk.',
+    note: 'The only item in this inventory that needs chalk.',
   },
   {
     id: 'gym', label: 'Gym', title: 'The gym', tag: 'Play',
-    note: 'The gym. The least cinematic item in this inventory, and on the list all the same.',
+    note: 'Every other slot in here comes with a story. This one comes with reps.',
   },
   {
     id: 'anime', label: 'Anime', title: 'Anime', tag: 'Watch',
-    note: 'Your Name, A Silent Voice, Attack on Titan, Erased and Suzume, and Makoto Shinkai films in general. Two of those five are his.',
+    note: 'Makoto Shinkai films, Your Name and Suzume among them, plus A Silent Voice, Attack on Titan and Erased.',
     chips: ['Your Name', 'A Silent Voice', 'Attack on Titan', 'Erased', 'Suzume'],
   },
   {
     id: 'music', label: 'Music', title: 'On repeat', tag: 'Listen',
-    note: 'Logic, Tame Impala, Wallows, Twenty One Pilots and Frank Ocean, in no particular order.',
+    note: 'Five artists, in no particular order. Ask the button for one.',
     chips: ['Logic', 'Tame Impala', 'Wallows', 'Twenty One Pilots', 'Frank Ocean'],
     picker: true,
   },
   {
     id: 'lalaland', label: 'La La Land', title: 'La La Land', tag: 'Watch',
-    note: 'La La Land. The only musical in this inventory.',
+    note: 'The only musical in this inventory: a film about chasing the work you love, told in song and color.',
   },
   {
     id: 'cologne', label: 'Cologne', title: 'Colognes', tag: 'Taste',
-    note: 'Colognes. The one item on this page a screen cannot deliver.',
+    note: 'The one item on this page a screen cannot deliver.',
   },
   {
     id: 'minecraft', label: 'Minecraft', title: 'Minecraft', tag: 'Play',
-    note: 'Minecraft: a design system with exactly one component, the block.',
+    note: 'A design system with exactly one component, the block.',
   },
   {
     id: 'zelda', label: 'Zelda', title: 'The Legend of Zelda', tag: 'Play',
-    note: 'The Legend of Zelda. If this menu feels familiar, that is where it comes from.',
+    note: 'If this menu feels familiar, that is where it comes from.',
   },
   {
     id: 'seattle', label: 'Seattle', title: 'Seattle', tag: 'Places',
-    note: 'Seattle, where I live and study: Kerry Park, Lake Union, and Rainier Vista on the UW campus.',
+    note: 'Where I live and study: Kerry Park, Lake Union, and Rainier Vista on the UW campus.',
     photos: [
       { src: 'portrait-kerry-park.webp', cap: 'Kerry Park', pos: '60% 30%' },
       { src: 'skyline-night.webp', cap: 'Lake Union' },
@@ -83,13 +86,14 @@ export const aboutItems: AboutItem[] = [
   },
   {
     id: 'travel', label: 'Travel', title: 'Further afield', tag: 'Places',
-    note: 'Further afield: St. Peter’s Basilica in Rome, and Japan, which you can see in',
-    jump: { label: 'See golf', to: 'golf', after: '.' },
+    note: 'St. Peter’s Basilica in Rome, and Mount Fuji, which you met under',
+    jump: { label: 'Golf', to: 'golf', after: '.' },
     photos: [{ src: 'st-peters.webp', cap: 'St. Peter’s, Rome' }],
   },
   {
     id: 'tunnel', label: 'Tunnel', title: 'The tunnel clips', tag: 'Saves',
     note: 'The clips in the tunnel up top are from my own Pinterest saves. Here is one.',
+    offTunnel: { label: 'Clips', title: 'Saved clips', note: 'Looping clips from my own Pinterest saves. Here is one.' },
     clip: {
       src: 'videos/tunnel/pins/moon-clouds.mp4',
       poster: 'videos/tunnel/pins/moon-clouds-poster.webp',

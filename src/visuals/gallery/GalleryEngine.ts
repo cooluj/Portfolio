@@ -360,7 +360,7 @@ export class GalleryEngine {
       this.tunnel.update(this.time, this.camera.position.z - this.tunnelOrigin.z, gifCap);
       const gifs = String(this.tunnel.playing); if (this.host.dataset.gifs !== gifs) this.host.dataset.gifs = gifs;
     }
-    const veil = !flight ? 0 : act === 'tunnel' ? smooth(0.8, 0.97, local) : act === 'gallery' ? 1 - smooth(0, 0.05, g) : 0;
+    const veil = !flight ? 0 : act === 'tunnel' ? smooth(0.915, 0.995, local) : act === 'gallery' ? 1 - smooth(0, 0.05, g) : 0;
     if (this.flash) {
       this.flash.visible = veil > 0.002;
       // The plane sits 0.5 in front of the lens; at full veil its opaque middle covers the whole frame.
@@ -506,7 +506,7 @@ export class GalleryEngine {
         }
       } else if (flight && this.tunnel && act !== 'gallery') {
         // Tunnel-local z of the window: just inside its project's stretch, so the walls around it are that project.
-        const zw = this.tunnel.stretches[i] - 1.1, d = cam.position.z - this.tunnelOrigin.z - zw;
+        const zw = this.tunnel.stretches[i] - 0.6, d = cam.position.z - this.tunnelOrigin.z - zw;
         // (smooth needs a rising range, so the fades are written as 1 - smooth.)
         // It pops up small far ahead, grows to fill about half the view, then the camera flies under it:
         // the window lifts out of the top of the frame while still opaque, and only fades once it is out of sight.
