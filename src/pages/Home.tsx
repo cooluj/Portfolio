@@ -1,9 +1,10 @@
 import CopyEmail from '../components/CopyEmail';
+import Inventory from '../components/Inventory';
 import { useHead } from '../components/useHead';
 import Toolkit from '../components/Toolkit';
 import { useReveal } from '../components/useReveal';
 import { caseStudies, otherWork } from '../data/work';
-import { photos, timeline } from '../data/home';
+import { timeline } from '../data/home';
 import { HeroSwitch, WorkSwitch } from '../lab/switch';
 
 const img = (name: string) => `${import.meta.env.BASE_URL}images/${name}`;
@@ -55,6 +56,7 @@ export default function Home() {
       <section id="about" className="hm-about gutter" aria-labelledby="about-h">
         <div className="hm-sec-head">
           <h2 id="about-h">About</h2>
+          <p>You made it through the tunnel.</p>
         </div>
         <div className="hm-about-grid">
           <div className="hm-about-text rv">
@@ -85,16 +87,7 @@ export default function Home() {
             />
           </div>
         </div>
-        <ul className="hm-photos rv" aria-label="Photos">
-          {photos.map((p) => (
-            <li key={p.src}>
-              <figure>
-                <img src={img(p.src)} alt={p.alt} loading="lazy" />
-                <figcaption>{p.cap}</figcaption>
-              </figure>
-            </li>
-          ))}
-        </ul>
+        <Inventory />
       </section>
 
       {/* ---------- toolkit ---------- */}
