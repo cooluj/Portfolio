@@ -22,6 +22,9 @@
 
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
 const TOP_URL = 'https://api.spotify.com/v1/me/top/artists?time_range=short_term&limit=20';
+/** Spotify's last-four-weeks list can be short; the last six months fill the rest, recent artists first. */
+const FILL_URL = 'https://api.spotify.com/v1/me/top/artists?time_range=medium_term&limit=20';
+const WANT = 20;
 /** Treat a token as expired a minute early so no request leaves with one that dies in flight. */
 const EXPIRY_SKEW_MS = 60_000;
 const UPSTREAM_TIMEOUT_MS = 8_000;
@@ -158,7 +161,21 @@ export default async function handler(req: Req, res: Res): Promise<void> {
     }
     if (!top.ok) throw new Error(`top ${top.status}`);
     const json = (await top.json()) as { items?: unknown };
-    send(res, 200, CACHE_OK, { source: 'live', updated: new Date().toISOString(), artists: toPublicArtists(json.items) });
+    const artists = toPublicArtists(json.items);
+    if (artists.length < WANT) {
+      // Ujjawal wants more than the four-week list sometimes holds: add six-month favorites he has not already got.
+      try {
+        const fill = await timedFetch(FILL_URL, { headers: { Authorization: `Bearer ${token}` } });
+        if (fill.ok) {
+          const seen = new Set(artists.map((a) => a.url));
+          for (const a of toPublicArtists(((await fill.json()) as { items?: unknown }).items)) {
+            if (artists.length >= WANT) break;
+            if (!seen.has(a.url)) { seen.add(a.url); artists.push(a); }
+          }
+        }
+      } catch { /* the four-week list alone is still a good answer */ }
+    }
+    send(res, 200, CACHE_OK, { source: 'live', updated: new Date().toISOString(), artists });
   } catch {
     send(res, 502, CACHE_ERROR, { source: 'error' });
   }

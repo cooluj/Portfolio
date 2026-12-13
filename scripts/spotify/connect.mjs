@@ -32,6 +32,8 @@ const SCOPE = 'user-top-read';
 const AUTHORIZE_URL = 'https://accounts.spotify.com/authorize';
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
 const TOP_URL = 'https://api.spotify.com/v1/me/top/artists?time_range=short_term&limit=20';
+/** The last-four-weeks list can be short; the last six months fill it up to 20, recent artists first. */
+const FILL_URL = 'https://api.spotify.com/v1/me/top/artists?time_range=medium_term&limit=20';
 const GIVE_UP_MS = 5 * 60 * 1000;
 const MIN_IMAGE_PX = 160;
 
@@ -202,6 +204,16 @@ const server = createServer(async (req, res) => {
       const top = await fetch(TOP_URL, { headers: { Authorization: `Bearer ${tokens.access_token}` } });
       if (!top.ok) throw new Error(`HTTP ${top.status}`);
       const artists = toPublicArtists((await top.json()).items);
+      if (artists.length < 20) {
+        const fill = await fetch(FILL_URL, { headers: { Authorization: `Bearer ${tokens.access_token}` } });
+        if (fill.ok) {
+          const seen = new Set(artists.map((a) => a.url));
+          for (const a of toPublicArtists((await fill.json()).items)) {
+            if (artists.length >= 20) break;
+            if (!seen.has(a.url)) { seen.add(a.url); artists.push(a); }
+          }
+        }
+      }
       count = artists.length;
       writeFileSync(SNAPSHOT, `${JSON.stringify({ source: 'snapshot', updated: new Date().toISOString(), artists }, null, 2)}\n`);
       say(`Wrote ${count} artist${count === 1 ? '' : 's'} to src/data/topArtists.snapshot.json.`);

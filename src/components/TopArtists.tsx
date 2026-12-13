@@ -118,7 +118,7 @@ export default function TopArtists() {
       <div className="ta-head">
         <h3 id="ta-h">On repeat this month</h3>
         <p className="ta-meta">
-          From my Spotify, the last four weeks
+          From my Spotify, this month first, then the last six months
           {when && data.updated && (
             <>
               {data.source === 'live' ? ', updated ' : ', as of '}

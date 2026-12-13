@@ -1,6 +1,6 @@
 # Top artists: your Spotify on the home page
 
-The "On repeat this month" row in Off the clock shows your own top artists from the last four weeks to every visitor, with no sign-in.
+The "On repeat this month" row in Off the clock shows your own top artists to every visitor, with no sign-in: the last four weeks first, topped up from the last six months when that list is short.
 Headliner had each visitor log in to their own Spotify (client-side PKCE). Here the page shows one
 person's listening, so your credentials stay on the server: a small Vercel function,
 `api/spotify/top-artists.ts`, holds them and returns only names, Spotify links, one image and up to
