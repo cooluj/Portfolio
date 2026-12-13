@@ -2,7 +2,7 @@ import CopyEmail from '../components/CopyEmail';
 import { useHead } from '../components/useHead';
 import Toolkit from '../components/Toolkit';
 import { useReveal } from '../components/useReveal';
-import { otherWork } from '../data/work';
+import { caseStudies, otherWork } from '../data/work';
 import { photos, timeline } from '../data/home';
 import { HeroSwitch, WorkSwitch } from '../lab/switch';
 
@@ -11,7 +11,7 @@ const RESUME = `${import.meta.env.BASE_URL}Ujjawal-Agrawal-Resume.pdf`;
 
 export default function Home() {
   useReveal();
-  useHead('Ujjawal Agrawal · Designer who builds', 'Product designer in Seattle who writes the front-end. Four case studies: Eventully, Superpowr.ai, PainSights and Hands-free reading.');
+  useHead('Ujjawal Agrawal · Designer who builds', `Product designer in Seattle who writes the front-end. ${caseStudies.length} case studies: ${caseStudies.map(c => c.title).join(', ')}.`);
 
   return (
     <>
@@ -21,7 +21,7 @@ export default function Home() {
       <section id="work" className="hm-work gutter" aria-labelledby="work-h">
         <div className="hm-sec-head">
           <h2 id="work-h">Selected work</h2>
-          <p>Four case studies, each told the same way: the problem, then the call that mattered.</p>
+          <p>{caseStudies.length} case studies. The question, the decisions, and what I made.</p>
         </div>
 
         <WorkSwitch />
@@ -30,7 +30,7 @@ export default function Home() {
           <h3>Also</h3>
           <ul>
             {otherWork.map((w) => (
-              <li key={w.name}>
+              <li key={w.name} className={w.link ? 'hm-other-linked' : 'hm-other-note'}>
                 <span className="hm-other-name">{w.name}</span>
                 <span className="hm-other-cat">{w.cat}</span>
                 <span className="hm-other-desc">
