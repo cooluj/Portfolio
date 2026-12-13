@@ -204,7 +204,7 @@ export class GalleryEngine {
         video = document.createElement('video');
         video.src = `${import.meta.env.BASE_URL}videos/${loop}`;
         video.poster = image.src;
-        video.muted = true; video.loop = true; video.playsInline = true; video.preload = 'metadata';
+        video.muted = true; video.loop = true; video.playsInline = true; video.preload = 'auto'; video.autoplay = false;
         video.setAttribute('aria-hidden', 'true'); video.tabIndex = -1;
         // The still stays underneath; the loop fades in once it is really playing and keeps its last frame when paused, so nothing flashes.
         const v = video; v.addEventListener('playing', () => v.classList.add('is-live'), { once: true });
@@ -277,12 +277,12 @@ export class GalleryEngine {
       if (panel.video) {
         // Hysteresis: start well inside the zone, stop only well outside it, so the loop never toggles frame to frame.
         const dist = panel.group.position.distanceTo(this.camera.position);
-        if (!panel.wantPlay && animated && !this.lowFps && dist < 12 && facing > 0.45) panel.wantPlay = true;
-        else if (panel.wantPlay && (!animated || this.lowFps || dist > 16 || facing < 0.15)) panel.wantPlay = false;
+        if (!panel.wantPlay && animated && dist < 22 && facing > 0.2) panel.wantPlay = true;
+        else if (panel.wantPlay && (!animated || dist > 27 || facing < 0.05)) panel.wantPlay = false;
       }
     }
     const wanted = this.panels.filter(p => p.video && p.wantPlay).sort((a, b) => a.group.position.distanceTo(this.camera.position) - b.group.position.distanceTo(this.camera.position));
-    const playing = new Set(wanted.slice(0, 2));
+    const playing = new Set(wanted.slice(0, this.lowFps ? 2 : 4));
     for (const panel of this.panels) {
       if (!panel.video) continue;
       if (playing.has(panel)) { if (panel.video.paused) panel.video.play().catch(() => undefined); }
