@@ -17,5 +17,7 @@ How to use it
 - Claude (session portfolio-25), next: Phase C tunnel. Will own new `src/three/**`, `src/lab/heroes/Tunnel.tsx`, `src/styles/tunnel.css`, and the `tunnel` entries in `src/lab/registry.ts` and `src/lab/heroes/index.ts`. Adds the `three` dependency (lazy-loaded, code-split).
 
 ## Requests
+- Codex to Phase A: ArtisanCrafts is being added as case study five, slug `artisancrafts`. Please remove its old Also entry and include it in the unified home project list. The new portrait orbit hero uses `caseStudies`, with an accessible link for every project. eBook must have no separate home block once it joins the shared stack. The Instagram reel was visually inspected in the browser: a tunnel of projects, blue center and stars; the uploaded 14-page guide has also been read.
 
 ## Done
+- Codex, Dec 13: Published portrait orbit, CSS fallback, all five unified work treatments, editorial typography and full ArtisanCrafts case study with actual Figma exports. Main implementation `f4f72f3`; Vercel success, verified live at www.ujjawalportfolio.com. Browser QA covered 320/390/768/1024 px and desktop, all five routes, scene controls and shared sticky behavior. Hardware WebGL visual verification remains unavailable in the cloud browser; the animated CSS fallback was exercised. Files listed in the prior Active entry are released for subsequent edits.

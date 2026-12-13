@@ -1,5 +1,5 @@
 export type CaseStudy = {
-  slug: 'eventully' | 'superpowr' | 'painsights' | 'hands-free-reading';
+  slug: 'eventully' | 'superpowr' | 'painsights' | 'hands-free-reading' | 'artisancrafts';
   title: string;
   cat: string;
   year: string;
@@ -40,10 +40,17 @@ export const caseStudies: CaseStudy[] = [
     sum: 'A Wizard of Oz study of voice and gesture controls for reading in bed, with three participants and a ceiling-projected interface.',
     thumb: { src: 'ebook-ceiling-projection.webp', alt: 'An eBook library projected onto the ceiling during behavioral testing', pos: '50% 50%' },
   },
+  {
+    slug: 'artisancrafts',
+    title: 'ArtisanCrafts',
+    cat: 'IBM UX Design Capstone · Marketplace concept',
+    year: '2026',
+    sum: 'A handmade marketplace that puts the maker, materials and purchase details in view. An end-to-end Figma capstone exploring discovery, product evaluation and checkout.',
+    thumb: { src: 'artisan-cover.webp', alt: 'ArtisanCrafts handmade marketplace with ceramic bowls, linen bags and maker stories', pos: '50% 0%' },
+  },
 ];
 
 export const otherWork: { name: string; cat: string; desc: string; link?: string }[] = [
-  { name: 'ArtisanCrafts', cat: 'IBM UX Capstone · 2026', desc: 'A trust-first marketplace for handmade goods. Research, personas, usability testing and a full design system.', link: 'https://www.figma.com/proto/sHDOwDL5KibuqUGIvdLora/Prototyping-ArtisansCrafts?node-id=47-7&starting-point-node-id=47%3A7' },
   { name: 'Seattle Center', cat: 'Identity redesign', desc: 'An identity redesign for the Seattle Center campus.' },
   { name: 'Pathfinder', cat: 'AI · Python', desc: 'Graph-traversal pathfinding in a maze. BFS at the core, with greedy, A* and uniform-cost search compared against it.' },
   { name: 'Autonomous RC', cat: 'Hardware · Arduino', desc: 'RC cars and motorboats that drive themselves. Hardware and software integration where failures are loud and lessons are physical.' },

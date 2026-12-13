@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { featured } from '../../data/home';
+import { portfolioFeatured as featured } from '../../data/portfolio';
 import { Frame, ReadLink, pad, to, useRevealIn } from './shared';
 
 /** Big numbers: a huge outlined index numeral leads each project, the text beside it, the screenshot below. */

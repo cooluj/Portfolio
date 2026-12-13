@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { featured } from '../../data/home';
+import { portfolioFeatured as featured } from '../../data/portfolio';
 import { Frame, ReadLink, pad, useRevealIn } from './shared';
 
 /** Tabs: a real tablist with arrow-key navigation; one project at a time with the screenshot set large. */

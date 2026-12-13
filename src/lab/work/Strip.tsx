@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { featured } from '../../data/home';
+import { portfolioFeatured as featured } from '../../data/portfolio';
 import { prefersReducedMotion } from '../../components/useReveal';
 import { Frame, ReadLink, pad, to, useRevealIn } from './shared';
 

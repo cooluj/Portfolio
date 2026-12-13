@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { featured } from '../../data/home';
+import { portfolioFeatured as featured } from '../../data/portfolio';
 import { Frame, ReadLink, pad, to, useRevealIn } from './shared';
 
 /** Magazine: a feature spread per project. Running head, headline, image across both columns, a drop cap on the problem. */

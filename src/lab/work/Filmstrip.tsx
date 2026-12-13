@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { featured } from '../../data/home';
+import { portfolioFeatured as featured } from '../../data/portfolio';
 import { prefersReducedMotion } from '../../components/useReveal';
 import { ReadLink, img, pad, to, useRevealIn } from './shared';
 

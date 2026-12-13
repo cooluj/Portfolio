@@ -26,6 +26,7 @@ import './styles/lab/cursor.css';
 import './styles/lab/layout.css';
 import './styles/lab/case.css';
 import './styles/lab/features.css';
+import './styles/portfolio-polish.css';
 
 // Hash routing only for the single-file preview build, where there is no server to rewrite paths.
 const Router = import.meta.env.VITE_HASH_ROUTER ? HashRouter : BrowserRouter;

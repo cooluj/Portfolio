@@ -6,6 +6,7 @@ import Superpowr from './pages/Superpowr';
 import PainSights from './pages/PainSights';
 import Lab from './pages/Lab';
 import HandsFreeReading from './pages/HandsFreeReading';
+import ArtisanCrafts from './pages/ArtisanCrafts';
 
 function NotFound() {
   const { pathname } = useLocation();
@@ -28,6 +29,7 @@ export default function App() {
         <Route path="work/superpowr" element={<Superpowr />} />
         <Route path="work/painsights" element={<PainSights />} />
         <Route path="work/hands-free-reading" element={<HandsFreeReading />} />
+        <Route path="work/artisancrafts" element={<ArtisanCrafts />} />
         <Route path="lab" element={<Lab />} />
         <Route path="*" element={<NotFound />} />
       </Route>

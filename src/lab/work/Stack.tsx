@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { featured } from '../../data/home';
+import { portfolioFeatured as featured } from '../../data/portfolio';
 import { prefersReducedMotion } from '../../components/useReveal';
 import { ReadLink, img, pad, to, useRevealIn } from './shared';
 
@@ -96,7 +96,7 @@ export default function Stack() {
   return (
     <div className="wk wk-stack" ref={ref}>
       {featured.map((f, i) => (
-        <article className="wkk-card" key={f.slug} style={{ '--i': i } as CSSProperties}>
+        <article className="wkk-card" data-project={f.slug} key={f.slug} style={{ '--i': i } as CSSProperties}>
           <div className="wkk-in rv">
             <div className="wkk-text">
               <p className="wb-kicker">

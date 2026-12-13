@@ -6,6 +6,7 @@ import Kinetic from './Kinetic';
 import Ledger from './Ledger';
 import Nameplate from './Nameplate';
 import Spatial from './Spatial';
+import Orbit from './Orbit';
 import Split from './Split';
 import Statement from './Statement';
 import Terminal from './Terminal';
@@ -24,6 +25,7 @@ export const HEROES: Record<string, ComponentType> = {
   covers: Covers,
   columns: Columns,
   spatial: Spatial,
+  orbit: Orbit,
   terminal: Terminal,
   ledger: Ledger,
 };
