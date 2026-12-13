@@ -74,6 +74,7 @@ export class GalleryEngine {
   private opaque = -1;
   private dpr = Math.min(devicePixelRatio, 1.75);
   private fly = { pos: new T.Vector3(), look: new T.Vector3() };
+  private veilWhite = new T.Color(0xe4ecff);
 
   constructor(private host: HTMLElement, private controls: () => GalleryControls, private state: (s: GalleryState) => void) {
     const canvas = document.createElement('canvas');
@@ -309,8 +310,8 @@ export class GalleryEngine {
     this.wasInRoom = inRoom;
     this.room.visible = inRoom;
     if (this.tunnel) { this.tunnel.group.visible = !inRoom; this.tunnel.update(this.time); }
-    const veil = !flight ? 0 : act === 'tunnel' ? smooth(0.86, 1, local) : act === 'gallery' ? 1 - smooth(0, 0.05, g) : 0;
-    if (this.flash) { this.flash.visible = veil > 0.002; this.flash.material.opacity = veil; }
+    const veil = !flight ? 0 : act === 'tunnel' ? smooth(0.8, 1, local) : act === 'gallery' ? 1 - smooth(0, 0.05, g) : 0;
+    if (this.flash) { this.flash.visible = veil > 0.002; this.flash.material.opacity = Math.min(1, veil * 1.15); this.flash.material.color.setHex(0x1f56ff).lerp(this.veilWhite, smooth(0.45, 1, veil)); }
     const opaque = inRoom ? 0 : 1;
     if (this.webgl && opaque !== this.opaque) { this.opaque = opaque; (this.renderer as T.WebGLRenderer).setClearColor(0x03060c, opaque); }
     this.scene.environmentRotation.set(this.pointer.y * 0.1, this.pointer.x * 0.3, 0);
@@ -398,12 +399,14 @@ export class GalleryEngine {
     let fov = baseFov, roll = 0;
     if (act === 'ring') {
       const e = smooth(0, 1, local), t = this.time;
-      pos.set(fit * 0.3 + Math.sin(t * 0.09) * 0.9, fit * 0.13 + Math.sin(t * 0.07 + 1) * 0.45, fit * 0.96);
+      // Nearly head-on, so the ring reads as concentric screens falling away to the core; on wide screens the ring sits right of the name.
+      const side = this.camera.aspect > 1.2 ? fit * 0.2 : 0;
+      pos.set(fit * 0.1 + Math.sin(t * 0.09) * 0.7, fit * 0.07 + Math.sin(t * 0.07 + 1) * 0.35, fit * 0.98);
       pos.lerp(new T.Vector3(0, 0, 3.2), e);
-      look.set(0, 0, mix(-9, -26, e));
+      look.set(mix(-side, 0, e), mix(-fit * 0.02, 0, e), mix(-12, -26, e));
       roll = Math.sin(t * 0.05) * 0.03 * (1 - e);
     } else {
-      const end = -tunnel.length + 0.3;
+      const end = -tunnel.length + 4.5;
       const z = mix(3.2, end, local);
       pos.set(Math.sin(local * Math.PI * 2.2) * 0.55, -0.3 + Math.cos(local * Math.PI * 1.6) * 0.3 - 0.3 * (1 - local), z);
       look.set(pos.x * 0.25, pos.y * 0.25, z - 14);

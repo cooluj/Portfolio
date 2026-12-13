@@ -65,7 +65,7 @@ void main() {
   col += vec3(0.10, 0.16, 0.30) * (1.0 - smoothstep(0.0, 0.035, edge)) * 0.6;
   if (gl_FrontFacing) col = vec3(0.016, 0.02, 0.032) + vec3(0.05, 0.08, 0.16) * (1.0 - smoothstep(0.0, 0.05, edge));
   float near = smoothstep(uCoreZ + 16.0, uCoreZ, vZ);
-  col = col * (0.62 + 0.5 * near) + uCore * near * near * 0.55;
+  col = col * (0.7 + 0.5 * near) + uCore * near * near * 0.5;
   float fog = exp(-vDepth * uFade);
   col *= mix(0.08, 1.0, fog);
   gl_FragColor = vec4(col, 1.0);
@@ -195,12 +195,15 @@ export class Tunnel {
     const coreTex = glowTexture([[0, '#eef4ff'], [0.08, '#bcd2ff'], [0.22, '#4f86ff'], [0.45, '#1846e0'], [0.72, '#0a228a'], [1, 'rgba(4,10,40,0)']]);
     const haloTex = glowTexture([[0, 'rgba(70,130,255,0.55)'], [0.35, 'rgba(30,80,230,0.22)'], [1, 'rgba(10,30,120,0)']]);
     const disc = new T.PlaneGeometry(1, 1);
-    const core = new T.Mesh(disc, new T.MeshBasicMaterial({ map: coreTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, fog: false }));
-    core.scale.setScalar(R * 2.6); core.position.z = this.coreZ;
+    // Three stacked glows at different depths so the core keeps its volume as the camera closes in.
+    const coreMat = new T.MeshBasicMaterial({ map: coreTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, fog: false });
+    const core = new T.Group();
+    [[R * 2.05, 0], [R * 1.4, -2.2], [R * 0.9, -4.4]].forEach(([size, z]) => { const d = new T.Mesh(disc, coreMat); d.scale.setScalar(size); d.position.z = z; core.add(d); });
+    core.position.z = this.coreZ;
     const halo = new T.Mesh(disc, new T.MeshBasicMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, fog: false }));
-    halo.scale.setScalar(R * 7); halo.position.z = this.coreZ - 0.5;
+    halo.scale.setScalar(R * 8); halo.position.z = this.coreZ - 5;
     const back = new T.Mesh(new T.CircleGeometry(R * 1.4, 48), new T.MeshBasicMaterial({ color: CORE_DEEP.clone().multiplyScalar(0.25), toneMapped: false, fog: false }));
-    back.position.z = this.coreZ - 1;
+    back.position.z = this.coreZ - 5.5;
     this.group.add(back, halo, core);
 
     // Starfield around the whole entrance.
@@ -215,7 +218,7 @@ export class Tunnel {
     const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(pos, 3)); sg.setAttribute('color', new T.BufferAttribute(col, 3));
     const starField = new T.Points(sg, new T.PointsMaterial({ size: small ? 0.42 : 0.32, vertexColors: true, transparent: true, opacity: 0.85, fog: false, sizeAttenuation: true, toneMapped: false }));
     this.group.add(starField);
-    this.owned.push(geometry, this.material, this.texture, disc, coreTex, haloTex, core.material, halo.material, back.geometry, back.material as T.Material, sg, starField.material);
+    this.owned.push(geometry, this.material, this.texture, disc, coreTex, haloTex, coreMat, halo.material, back.geometry, back.material as T.Material, sg, starField.material);
   }
 
   /** Index of the project stretch that tunnel-local z lies in (the flared mouth counts as the first). */
