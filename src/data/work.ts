@@ -1,5 +1,5 @@
 export type CaseStudy = {
-  slug: 'eventully' | 'superpowr' | 'painsights' | 'hands-free-reading';
+  slug: 'eventully' | 'superpowr' | 'painsights' | 'hands-free-reading' | 'artisancrafts';
   title: string;
   cat: string;
   year: string;
@@ -39,6 +39,14 @@ export const caseStudies: CaseStudy[] = [
     year: 'Two-week studio project',
     sum: 'A Wizard of Oz study of voice and gesture controls for reading in bed, with three participants and a ceiling-projected interface.',
     thumb: { src: 'ebook-ceiling-projection.webp', alt: 'An eBook library projected onto the ceiling during behavioral testing', pos: '50% 50%' },
+  },
+  {
+    slug: 'artisancrafts',
+    title: 'ArtisanCrafts',
+    cat: 'IBM UX Design Capstone · Marketplace concept',
+    year: '2026',
+    sum: 'A handmade marketplace that puts the maker, materials and purchase details in view. An end-to-end Figma capstone exploring discovery, product evaluation and checkout.',
+    thumb: { src: 'artisan-cover.webp', alt: 'ArtisanCrafts handmade marketplace with ceramic bowls, linen bags and maker stories', pos: '50% 40%' },
   },
 ];
 

@@ -1,0 +1,38 @@
+/* A shared editorial rhythm for the portfolio and every case study. */
+.cs .cs-block > div { min-width: 0; }
+.cs .cs-block > h2 { font-family: var(--sans); font-size: clamp(1.5rem, 2.6vw, 2.35rem); font-weight: 600; letter-spacing: -0.04em; text-transform: none; line-height: 1.15; color: var(--fg); }
+.cs .cs-block > h2 .n { font: 0.75rem var(--mono); letter-spacing: 0.15em; color: var(--ember); margin-bottom: 1rem; }
+.cs .prose p { font-size: clamp(1.0625rem, 1.5vw, 1.25rem); line-height: 1.75; }
+.cs .cs-fig figcaption { font: 0.85rem/1.6 var(--sans); letter-spacing: 0; max-width: 70ch; }
+.cs .cs-block { scroll-margin-top: 7rem; }
+.hm-work .hm-sec-head { max-width: none; padding-block: 1.5rem; border-top: 1px solid var(--line); }
+.hm-work .hm-sec-head h2 { font-size: clamp(2.25rem, 5vw, 5rem); letter-spacing: -0.055em; font-weight: 500; }
+.hm-work .wk-stack { row-gap: 3.5rem; }
+.hm-work .wkk-card { border-color: #b9c9de1f; background: linear-gradient(120deg, #141a22, #0f1318); box-shadow: 0 -14px 50px #0005; }
+.hm-work .wkk-in { padding: clamp(1.4rem, 3.3vw, 3.6rem); }
+.hm-work .wk-stack .wb-title { font-size: clamp(2rem, 4.1vw, 4.25rem); font-weight: 500; letter-spacing: -0.05em; }
+.hm-work .wkk-problem { color: #dce0e7; font-size: 1.1rem; line-height: 1.6; }
+.hm-work .wkk-call { font-size: 0.98rem; line-height: 1.65; }
+.hm-work .wkk-card[data-project='eventully'] { --ember: #b8a3e8; }
+.hm-work .wkk-card[data-project='superpowr'] { --ember: #a3bdfe; }
+.hm-work .wkk-card[data-project='painsights'] { --ember: #f3a59c; }
+.hm-work .wkk-card[data-project='hands-free-reading'] { --ember: #d9b78f; }
+.hm-work .wkk-card[data-project='artisancrafts'] { --ember: #adc9aa; }
+.hm-work .wkk-media { position: relative; padding: 1.2rem; background: radial-gradient(ellipse at 30% 20%, #8aa9cf16, transparent 80%); border: 1px solid #ffffff0c; border-radius: 0.9rem; }
+.hm-work .wk-stack .wb-frame { box-shadow: 0 10px 50px #0004; border-color: #ffffff21; }
+.hm-work .wkk-card[data-project='artisancrafts'] .wb-frame { background: #f5f2ec; }
+.hm-work .wb-read { padding: 0.55rem 0; margin-top: 1.2rem; border-bottom-color: var(--ember); color: #e8edf6; }
+/* Legacy supporting entries are represented by complete cards in every work treatment. */
+.hm-work .ebook-feature, .hm-other li:has(.hm-other-name:first-child):has(a[href*='sHDOwDL5KibuqUGIvdLora']) { display: none; }
+.case-summary { margin-block: 2.5rem 3.5rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 1rem; overflow: hidden; background: linear-gradient(125deg, #8aacdc09, transparent); }
+.case-summary > div { padding: 1.5rem; border-bottom: 1px solid var(--line); }
+.case-summary > div:nth-child(odd) { border-right: 1px solid var(--line); }
+.case-summary > div:nth-last-child(-n+2) { border-bottom: 0; }
+.case-summary dt { font: 0.7rem var(--mono); letter-spacing: 0.1em; color: var(--ember); text-transform: uppercase; }
+.case-summary dd { margin-top: 0.8rem; color: var(--fg); font-size: 1.05rem; line-height: 1.55; }
+.case-decision { padding: clamp(1.5rem, 3vw, 3rem); border: 1px solid var(--line); border-left: 2px solid var(--ember); border-radius: 0.5rem; background: var(--card); margin-top: 2rem; }
+.case-decision > h3 { font-size: clamp(1.6rem, 2.8vw, 2.75rem); line-height: 1.15; letter-spacing: -0.04em; margin: 0.8rem 0 1rem; }
+.case-decision > p:last-child { color: var(--muted-fg); line-height: 1.7; max-width: 62ch; }
+@media (min-width: 1024px) { .cs .cs-block { grid-template-columns: minmax(13rem, 0.75fr) minmax(0, 2.6fr); gap: 4rem; } .cs .cs-block > h2 { top: 7rem; } .hm-work .wkk-in { min-height: min(37rem, 75vh); } }
+@media (max-width: 760px) { .hm-work .wkk-card { position: relative; top: auto; transform: none; } .hm-work .wkk-shade { display: none; } .hm-work .wkk-in { padding: 1.4rem; } .hm-work .wkk-media { order: -1; padding: 0.7rem; } .hm-work .wkk-call { font-size: 0.95rem; } .case-summary > div { padding: 1rem; } .case-summary dd { font-size: 0.95rem; } }
+@media (prefers-reduced-motion: reduce) { .hm-work .wkk-card { position: relative; top: auto; } }

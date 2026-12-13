@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { featured } from '../../data/home';
+import { portfolioFeatured as featured } from '../../data/portfolio';
 import { ReadLink, img, pad, to, useRevealIn } from './shared';
 
 /** Full-bleed covers: each project is a 16:7 image with the title over a bottom scrim; the call rises on hover or focus. */

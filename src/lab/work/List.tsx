@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { featured } from '../../data/home';
+import { portfolioFeatured as featured } from '../../data/portfolio';
 import { ReadLink, img, pad, to, useRevealIn } from './shared';
 
 /** Index list: a dense table of rows; the hovered or focused row previews its image in a pinned pane on desktop, inline on mobile. */

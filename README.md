@@ -1,6 +1,6 @@
 # Ujjawal Agrawal · Portfolio
 
-React + Vite + TypeScript, plain CSS on design tokens. Home, four case studies, and a design lab.
+React + Vite + TypeScript, plain CSS on design tokens. Home, five case studies, and a design lab.
 
 ```
 npm install
@@ -10,7 +10,7 @@ node scripts/lab-list.mjs   # regenerate LAB.md from the lab registry
 ```
 
 - `/` home: hero, selected work, about, tools, timeline, contact
-- `/work/eventully`, `/work/superpowr`, `/work/painsights`, `/work/hands-free-reading`
+- `/work/eventully`, `/work/superpowr`, `/work/painsights`, `/work/hands-free-reading`, `/work/artisancrafts`
 - `/lab` the design lab: every exploration of the site, numbered, switchable live
 
 ## The design lab
@@ -23,6 +23,8 @@ localStorage and can be shared as `?lab=type:fraunces,theme:paper`. Press `L` on
 The full numbered list is in [LAB.md](LAB.md).
 
 To make an option the default, change `DEFAULTS` in `src/lab/registry.ts`.
+
+The default portrait orbit is a lazy-loaded Three.js scene. When WebGL is unavailable, the same projected HTML project links and controls run over a CSS globe. Reduced motion disables automatic rotation and pointer/scroll parallax. The original spatial globe remains selectable in the lab. All work treatments share `src/data/portfolio.ts`, which follows the canonical case-study order.
 
 Hosted on Vercel at https://ujjawalportfolio.com, deployed from this repository's default branch on every push
 (`vercel.json` holds the SPA rewrite and cache headers). The old GitHub Pages address redirects here from `docs/`.
@@ -45,3 +47,4 @@ What each figure on the site is. Captures are screenshots of the real thing; moc
 - PainSights body map and caseload: in-page mocks with illustrative readings, labeled as such.
 - Hands-free reading setup, simulated reading environment and ceiling projection (`ebook-control-setup.webp`, `ebook-reading-environment.webp`, `ebook-ceiling-projection.webp`): original project photos supplied by Ujjawal. The video and findings come from the supplied project write-up and transcript. Recognition was simulated by a hidden teammate in a Wizard of Oz study with three participants.
 - Portrait and photos on the home page: photos of Ujjawal.
+- ArtisanCrafts homepage, cover crop, product detail and checkout (`artisan-*.webp`): exports of the actual capstone Figma prototype. Its buyer persona, makers, ratings, prices and sourcing claims are illustrative. The case study distinguishes design hypotheses and proposed validation from observed results.

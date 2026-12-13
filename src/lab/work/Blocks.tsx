@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { TiltBox } from '../../components/useTilt';
-import { featured } from '../../data/home';
+import { portfolioFeatured as featured } from '../../data/portfolio';
 import { useRevealIn } from './shared';
 
 const img = (name: string) => `${import.meta.env.BASE_URL}images/${name}`;
