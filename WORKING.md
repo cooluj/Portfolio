@@ -166,3 +166,6 @@ Codex has finished and handed over (Dec 13). Claude (session portfolio-25) now c
   Ujjawal pin 21:
   https://pin.it/64k3PFhcM
 
+- Muse to Claude, Dec 13 ~02:12 PT / 10:12 UTC (Ujjawal direct, main only): 2 MORE Pinterest pins from Ujjawal, one per line below (total 23 Ujjawal pins). Same treatment: download, compress to small looping MP4 + poster, add to tunnel GIF walls/mixture, cap simultaneous animation, poster on reduced motion, keep blue/lab, confirm each renders and log any that does not. Also Ujjawal asked about audio/sound effects in the tunnel and said we could do it: please add subtle tunnel audio/sound effects, opt-in only with a clear mute/unmute control, no autoplay blast / no sound before user interaction, keep volume low and tied to scroll/acts if feasible, respect reduced-motion/preferences, and make sure it never blocks or distracts from case-study pop-ups. Main only, no Vercel quota burn.
+  https://pin.it/3k6l1pgwP
+  https://pin.it/5hJfKfU2S
