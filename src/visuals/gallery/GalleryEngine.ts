@@ -3,10 +3,13 @@ import { CSS3DObject, CSS3DRenderer } from 'three/addons/renderers/CSS3DRenderer
 import { CanvasGeometryRenderer } from './CanvasGeometryRenderer';
 import { Avatar, type Surface } from './RiggedAvatar';
 import { createSculpture, type Sculpture } from './Sculptures';
+import { Tunnel } from './Tunnel';
+import { actAt, type Act } from './acts';
 import { caseStudies } from '../../data/work';
 
 export type GalleryControls = { paused: boolean; wireframe: boolean; exploded: boolean };
-export type GalleryState = { progress: number; active: number; ready: boolean; renderer: 'webgl' | 'vector' };
+/** act and actLocal follow ACTS in ./acts (ring, tunnel, gallery); optional only until every caller passes them. */
+export type GalleryState = { progress: number; active: number; ready: boolean; renderer: 'webgl' | 'vector'; act?: Act; actLocal?: number };
 type Panel = { group: T.Group; html: CSS3DObject; base: T.Vector3; order: number; angle: number; video: HTMLVideoElement | null; wantPlay: boolean; playPending: boolean; opacity: number; pointer: string };
 const clamp = T.MathUtils.clamp;
 const smooth = (a: number, b: number, x: number) => T.MathUtils.smoothstep(x, a, b);
@@ -25,7 +28,7 @@ const loops: (string | null)[] = ['eventully-loop-960.mp4', 'superpowr-loop-960.
 /** One scene, one camera script, one character clock. CSS3D surfaces are actual image planes in the same world. */
 export class GalleryEngine {
   readonly scene = new T.Scene();
-  readonly camera = new T.PerspectiveCamera(43, 1, 0.1, 140);
+  readonly camera = new T.PerspectiveCamera(43, 1, 0.1, 300);
   private renderer: T.WebGLRenderer | CanvasGeometryRenderer;
   private css = new CSS3DRenderer();
   private media = new T.Scene();
@@ -61,13 +64,23 @@ export class GalleryEngine {
   private performanceFrames = 0;
   private lowFps = false;
   private cssVars = new Map<string, string>();
+  /** The room (floor, panels, sculptures, lights, guide) and the entrance tunnel, far apart in one world. */
+  private room = new T.Group();
+  private tunnel: Tunnel | null = null;
+  private tunnelOrigin = new T.Vector3(0, 0, 220);
+  private flash: T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial> | null = null;
+  private act: Act = 'ring';
+  private wasInRoom = false;
+  private opaque = -1;
+  private dpr = Math.min(devicePixelRatio, 1.75);
+  private fly = { pos: new T.Vector3(), look: new T.Vector3() };
 
   constructor(private host: HTMLElement, private controls: () => GalleryControls, private state: (s: GalleryState) => void) {
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('webgl2', { antialias: true, alpha: true, powerPreference: 'low-power' });
     if (context) {
       const renderer = new T.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+      renderer.setPixelRatio(this.dpr);
       renderer.setClearColor(0x03060c, 0);
       renderer.outputColorSpace = T.SRGBColorSpace;
       renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -101,7 +114,7 @@ export class GalleryEngine {
     this.makeFloor(surface);
     this.makeStars();
     this.makePanels(surface);
-    this.avatar = new Avatar(surface, this.webgl, () => { this.wireframe = !this.controls().wireframe; this.wake(); }); this.avatar.root.position.set(0.7, 0.02, 0.6); this.scene.add(this.avatar.root);
+    this.avatar = new Avatar(surface, this.webgl, () => { this.wireframe = !this.controls().wireframe; this.wake(); }); this.avatar.root.position.set(0, 0.02, 4.4); this.scene.add(this.avatar.root);
     for (let i = 0; i < 5; i++) {
       const a = (i - 2) * Math.PI / 9;
       const podium = new T.Group(); podium.position.set(Math.sin(a) * 4.7, 0, -Math.cos(a) * 4.7);
@@ -113,6 +126,16 @@ export class GalleryEngine {
       if (this.webgl) { const lamp = new T.PointLight(colors[i], 6, 3, 1.6); lamp.position.set(podium.position.x, 0.8, podium.position.z); this.scene.add(lamp); }
     }
     this.camera.position.set(0, 4.6, 14.5); this.gaze.set(0, 1.8, -1.5);
+    this.room.add(...this.scene.children); this.scene.add(this.room);
+    if (this.webgl) {
+      const r = this.renderer as T.WebGLRenderer;
+      this.tunnel = new Tunnel(r.capabilities.maxTextureSize, host.clientWidth < 600, import.meta.env.BASE_URL);
+      this.tunnel.group.position.copy(this.tunnelOrigin); this.scene.add(this.tunnel.group);
+      // A blue-white veil on the lens: the passage through the core into the room.
+      this.flash = new T.Mesh(new T.PlaneGeometry(4, 4), new T.MeshBasicMaterial({ color: 0xdce8ff, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false, fog: false }));
+      this.flash.position.z = -0.5; this.flash.renderOrder = 10; this.flash.visible = false; this.camera.add(this.flash);
+    }
+    this.scene.add(this.camera);
     this.observer = new ResizeObserver(this.resize); this.observer.observe(host);
     this.viewport = new IntersectionObserver(([e]) => { this.visible = e.isIntersecting; if (this.visible) this.wake(); }, { rootMargin: '100px' }); this.viewport.observe(host);
     host.addEventListener('pointermove', this.pointerMove);
@@ -125,7 +148,7 @@ export class GalleryEngine {
     this.motion.addEventListener('change', this.wake);
     this.resize();
     host.dataset.ready = 'true';
-    this.state({ progress: 0, active: 0, ready: true, renderer: this.webgl ? 'webgl' : 'vector' });
+    this.state({ progress: 0, active: 0, ready: true, renderer: this.webgl ? 'webgl' : 'vector', act: 'ring', actLocal: 0 });
     if (this.webgl) (this.renderer as T.WebGLRenderer).compileAsync(this.scene, this.camera).catch(() => undefined);
   }
 
@@ -158,7 +181,7 @@ export class GalleryEngine {
       const line = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(Math.sin(a) * 2.8, 0.005, Math.cos(a) * 2.8), new T.Vector3(Math.sin(a) * 8, 0.005, Math.cos(a) * 8)]), new T.LineBasicMaterial({ color: 0x5d6a80, transparent: true, opacity: 0.13 })); lines.add(line);
     }
     this.scene.add(lines);
-    const shadow = new T.Mesh(new T.CircleGeometry(0.45, 32), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.scale.y = 0.65; shadow.position.set(0.7, 0.016, 0.6); shadow.name = 'contact-shadow'; this.scene.add(shadow);
+    const shadow = new T.Mesh(new T.CircleGeometry(0.45, 32), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.scale.y = 0.65; shadow.position.set(0, 0.016, 4.4); shadow.name = 'contact-shadow'; this.scene.add(shadow);
   }
 
   private groundRing(radius: number, color: number, opacity: number) {
@@ -239,7 +262,10 @@ export class GalleryEngine {
     if (!this.webgl) return;
     (this.renderer as T.WebGLRenderer).dispose(); this.renderer.domElement.remove();
     this.renderer = new CanvasGeometryRenderer(); this.renderer.domElement.classList.add('gallery-geometry'); this.renderer.domElement.setAttribute('aria-hidden', 'true'); this.host.append(this.renderer.domElement);
-    this.webgl = false; this.host.dataset.renderer = 'vector'; this.resize();
+    this.webgl = false; this.host.dataset.renderer = 'vector';
+    if (this.tunnel) this.tunnel.group.visible = false;
+    if (this.flash) this.flash.visible = false;
+    this.room.visible = true; this.resize();
   }
   wake = () => { if (!this.frame && !this.disposed && this.visible && !document.hidden) this.frame = requestAnimationFrame(this.draw); };
   private draw = (now: number) => {
@@ -254,20 +280,41 @@ export class GalleryEngine {
     const raw = clamp(-hero.getBoundingClientRect().top / Math.max(1, hero.offsetHeight - innerHeight), 0, 1);
     const easing = still ? 1 : 1 - Math.exp(-dt * 5.5);
     this.progress = mix(this.progress, raw, easing);
-    const p = this.progress, entered = still ? 0 : smooth(0.03, 0.27, p), leave = still ? 0 : smooth(0.88, 1, p);
-    const chapter = clamp((p - 0.23) / 0.62 * 5, 0, 4.999);
+    const p = this.progress, { act, local } = actAt(p);
+    // Ring and tunnel need WebGL and motion; otherwise the room holds a composed still.
+    const flight = !!this.tunnel && this.webgl && !still;
+    const inRoom = !flight || act === 'gallery';
+    const g = act === 'gallery' ? local : 0;
+    const entered = still ? 0 : smooth(0.02, 0.16, g), leave = still ? 0 : smooth(0.93, 1, g);
+    const chapter = clamp(g * 5, 0, 4.999);
     const index = Math.min(4, Math.floor(chapter));
     const a = mix(0, (clamp(chapter - 0.3, 0, 4) - 2) * Math.PI / 9, entered) + this.drag.target;
     const mobile = this.host.clientWidth < 600;
     const distance = mix(mobile ? 18 : 14.5, mobile ? 9.5 : 7.2, entered);
     this.cameraGoal.set(-Math.sin(a) * distance, mix(4.6, 3.0, entered) + leave * 6, Math.cos(a) * distance + leave * 2);
     if (!still) { this.cameraGoal.x += this.pointer.x * 0.55; this.cameraGoal.y -= this.pointer.y * 0.25; }
-    this.camera.position.lerp(this.cameraGoal, easing);
     this.target.set(Math.sin(a) * entered * 2.4, mix(1.8, 1.9, entered), -1.5 - entered * 1.8);
-    this.gaze.lerp(this.target, easing); this.camera.lookAt(this.gaze); this.camera.updateMatrixWorld();
+    const baseFov = mobile ? 56 : 43;
+    let fov = baseFov;
+    if (inRoom) {
+      // Arriving from the core: start exactly on the room's opening shot instead of sweeping across the world.
+      if (!this.wasInRoom) { this.camera.position.copy(this.cameraGoal); this.gaze.copy(this.target); }
+      this.camera.position.lerp(this.cameraGoal, easing);
+      this.gaze.lerp(this.target, easing); this.camera.lookAt(this.gaze);
+    } else fov = this.flyCamera(act, local, baseFov);
+    if (this.camera.fov !== fov) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
+    this.camera.updateMatrixWorld();
+    this.wasInRoom = inRoom;
+    this.room.visible = inRoom;
+    if (this.tunnel) { this.tunnel.group.visible = !inRoom; this.tunnel.update(this.time); }
+    const veil = !flight ? 0 : act === 'tunnel' ? smooth(0.86, 1, local) : act === 'gallery' ? 1 - smooth(0, 0.05, g) : 0;
+    if (this.flash) { this.flash.visible = veil > 0.002; this.flash.material.opacity = veil; }
+    const opaque = inRoom ? 0 : 1;
+    if (this.webgl && opaque !== this.opaque) { this.opaque = opaque; (this.renderer as T.WebGLRenderer).setClearColor(0x03060c, opaque); }
     this.scene.environmentRotation.set(this.pointer.y * 0.1, this.pointer.x * 0.3, 0);
     this.open = mix(this.open, control.exploded ? 1 : leave * 0.7, easing);
     for (const panel of this.panels) {
+      panel.html.visible = inRoom;
       const stagger = smooth((1 - panel.order) * 0.28, 0.72 + (1 - panel.order) * 0.28, this.open);
       panel.group.position.copy(panel.base).addScaledVector(new T.Vector3(Math.sin(panel.angle) * 2.6, 1.2 + panel.order * 1.5, -Math.cos(panel.angle) * 2.6), stagger);
       panel.group.rotation.z = stagger * (panel.order - 0.5) * 0.14;
@@ -280,8 +327,8 @@ export class GalleryEngine {
       if (panel.video) {
         // Hysteresis: start well inside the zone, stop only well outside it, so the loop never toggles frame to frame.
         const dist = panel.group.position.distanceTo(this.camera.position);
-        if (!panel.wantPlay && animated && dist < 22 && facing > 0.2) panel.wantPlay = true;
-        else if (panel.wantPlay && (!animated || dist > 27 || facing < 0.05)) panel.wantPlay = false;
+        if (!panel.wantPlay && animated && inRoom && dist < 22 && facing > 0.2) panel.wantPlay = true;
+        else if (panel.wantPlay && (!animated || !inRoom || dist > 27 || facing < 0.05)) panel.wantPlay = false;
       }
     }
     const wanted = this.panels.filter(p => p.video && p.wantPlay).sort((a, b) => a.group.position.distanceTo(this.camera.position) - b.group.position.distanceTo(this.camera.position));
@@ -293,7 +340,8 @@ export class GalleryEngine {
       } else if (!panel.video.paused) panel.video.pause();
     }
     const activeAngle = (index - 2) * Math.PI / 9;
-    this.avatarGoal.set(mix(0.7, Math.sin(activeAngle) * 2.6 + 0.6, entered), 0.02, mix(0.6, -Math.cos(activeAngle) * 2.45, entered));
+    // The guide waits where the tunnel opens into the room, then turns and walks to the active stop.
+    this.avatarGoal.set(mix(0, Math.sin(activeAngle) * 2.6 + 0.6, entered), 0.02, mix(4.4, -Math.cos(activeAngle) * 2.45, entered));
     const gap = this.avatar.root.position.distanceTo(this.avatarGoal);
     if (!control.paused || still) {
       const direction = this.avatarGoal.clone().sub(this.avatar.root.position);
@@ -302,7 +350,7 @@ export class GalleryEngine {
       this.avatar.root.position.lerp(this.avatarGoal, still ? 1 : Math.min(1, dt * 0.7, dt * 0.8 / Math.max(0.001, gap)));
     }
     this.avatar.pose(this.time, animated ? clamp(gap * 2.3, 0, 1) : 0, this.pointer.x * 0.5, still);
-    const shadow = this.scene.getObjectByName('contact-shadow'); if (shadow) { shadow.position.x = this.avatar.root.position.x; shadow.position.z = this.avatar.root.position.z; }
+    const shadow = this.scene.getObjectByName('contact-shadow'); if (shadow) { shadow.visible = this.avatar.root.visible; shadow.position.x = this.avatar.root.position.x; shadow.position.z = this.avatar.root.position.z; }
     this.objects.forEach((o, i) => { o.animate(this.time, this.open); const size = i === index && entered > 0.5 ? 1.15 : 0.87; o.group.scale.lerp(new T.Vector3(size, size, size), easing); });
     this.blueLight.intensity = this.webgl ? 36 + Math.sin(this.time * 0.8) * 3 : 1.7;
     if (this.wireframe !== control.wireframe) {
@@ -310,19 +358,61 @@ export class GalleryEngine {
       this.scene.traverse(o => { if (o instanceof T.Mesh) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if ('wireframe' in m) m.wireframe = control.wireframe; }); } });
     }
     this.setVar(hero, '--gallery-p', p);
-    this.setVar(hero, '--intro-out', smooth(0.04, 0.22, p));
-    this.setVar(hero, '--outro-in', smooth(0.88, 0.97, p));
-    this.setVar(hero, '--tour-in', smooth(0.14, 0.27, p) * (1 - smooth(0.88, 0.95, p)));
+    this.setVar(hero, '--intro-out', smooth(0.02, 0.1, p));
+    this.setVar(hero, '--outro-in', smooth(0.955, 0.99, p));
+    this.setVar(hero, '--tour-in', smooth(0.38, 0.42, p) * (1 - smooth(0.955, 0.985, p)));
     this.setVar(hero, '--chapter-p', chapter % 1);
+    this.setVar(hero, '--act-local', local);
+    this.setVar(hero, '--tunnel-p', act === 'ring' ? 0 : act === 'tunnel' ? local : 1);
+    this.setVar(hero, '--veil', veil);
     this.css.render(this.media, this.camera);
     this.renderer.render(this.scene, this.camera);
     this.performanceFrames++;
     if (!this.performanceStart) this.performanceStart = now;
     if (now - this.performanceStart > 1500) { this.host.dataset.fps = (this.performanceFrames * 1000 / (now - this.performanceStart)).toFixed(1); this.performanceFrames = 0; this.performanceStart = now; }
-    if (this.active !== index || now - this.lastState > 250) { this.active = index; this.lastState = now; this.state({ progress: p, active: index, ready: true, renderer: this.webgl ? 'webgl' : 'vector' }); }
-    if (animated && !this.adaptive) { this.frames++; this.elapsed += dt; if (this.elapsed > 4) { if (this.frames / this.elapsed < 38) { this.lowFps = true; if (this.webgl) { (this.renderer as T.WebGLRenderer).setPixelRatio(1); (this.renderer as T.WebGLRenderer).shadowMap.enabled = false; } } this.adaptive = true; } }
+    if (this.active !== index || this.act !== act || now - this.lastState > 250) { this.active = index; this.act = act; this.lastState = now; this.state({ progress: p, active: index, ready: true, renderer: this.webgl ? 'webgl' : 'vector', act, actLocal: local }); }
+    // Adaptive quality: step the pixel ratio down 0.25 at a time while slow, then drop shadows, then pause extra film loops.
+    if (animated && !this.adaptive) {
+      this.frames++; this.elapsed += dt;
+      if (this.elapsed > 2.5) {
+        const fps = this.frames / this.elapsed; this.frames = 0; this.elapsed = 0;
+        if (fps < 45 && this.webgl) {
+          const r = this.renderer as T.WebGLRenderer;
+          if (this.dpr > 1) { this.dpr = Math.max(1, this.dpr - 0.25); r.setPixelRatio(this.dpr); }
+          else if (r.shadowMap.enabled) r.shadowMap.enabled = false;
+          else { this.lowFps = true; this.adaptive = true; }
+        } else if (fps < 38) { this.lowFps = true; this.adaptive = true; }
+      }
+    }
     if (animated || Math.abs(raw - p) > 0.0003 || (!control.paused && gap > 0.03) || Math.abs(this.open - (control.exploded ? 1 : leave * 0.7)) > 0.001 || this.camera.position.distanceTo(this.cameraGoal) > 0.005) this.wake(); else this.last = 0;
   };
+
+  /** Ring and tunnel camera: outside the ring with a slow drift, then down the axis toward the core. Returns the field of view. */
+  private flyCamera(act: Act, local: number, baseFov: number) {
+    const tunnel = this.tunnel!, { pos, look } = this.fly;
+    const tanV = Math.tan(T.MathUtils.degToRad(baseFov / 2)), tanH = tanV * this.camera.aspect;
+    const fit = (tunnel.bellRadius * 1.12) / Math.min(tanV, tanH);
+    let fov = baseFov, roll = 0;
+    if (act === 'ring') {
+      const e = smooth(0, 1, local), t = this.time;
+      pos.set(fit * 0.3 + Math.sin(t * 0.09) * 0.9, fit * 0.13 + Math.sin(t * 0.07 + 1) * 0.45, fit * 0.96);
+      pos.lerp(new T.Vector3(0, 0, 3.2), e);
+      look.set(0, 0, mix(-9, -26, e));
+      roll = Math.sin(t * 0.05) * 0.03 * (1 - e);
+    } else {
+      const end = -tunnel.length + 0.3;
+      const z = mix(3.2, end, local);
+      pos.set(Math.sin(local * Math.PI * 2.2) * 0.55, -0.3 + Math.cos(local * Math.PI * 1.6) * 0.3 - 0.3 * (1 - local), z);
+      look.set(pos.x * 0.25, pos.y * 0.25, z - 14);
+      fov = baseFov + 14 * smooth(0, 0.22, local);
+      roll = local * 0.42;
+    }
+    pos.x += this.pointer.x * 0.35; pos.y -= this.pointer.y * 0.2;
+    this.camera.position.copy(pos).add(this.tunnelOrigin);
+    this.camera.lookAt(look.add(this.tunnelOrigin));
+    if (roll) this.camera.rotateZ(roll);
+    return fov;
+  }
 
   private setVar(hero: HTMLElement, name: string, value: number) {
     const text = (Math.round(value * 500) / 500).toFixed(3);
@@ -332,6 +422,7 @@ export class GalleryEngine {
   dispose() {
     this.disposed = true; cancelAnimationFrame(this.frame); this.observer.disconnect(); this.viewport.disconnect();
     this.avatar.dispose();
+    this.tunnel?.dispose();
     for (const panel of this.panels) { panel.video?.pause(); panel.video?.removeAttribute('src'); panel.video?.load(); }
     this.host.removeEventListener('pointermove', this.pointerMove); this.host.removeEventListener('pointerleave', this.pointerLeave); this.host.removeEventListener('pointerdown', this.pointerDown); this.host.removeEventListener('click', this.onClick, true);
     window.removeEventListener('pointerup', this.pointerUp); window.removeEventListener('scroll', this.wake); document.removeEventListener('visibilitychange', this.wake); this.motion.removeEventListener('change', this.wake);

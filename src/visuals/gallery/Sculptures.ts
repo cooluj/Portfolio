@@ -27,24 +27,13 @@ export function createSculpture(index: number, surface: Surface): Sculpture {
       animations.push((t, open) => { r.rotation.y = Math.sin(t * 0.6 + i * 0.6) * 0.4; r.position.y = 0.1 + i * (0.17 + open * 0.07); });
     }
   } else if (index === 2) {
-    // PainSights: the team 3D printed a mock EEG headset for the demo. A lattice dome of
-    // bands with electrode nodes, and one pulsing ember node where the scan finds pain.
-    const band = surface(0xd8d2cb, 0.75, 0.3), node = surface(0x2a2623, 0.4, 0.5);
-    const dome = new T.Group(); dome.position.y = 0.5; group.add(dome);
+    // PainSights: a quiet ripple. Thin rings rise and settle around a still center, like a signal read from the surface.
+    const band = surface(0xd8dde6, 0.8, 0.28), core = surface(0x2a2f38, 0.5, 0.35);
+    mesh(new T.CylinderGeometry(0.05, 0.05, 0.62, 16), core, group, 0, 0.31);
     for (let i = 0; i < 4; i++) {
-      const meridian = mesh(new T.TorusGeometry(0.42, 0.018, 8, 64, Math.PI), band, dome);
-      meridian.rotation.y = (i / 4) * Math.PI;
+      const r = mesh(new T.TorusGeometry(0.2 + i * 0.11, 0.012, 8, 72), band, group, 0, 0.18 + i * 0.1); r.rotation.x = Math.PI / 2;
+      animations.push(t => { const w = Math.sin(t * 0.8 - i * 0.7); r.position.y = 0.18 + i * 0.1 + w * 0.035; r.rotation.y = w * 0.08; });
     }
-    for (const [y, r] of [[0.16, 0.39], [0.3, 0.3]] as const) {
-      const ring = mesh(new T.TorusGeometry(r, 0.016, 8, 64), band, dome, 0, y); ring.rotation.x = Math.PI / 2;
-    }
-    const base = mesh(new T.TorusGeometry(0.42, 0.024, 8, 64), band, dome); base.rotation.x = Math.PI / 2;
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      mesh(new T.SphereGeometry(0.034, 12, 8), node, dome, Math.cos(a) * 0.39, 0.16, Math.sin(a) * 0.39);
-    }
-    const pain = mesh(new T.SphereGeometry(0.06, 16, 10), surface(0xff6b35, 0.2, 0.25, 0xb83a10), dome, 0.21, 0.3, 0.21);
-    animations.push(t => { const pulse = 1 + Math.sin(t * 2.7) * 0.18; pain.scale.setScalar(pulse); dome.rotation.y = t * 0.22; });
   } else if (index === 3) {
     const ink = surface(0x2c2823, 0.1, 0.65), paper = surface(0xe8dac0, 0, 0.8);
     const left = new T.Group(), right = new T.Group(); group.add(left, right); group.position.y = 0.38;
