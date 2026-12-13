@@ -37,10 +37,13 @@ PALETTE = {
 TRIM_U0, TRIM_U1 = 0.75, 1.0
 HAIR_U0, HAIR_U1, HAIR_PAD = 0.5, 0.75, 8 / 1024.0
 HAIR = (24, 23, 30)            # near black, a touch cool
-HAIR_ROOT = (15, 15, 20)
-HAIR_HI = (86, 92, 126)      # cool blue-grey highlight strokes (the shader shows them on the lit side only)
-HAIR_V_HI = (0.03, 0.47)       # v range of the clumps that carry highlights (crown, sides)
-HAIR_V_PLAIN = (0.53, 0.97)    # v range of the plain clumps (fringe, back, nape): black with ink edges
+HAIR_ROOT = (20, 20, 26)        # the shell and the lock roots, a touch under the base
+HAIR_HI = (86, 92, 126)        # the highlight stripe (the shader gives it its lit and shadow tones)
+# each lock maps its length onto one v band; the bands differ only in where the highlight stripe
+# sits round the section (degrees from the side edge, 90 = the crest), so every lock can carry its
+# stripe on the side that faces the key light
+HAIR_STRIPE_THETA = [math.radians(t) for t in (62, 76, 90, 104, 118)]
+HAIR_BANDS = [(0.04 + 0.192 * i, 0.04 + 0.192 * i + 0.178) for i in range(5)]
 STROKE = (44, 34, 38)          # fold and seam ink on the pale trousers and shoes
 
 # trousers unwrap (u 0..0.5): legs below the crotch, one quarter each, and the hips above
@@ -91,40 +94,38 @@ def uv_cyl(p, yc):
 # ---------------------------------------------------------------- outfit
 
 def _hair_strip(cv, S):
+    """Near black, with thin ink down the two side edges of every lock and, in each v band, one
+    tapered highlight stripe along the lock's upper curve: it starts a little way up from the root,
+    swells, then runs out to a long fine point before the tip."""
     x0, x1 = int(HAIR_U0 * S), int(HAIR_U1 * S)
     P.rect(cv, x0, 0, x1, S, HAIR)
     P.rect(cv, x0, 0, x1, int(0.025 * S), HAIR_ROOT)
     p0 = (HAIR_U0 + HAIR_PAD) * S
-    fw = ((HAIR_U1 - HAIR_U0 - 2 * HAIR_PAD) * S) / 8.0
-    # highlights: one long, tapered crescent per flank, running along the clump (v is the clump's
-    # length) just off the crest, with one jagged notch on its outer side, so every lit lock gets
-    # one clean graphic highlight. Flank A (columns 0 to 2) carries the main stroke, flank B a
-    # shorter one; the shader shows a flank's stroke only while that flank faces the key, so a lit
-    # lock usually shows one. Only the highlighted half of the strip gets them (crown, sides, back).
-    va, vb = HAIR_V_HI
-    L = vb - va
-    strokes = [  # (column at the middle, start, end along the clump 0..1, width px at the middle, bow px)
-        (1.40, 0.14, 0.66, 16.0, 4.0),
-        (2.62, 0.28, 0.58, 11.0, -3.0),
-    ]
-    for col, s0, s1, w, bow in strokes:
-        xc = p0 + col * fw
-        y0, y1 = (va + L * s0) * S, (va + L * s1) * S
-        n = 24
+    span = (HAIR_U1 - HAIR_U0 - 2 * HAIR_PAD) * S      # one full turn round the section
+
+    def x_of(theta):
+        return p0 + span * theta / (2 * math.pi)
+
+    for th_c, (va, vb) in zip(HAIR_STRIPE_THETA, HAIR_BANDS):
+        L = vb - va
+        y0, y1 = (va + L * 0.14) * S, (va + L * 0.84) * S
+        n = 48
         left, right = [], []
         for k in range(n + 1):
             f = k / n
             yy = y0 + (y1 - y0) * f
-            # a crescent: thickest a little before the middle, a fine point at each end
-            half = 0.5 * w * math.sin(math.pi * f ** 0.85) ** 0.8
-            x = xc + bow * math.sin(math.pi * f)
-            notch = 0.55 * w * max(0.0, 1.0 - abs(f - 0.62) / 0.05) if bow > 0 else 0.0
-            left.append((x - half + notch, yy))
-            right.append((x + half, yy))
+            # a long crescent: fullest a third of the way along, a short round start, a long point
+            half = math.radians(8.5) * math.sin(math.pi * f ** 0.62) ** 0.75
+            # bowed a touch toward the crest, so it follows the upper curve
+            bow = math.radians(3.0) * math.sin(math.pi * f) * (1 if th_c < math.pi / 2 else -1 if th_c > math.pi / 2 else 0)
+            left.append((x_of(th_c + bow - half), yy))
+            right.append((x_of(th_c + bow + half), yy))
         P.polygon(cv, left + right[::-1], HAIR_HI)
-    # ink down both sharp edges of every clump (section vertices 0 and 4, and 8 where it wraps)
-    for xc, wl, wr in ((p0, 0, 8), (p0 + 4 * fw, 5, 5), (p0 + 8 * fw, 8, 0)):
-        P.rect(cv, xc - wl, 0, xc + wr, S, PALETTE["Ink"])
+    # ink down both side edges of every lock (section angles 0 and 180 degrees; 0 wraps to 360),
+    # reaching well onto the upper surface so it reads as a line round the lock seen from above
+    up, under = math.radians(18), math.radians(8)
+    for a0, a1 in ((0.0, up), (math.pi - up, math.pi + under), (2 * math.pi - under, 2 * math.pi)):
+        P.rect(cv, x_of(a0), int(0.03 * S), x_of(a1), S, PALETTE["Ink"])
 
 
 def _trim_strip(cv, S):

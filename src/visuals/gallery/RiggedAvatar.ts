@@ -12,7 +12,8 @@ type VectorSkin = { source: T.SkinnedMesh; display: T.Mesh; positions: T.BufferA
  * occlusion mask (the vertex colour, used only as a mask) adds hard shadow shapes under the collar,
  * the shirt hem, the arms and between the legs. The core shadows carry a light line tone drawn on
  * the body itself, so it never swims as he moves, and it fades to an even tone where its lines would
- * be finer than a few pixels. The hair shows its painted highlight slivers on the lit side only. A
+ * be finer than a few pixels. The hair keeps two flat tones (near black lit, a cool dark blue shadow)
+ * and one painted highlight stripe per lock, bright on the lit side and a dim blue in shadow. A
  * crisp blue rim on the far edge separates the black shirt from the room; on the hair it is only a
  * thin, dim sliver, and the woven trim keeps its colours at the edge. Band edges are antialiased
  * with fwidth. Directions are in view space, so he stays lit as he walks and turns; the room's

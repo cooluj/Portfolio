@@ -444,10 +444,10 @@ def hemisphere(n=24, seed=4):
     return np.array(out)
 
 
-def bake_ao(obs, face_ob, face_mask, hair_ob, reach=0.10):
+def bake_ao(obs, face_ob, face_mask, hair_ob, reach=0.10, hair_ao=None):
     """Per vertex hemisphere occlusion against the whole figure, written as a colour attribute that
     the site reads as a hard shadow mask. The face only takes the hair's shadow (its own folds are
-    drawn in the paint), so it stays one clean shape."""
+    drawn in the paint), so it stays one clean shape. The hair can bring its own mask (hair_ao)."""
     data = {ob.name: mesh_arrays(ob) for ob in obs}
     allco, allf, base = [], [], 0
     for ob in obs:
@@ -461,6 +461,9 @@ def bake_ao(obs, face_ob, face_mask, hair_ob, reach=0.10):
     dirs = hemisphere()
     for ob in obs:
         co, nr, f = data[ob.name]
+        if ob is hair_ob and hair_ao is not None and len(hair_ao) == len(co):
+            set_ao(ob, np.asarray(hair_ao, dtype=np.float32))
+            continue
         ao = np.ones(len(co))
         for i, (p, nn) in enumerate(zip(co, nr)):
             ln = np.linalg.norm(nn)
@@ -485,12 +488,16 @@ def bake_ao(obs, face_ob, face_mask, hair_ob, reach=0.10):
             # the flared hem stands over the shoes and would drop a hard shadow over the whole toe
             # box (it read as a dark mouth at site scale): only deep occlusion stays on them
             ao = np.clip(ao + 0.28, 0, 1)
-        attr = ob.data.color_attributes.new("AO", "BYTE_COLOR", "POINT")
-        rgba = np.ones((len(co), 4), dtype=np.float32)
-        rgba[:, 0] = rgba[:, 1] = rgba[:, 2] = ao
-        attr.data.foreach_set("color", rgba.ravel())
-        ob.data.color_attributes.active_color = attr
-        print("ao", ob.name, "shadowed share", round(float((ao < 0.55).mean()), 3))
+        set_ao(ob, ao)
+
+
+def set_ao(ob, ao):
+    attr = ob.data.color_attributes.new("AO", "BYTE_COLOR", "POINT")
+    rgba = np.ones((len(ao), 4), dtype=np.float32)
+    rgba[:, 0] = rgba[:, 1] = rgba[:, 2] = ao
+    attr.data.foreach_set("color", rgba.ravel())
+    ob.data.color_attributes.active_color = attr
+    print("ao", ob.name, "shadowed share", round(float((ao < 0.55).mean()), 3))
 
 
 def face_normals(ob, lm_yc, eye_z):
@@ -620,7 +627,7 @@ def build(out_glb, anim_module=None):
     lm = h["landmarks"]
     bco, _, _ = mesh_arrays(body_ob)
     fmask = (bco[:, 2] > lm["eye_z"] - 0.10) & (bco[:, 1] < lm["yc"] + 0.02) & (np.abs(bco[:, 0]) < 0.08)
-    bake_ao(obs, body_ob, fmask, obs[-1])
+    bake_ao(obs, body_ob, fmask, obs[-1], hair_ao=h.get("ao"))
     face_normals(body_ob, lm["yc"], lm["eye_z"])
     for ob in obs:
         if ob.name in ("Shirt", "Trousers"):
