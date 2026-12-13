@@ -8,7 +8,8 @@
     "build": "node scripts/check-copy.mjs && tsc -p . && vite build",
     "preview": "vite preview",
     "check:copy": "node scripts/check-copy.mjs",
-    "spotify:connect": "node scripts/spotify/connect.mjs"
+    "spotify:connect": "node scripts/spotify/connect.mjs",
+    "tunnel:sprites": "node scripts/film/tunnel-sprites.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

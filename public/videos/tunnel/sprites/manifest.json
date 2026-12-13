@@ -136,10 +136,10 @@
   },
   "red-flare": {
     "src": "videos/tunnel/sprites/red-flare.webp",
-    "cols": 2,
-    "rows": 4,
-    "frames": 8,
-    "fps": 10.667,
+    "cols": 1,
+    "rows": 5,
+    "frames": 5,
+    "fps": 9.231,
     "w": 160,
     "h": 100
   },
@@ -199,10 +199,10 @@
   },
   "star-guardian": {
     "src": "videos/tunnel/sprites/star-guardian.webp",
-    "cols": 4,
+    "cols": 3,
     "rows": 4,
-    "frames": 16,
-    "fps": 9.846,
+    "frames": 12,
+    "fps": 9.931,
     "w": 160,
     "h": 100
   },
@@ -244,9 +244,9 @@
   },
   "blue-night-drive": {
     "src": "videos/tunnel/sprites/blue-night-drive.webp",
-    "cols": 3,
+    "cols": 4,
     "rows": 5,
-    "frames": 15,
+    "frames": 20,
     "fps": 10,
     "w": 160,
     "h": 100
@@ -281,9 +281,9 @@
   "night-rain": {
     "src": "videos/tunnel/sprites/night-rain.webp",
     "cols": 3,
-    "rows": 3,
-    "frames": 9,
-    "fps": 9.818,
+    "rows": 4,
+    "frames": 12,
+    "fps": 9.931,
     "w": 160,
     "h": 100
   },
@@ -587,9 +587,9 @@
   "snow-scarf": {
     "src": "videos/tunnel/sprites/snow-scarf.webp",
     "cols": 3,
-    "rows": 3,
-    "frames": 9,
-    "fps": 9.818,
+    "rows": 4,
+    "frames": 12,
+    "fps": 9.931,
     "w": 160,
     "h": 100
   }

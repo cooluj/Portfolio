@@ -30,9 +30,12 @@ const MIN_IMAGE_PX = 160;
 const CACHE_OK = 'public, s-maxage=43200, stale-while-revalidate=86400';
 const CACHE_ERROR = 'public, max-age=0, s-maxage=60';
 const NO_STORE = 'no-store';
+/** The one address this answers on. Any query string is redirected here so it cannot split the CDN cache. */
+const CANONICAL_PATH = '/api/spotify/top-artists';
+const CACHE_REDIRECT = 'public, max-age=3600, s-maxage=86400';
 
 /** The parts of Node's IncomingMessage / ServerResponse this handler uses. */
-type Req = { method?: string };
+type Req = { method?: string; url?: string };
 type Res = {
   statusCode: number;
   setHeader(name: string, value: string): unknown;
@@ -122,6 +125,16 @@ export default async function handler(req: Req, res: Res): Promise<void> {
   if ((req.method ?? 'GET').toUpperCase() !== 'GET') {
     res.setHeader('Allow', 'GET');
     send(res, 405, NO_STORE, { source: 'error' });
+    return;
+  }
+
+  // The CDN keys its cache on the full URL, so `?x=<random>` would miss the 12-hour cache every time
+  // and reach Spotify. The handler takes no parameters: send every variant to the one cached address.
+  if ((req.url ?? '').includes('?')) {
+    res.statusCode = 308;
+    res.setHeader('Location', CANONICAL_PATH);
+    res.setHeader('Cache-Control', CACHE_REDIRECT);
+    res.end();
     return;
   }
 

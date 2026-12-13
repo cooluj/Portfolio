@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ---------------------------------------------------------------------------
-// npm run spotify:connect: the one-time owner setup for "On repeat".
+// npm run spotify:connect: the one-time owner setup for the "Top artists" row.
 //
 // Run it on your own machine (it needs a browser and your Spotify login):
 //   1. reads SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET from .env.local
@@ -58,6 +58,8 @@ function writeEnvLine(key, value) {
   const i = lines.findIndex((l) => re.test(l));
   if (i >= 0) lines[i] = `${key}=${value}`;
   else lines.push(`${key}=${value}`);
+  // Make an existing file private before the token goes in: the mode option only applies on creation.
+  if (existsSync(ENV_FILE)) chmodSync(ENV_FILE, 0o600);
   writeFileSync(ENV_FILE, `${lines.join('\n')}\n`, { mode: 0o600 });
   chmodSync(ENV_FILE, 0o600);
 }
@@ -159,6 +161,12 @@ const server = createServer(async (req, res) => {
     res.writeHead(410, { 'Content-Type': 'text/html; charset=utf-8' }).end(page('Already done', 'You can close this tab.'));
     return;
   }
+  // Check the state before anything else. A request without the right state (another tab, a stale
+  // link, a page poking at localhost) gets a 400 and the run keeps waiting for the real redirect.
+  if (url.searchParams.get('state') !== state) {
+    res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' }).end(page('Not connected', 'This link did not come from the current run. Use the URL printed in the terminal.'));
+    return;
+  }
   finished = true;
 
   const fail = (msg) => {
@@ -167,7 +175,6 @@ const server = createServer(async (req, res) => {
     shutdown(1);
   };
 
-  if (url.searchParams.get('state') !== state) return fail('The state did not match, so the callback was ignored. Run the command again.');
   const denied = url.searchParams.get('error');
   if (denied) return fail(`Spotify did not authorize the app (${denied.replace(/[^a-z_]/gi, '')}). Run the command again and click Agree.`);
   const code = url.searchParams.get('code');

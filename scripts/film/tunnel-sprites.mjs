@@ -12,16 +12,19 @@
 // Needs ffmpeg and ffprobe on the PATH. No npm install.
 //
 // How a loop is cut:
-//   - A clip of at most SHORT_MAX seconds is used whole (GIF loops are authored to wrap, cuts included). If its last frame
+//   - A clip of at most SHORT_MAX seconds is used whole (GIF loops are authored to wrap). If its last frame
 //     repeats its first, the repeat is dropped so the wrap does not hitch.
 //   - A longer clip gets the window of WIN_MIN to WIN_MAX seconds whose end matches its start best: frames are
 //     compared by SSIM on small gray copies, over a few frames either side of the seam (so motion carries
 //     through it, not just the picture), among windows that move at least half as much as the clip does.
-//     If that seam still jumps (a slow drift never returns), a few frames are crossfaded across it.
-//   - Frames are sampled evenly across the window at about FPS_TARGET, at most MAX_FRAMES; the manifest fps is
-//     frames / window length, so one pass of the sheet lasts exactly the window and frame n-1 flows into frame 0.
-//   - The seam is then checked with ffmpeg's ssim filter on the sheet frames: wrap (last to first) next to the
-//     median step between neighbours. A wrap close to the steps reads as seamless.
+//     If that seam still jumps (a slow drift never returns), a few frames are crossfaded across it with the
+//     frames just outside the window.
+//   - Frames are sampled evenly across the loop at about FPS_TARGET, at most MAX_FRAMES; the manifest fps is
+//     frames / loop length, so one pass of the sheet lasts exactly the loop and frame n-1 flows into frame 0.
+//   - The seam is then measured with ffmpeg's ssim filter on the sheet frames: wrap (last to first) against the
+//     median step between neighbours. If the wrap is clearly worse, a crossfade is tried (a whole clip holds back
+//     its last quarter to fade into its start) and kept when it measures smoother. Clips that are montages of
+//     hard cuts or pure noise (sparks, particles) measure low on every step, so their wrap is left alone.
 // Sheets: cols x rows cells of w x h, each side at most MAX_SIDE px, unused cells black. WebP quality starts at
 // Q_START and steps down until the sheet is at most MAX_BYTES (never below Q_MIN).
 
@@ -120,14 +123,6 @@ function chooseLoop(gray, fps) {
     // Whole clip. A repeated first frame at the end would show twice in a row at the wrap: drop it.
     const dup = N > 4 && dist(N - 1, 0) < 0.004 && dist(1, 0) > 0.004;
     if (dup) N -= 1;
-    // If the clip's own wrap jumps (the GIF was cut from a longer shot), its last quarter is held back to
-    // crossfade into its start instead.
-    const n = framesFor(N / fps), picks = samples(0, N, n);
-    const stepD = median(picks.slice(1).map((k, i) => dist(picks[i], k)));
-    if (n >= 6 && jumps(dist(picks[n - 1], 0), stepD)) {
-      const F = Math.max(3, Math.round(N / 4));
-      return { start: 0, len: N - F, how: `whole clip, its last ${F} source frames crossfaded into its start` };
-    }
     return { start: 0, len: N, whole: true, how: dup ? 'whole clip (repeated last frame dropped)' : 'whole clip' };
   }
   const minLen = Math.round(WIN_MIN * fps), maxLen = Math.min(Math.round(WIN_MAX * fps), N - 3);
@@ -196,26 +191,21 @@ function rgbFrames(file, indices) {
 
 const mix = (a, b, wb) => { const o = Buffer.alloc(a.length); for (let i = 0; i < a.length; i++) o[i] = Math.round(a[i] * (1 - wb) + b[i] * wb); return o; };
 
-function build(panel, scratch) {
-  const file = join(root, 'public', panel.src);
-  if (!existsSync(file)) throw new Error(`${panel.id}: missing ${panel.src}`);
-  const info = probe(file);
-  const gray = grayFrames(file);
+/**
+ * Samples one loop plan into sheet frames (PPM files in dir) and measures its seam. With fade unset, a window cut
+ * from a longer clip gets a crossfade only if its seam jumps on the gray copies; fade = true forces one.
+ */
+function renderPlan(file, gray, loop, dir, forceFade) {
   const N = gray.length;
-  const loop = chooseLoop(gray, info.fps);
-  const seconds = loop.len / info.fps;
-  const n = framesFor(seconds);
+  const n = framesFor(loop.len / loop.fps);
   const picks = samples(loop.start, loop.len, n);
-  const { cols, rows } = grid(n);
-
-  // A window cut from a longer clip whose seam still jumps (slow drifts never come back to where they began) gets
-  // a short crossfade: the first K frames fade in from the frames that follow the window (or the last K fade
-  // toward the frames before it), so the last frame flows into the first. Whole clips keep their own wrap.
+  // The crossfade: the first K frames fade in from the frames that follow the window (or the last K fade toward
+  // the frames before it), so the last frame flows into the first.
   let fade = null;
-  if (loop.len < N && !loop.whole) {
+  if (loop.len < N) {
     const seamD = 1 - ssim(gray[loop.start], gray[loop.start + loop.len]);
     const stepD = median(picks.slice(1).map((k, i) => 1 - ssim(gray[picks[i]], gray[k])));
-    if (jumps(seamD, stepD)) {
+    if (forceFade || jumps(seamD, stepD)) {
       const K0 = Math.max(3, Math.min(6, Math.round(n / 4)));
       let headK = K0; while (headK > 0 && picks[headK - 1] + loop.len >= N) headK--;
       let tailK = K0; while (tailK > 0 && picks[n - tailK] - loop.len < 0) tailK--;
@@ -227,11 +217,38 @@ function build(panel, scratch) {
   const frames = picks.map(p => rgb.get(p));
   if (fade?.side === 'head') for (let i = 0; i < fade.k; i++) frames[i] = mix(frames[i], rgb.get(picks[i] + loop.len), 1 - (i + 1) / (fade.k + 1));
   if (fade?.side === 'tail') for (let j = 0; j < fade.k; j++) { const i = n - fade.k + j; frames[i] = mix(frames[i], rgb.get(picks[i] - loop.len), (j + 1) / (fade.k + 1)); }
-
-  const dir = join(scratch, panel.id);
+  rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   frames.forEach((f, i) => writeFileSync(join(dir, `f${String(i).padStart(3, '0')}.ppm`), Buffer.concat([Buffer.from(`P6\n${W} ${H}\n255\n`), f])));
-  const seam = seamCheck(dir, n);
+  return { loop, n, fade, dir, seam: seamCheck(dir, n) };
+}
+
+/** How much worse the wrap is than a typical step (ffmpeg SSIM; 0 or less reads as seamless). */
+const gap = plan => plan.seam.step - plan.seam.wrap;
+
+function build(panel, scratch) {
+  const file = join(root, 'public', panel.src);
+  if (!existsSync(file)) throw new Error(`${panel.id}: missing ${panel.src}`);
+  const info = probe(file);
+  const gray = grayFrames(file);
+  const N = gray.length;
+  const first = { ...chooseLoop(gray, info.fps), fps: info.fps };
+  let plan = renderPlan(file, gray, first, join(scratch, `${panel.id}-a`), false);
+  // Measured on the sheet frames: if the wrap still jumps, try a crossfade (a whole clip holds back its last
+  // quarter to fade into its start) and keep it when it is clearly smoother.
+  if (gap(plan) > 0.04 && !plan.fade) {
+    const F = Math.max(3, Math.round(N / 4));
+    const second = first.whole
+      ? { start: 0, len: first.len - F, fps: info.fps, how: `whole clip, its last ${F} source frames crossfaded into its start` }
+      : first;
+    if (second.len >= 6) {
+      const alt = renderPlan(file, gray, second, join(scratch, `${panel.id}-b`), true);
+      if (alt.fade && gap(alt) < gap(plan) - 0.02) plan = alt;
+    }
+  }
+  const { loop, n, fade, dir, seam } = plan;
+  const seconds = loop.len / info.fps;
+  const { cols, rows } = grid(n);
 
   const out = join(outDir, `${panel.id}.webp`);
   let q = Q_START, bytes = 0;

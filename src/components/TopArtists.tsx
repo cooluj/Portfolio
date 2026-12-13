@@ -2,7 +2,7 @@ import { useEffect, useState, type FocusEvent } from 'react';
 import snapshot from '../data/topArtists.snapshot.json';
 
 /**
- * "On repeat": Ujjawal's top artists from his own Spotify, for every visitor, no sign-in.
+ * "Top artists": Ujjawal's top artists from his own Spotify, for every visitor, no sign-in.
  * Asks /api/spotify/top-artists (a Vercel function that holds his credentials server-side) with a 4 s
  * timeout and falls back to the committed snapshot. When both are empty it renders nothing at all.
  */
@@ -80,6 +80,9 @@ export default function TopArtists() {
     (async () => {
       try {
         const res = await fetch(ENDPOINT, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
+        // The timeout guards the network wait only. Once the response is here, a long main-thread task
+        // (the hero's shader compile on a slow phone) must not abort reading the body.
+        window.clearTimeout(timer);
         // In local preview without the function, the SPA fallback answers with HTML: treat that as no data.
         if (!res.ok || !(res.headers.get('content-type') ?? '').includes('application/json')) return;
         const json = (await res.json()) as { source?: unknown; updated?: unknown };
@@ -106,7 +109,7 @@ export default function TopArtists() {
   return (
     <div className="ta" role="group" aria-labelledby="ta-h">
       <div className="ta-head">
-        <h3 id="ta-h">On repeat</h3>
+        <h3 id="ta-h">Top artists</h3>
         <p className="ta-meta">
           From my Spotify
           {when && data.updated && (
@@ -118,7 +121,7 @@ export default function TopArtists() {
         </p>
       </div>
       <ol className="ta-row" onFocus={revealFocused}>
-        {data.artists.map((a, i) => (
+        {data.artists.map((a) => (
           <li key={a.url} className="ta-item">
             <a className="ta-link" href={a.url} target="_blank" rel="noopener noreferrer">
               <span className="ta-art" aria-hidden="true">
@@ -128,9 +131,13 @@ export default function TopArtists() {
                   <span className="ta-initial">{initial(a.name)}</span>
                 )}
               </span>
-              <span className="ta-rank" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
               <span className="ta-name">{a.name}</span>
-              {a.genres[0] && <span className="ta-genre">{a.genres[0]}</span>}
+              {a.genres[0] && (
+                <>
+                  <span className="sr-only">, </span>
+                  <span className="ta-genre">{a.genres[0]}</span>
+                </>
+              )}
               <span className="sr-only"> (on Spotify, opens in a new tab)</span>
             </a>
           </li>

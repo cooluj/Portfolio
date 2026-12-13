@@ -86,7 +86,7 @@ const base = new Uint8Array(PW * PH);
 const stars = [];
 for (let i = 0; i < 150; i++) {
   const x = Math.floor(R() * PW), y = Math.floor(Math.pow(R(), 1.3) * (HZ - 14));
-  if (base[y * PW + x] === MESA) continue;
+  if (base[y * PW + x] === MESA || Math.hypot(x - 206, y - 20) < 12) continue;
   const p = [15, 25, 75, 50][Math.floor(R() * 4)];
   stars.push({ x, y, p, ph: Math.floor(R() * 150), big: R() < 0.06, hi: R() < 0.5 });
 }
@@ -98,97 +98,115 @@ for (let i = 0; i < 140; i++) {
 }
 
 // The station (canopy, pillars, pumps, slab) and the shop with its window.
-const CX0 = 60, CX1 = 170, CY0 = 55; // canopy span and fascia top
+const CX0 = 46, CX1 = 176, CY0 = 42, GY = 126; // canopy span, fascia top, slab front edge
 function station(lv) {
-  // Slab and light pool on the sand under the canopy: dithered teal that falls off with distance.
-  for (let y = HZ + 7; y < PH; y++) for (let x = 0; x < PW; x++) {
-    const dx = (x - 115) / 92, dy = (y - 112) / 22;
+  const on = lv > 0.5, dim = lv > 0.2;
+  // Light pool on the sand around the canopy: dithered teal falling off with distance.
+  for (let y = HZ + 6; y < PH; y++) for (let x = 0; x < PW; x++) {
+    const dx = (x - 111) / 100, dy = (y - 118) / 26;
     const d = Math.sqrt(dx * dx + dy * dy);
     const a = Math.max(0, 1 - d) * lv;
     const b = bay(x, y);
     if (a > 0.02) {
-      if (b < a * a * 1.4 - 0.15) px(x, y, TEAL2);
-      else if (b < a * 1.25) px(x, y, LIT);
+      if (b < a * a * 1.5 - 0.12) px(x, y, TEAL2);
+      else if (b < a * 1.3) px(x, y, LIT);
     }
   }
-  // Concrete slab edge.
-  for (let x = 44; x < 192; x++) px(x, 121, lv > 0.5 ? (bay(x, 0) < 0.5 ? HAZE : LIT) : MESA);
+  // Slab front edge.
+  for (let x = 30; x < 194; x++) { px(x, GY, on ? (bay(x, 0) < 0.5 ? HAZE : TEAL2) : NIGHT3); px(x, GY + 1, INK); }
   // Pillars.
-  for (const x of [76, 152]) { rect(x, 66, 3, 52, NIGHT2); for (let y = 66; y < 118; y++) px(x + 2, y, lv > 0.5 ? TEAL2 : NIGHT3); px(x, 117, INK); }
+  for (const x of [62, 158]) {
+    rect(x, CY0 + 15, 4, GY - CY0 - 15, NIGHT2);
+    for (let y = CY0 + 15; y < GY; y++) { px(x + 3, y, on ? TEAL2 : NIGHT3); px(x, y, INK); }
+    rect(x - 1, GY - 3, 6, 3, NIGHT3);
+  }
   // Pump islands and pumps.
-  for (const x of [98, 126]) {
-    rect(x - 3, 116, 15, 3, lv > 0.5 ? HAZE : NIGHT3); rect(x - 3, 118, 15, 1, INK);
-    rect(x, 100, 9, 16, NIGHT2);
-    rect(x, 100, 9, 1, lv > 0.5 ? TEAL : NIGHT3);
-    for (let y = 100; y < 116; y++) px(x + 8, y, lv > 0.5 ? TEAL2 : NIGHT3);
-    rect(x + 2, 103, 5, 3, lv > 0.2 ? TEAL : NIGHT3); // little screen, no text
-    rect(x + 1, 109, 7, 1, RED);
-    rect(x + 3, 111, 2, 3, INK); // nozzle
-    px(x - 1, 106, INK); px(x - 2, 107, INK); px(x - 2, 108, INK); px(x - 2, 109, INK); // hose
+  for (const x of [88, 124]) {
+    rect(x - 5, 121, 22, 4, on ? HAZE : NIGHT3); rect(x - 5, 121, 22, 1, on ? TEAL : NIGHT3); rect(x - 5, 124, 22, 1, INK);
+    rect(x, 98, 12, 23, NIGHT2);
+    rect(x, 98, 12, 2, on ? TEAL : NIGHT3);
+    for (let y = 98; y < 121; y++) { px(x + 11, y, on ? TEAL2 : NIGHT3); px(x, y, INK); }
+    rect(x + 3, 102, 6, 4, dim ? TEAL : NIGHT3); rect(x + 3, 102, 6, 1, dim ? TUBE : NIGHT3); // screen, no text
+    rect(x + 1, 110, 10, 2, RED);
+    rect(x + 4, 114, 3, 4, INK); px(x + 5, 113, INK); // nozzle
+    px(x - 1, 108, INK); px(x - 2, 109, INK); for (let y = 110; y < 118; y++) px(x - 2, y, INK); px(x - 1, 118, INK); // hose
   }
-  // Canopy: dark fascia with a lit bottom edge, a bright underside with tubes.
-  rect(CX0, CY0, CX1 - CX0, 7, NIGHT2);
+  // Canopy: dark fascia with a lit stripe, a bright underside with tubes.
+  rect(CX0, CY0, CX1 - CX0, 9, NIGHT2);
   rect(CX0, CY0, CX1 - CX0, 1, NIGHT3);
-  rect(CX0 + 1, CY0 + 3, CX1 - CX0 - 2, 1, lv > 0.5 ? TEAL2 : NIGHT3);
-  rect(CX0, CY0 + 7, CX1 - CX0, 4, lv > 0.5 ? TEAL : lv > 0.2 ? TEAL2 : NIGHT3);
-  if (lv > 0.5) {
-    for (let x = CX0 + 6; x < CX1 - 6; x++) if (((x - CX0 - 6) % 20) < 14) { px(x, CY0 + 8, TUBE); px(x, CY0 + 9, TUBE); }
-  } else if (lv > 0.2) {
-    for (let x = CX0 + 6; x < CX1 - 6; x++) if (((x - CX0 - 6) % 20) < 14 && (x & 1)) px(x, CY0 + 8, TUBE);
+  rect(CX0 + 1, CY0 + 4, CX1 - CX0 - 2, 2, on ? TEAL2 : dim ? LIT : NIGHT3);
+  rect(CX0 + 1, CY0 + 4, CX1 - CX0 - 2, 1, on ? TEAL : NIGHT3);
+  rect(CX0, CY0 + 9, CX1 - CX0, 5, on ? TEAL : dim ? TEAL2 : NIGHT3);
+  if (on) {
+    for (let x = CX0 + 5; x < CX1 - 5; x++) if (((x - CX0 - 5) % 24) < 17) { px(x, CY0 + 10, TUBE); px(x, CY0 + 11, TUBE); px(x, CY0 + 12, TUBE); }
+  } else if (dim) {
+    for (let x = CX0 + 5; x < CX1 - 5; x++) if (((x - CX0 - 5) % 24) < 17 && (x & 1)) px(x, CY0 + 11, TUBE);
   }
-  rect(CX0, CY0 + 11, CX1 - CX0, 1, INK);
-  // Glow halo under the canopy: dithered teal into the night.
-  if (lv > 0.2) for (let y = CY0 + 12; y < CY0 + 24; y++) for (let x = CX0 - 4; x < CX1 + 4; x++) {
-    const a = (1 - (y - CY0 - 12) / 12) * 0.5 * lv;
-    if (bay(x, y) < a && buf[y * PW + x] !== NIGHT2 && buf[y * PW + x] !== TEAL2) px(x, y, buf[y * PW + x] === INK ? INK : LIT);
+  rect(CX0, CY0 + 14, CX1 - CX0, 1, INK);
+  // Glow halo under and around the canopy: dithered teal into the night.
+  if (dim) for (let y = CY0 - 6; y < CY0 + 34; y++) for (let x = CX0 - 10; x < CX1 + 10; x++) {
+    const inside = y > CY0 + 14;
+    const dy = inside ? (y - CY0 - 14) / 20 : y >= CY0 ? 2 : (CY0 - y) / 6;
+    const dx = Math.max(0, CX0 - x, x - CX1) / 10;
+    const a = Math.max(0, 1 - Math.hypot(dx, dy)) * (inside ? 0.6 : 0.35) * lv;
+    const cur = buf[y * PW + x];
+    if (bay(x, y) < a && cur !== NIGHT2 && cur !== TEAL2 && cur !== INK && cur !== RED && cur !== TEAL && cur !== HAZE) px(x, y, LIT);
   }
   // Shop: wall, flat roof, a warm window and a door, light spill on the sand.
-  rect(178, 74, 50, 44, MESA);
-  rect(176, 72, 54, 3, NIGHT2); rect(176, 72, 54, 1, NIGHT3);
-  for (let y = 75; y < 118; y++) for (let x = 178; x < 228; x++) if (bay(x, y) < 0.25) px(x, y, SAND);
-  rect(183, 86, 28, 17, WARM);
-  for (let x = 183; x < 211; x += 9) rect(x, 86, 1, 17, WSAND);
-  rect(183, 95, 28, 1, WSAND);
+  rect(184, 70, 52, 56, MESA);
+  rect(182, 66, 58, 5, NIGHT2); rect(182, 66, 58, 1, NIGHT3); rect(182, 70, 58, 1, INK);
+  for (let y = 71; y < 126; y++) for (let x = 184; x < 236; x++) if (bay(x, y) < 0.2 + 0.25 * (x < 188 ? 1 : 0)) px(x, y, SAND);
+  rect(189, 84, 30, 22, WARM);
+  for (let x = 189; x < 219; x += 10) rect(x, 84, 1, 22, WSAND);
+  rect(189, 94, 30, 1, WSAND);
   // shelves seen through the window: tiny blocks of colour, no labels
-  for (let x = 185; x < 209; x += 3) { px(x, 98, (x % 2) ? RED : TEAL2); px(x + 1, 98, WSAND); px(x, 92, (x % 3) ? LIT : RED); }
-  rect(216, 92, 8, 26, WSAND); rect(217, 93, 6, 24, WARM); rect(217, 104, 6, 1, WSAND);
-  for (let y = 118; y < 132; y++) for (let x = 176; x < 232; x++) {
-    const a = (1 - (y - 118) / 14) * (1 - Math.abs(x - 202) / 30) * 0.8;
+  for (let x = 191; x < 217; x += 3) { px(x, 99, (x % 2) ? RED : TEAL2); px(x + 1, 99, LIT); px(x, 90, (x % 3) ? LIT : RED); px(x + 1, 90, WSAND); }
+  rect(189, 106, 30, 1, INK);
+  rect(223, 90, 9, 36, WSAND); rect(224, 91, 7, 35, WARM); rect(224, 104, 7, 1, WSAND); px(229, 108, INK);
+  for (let y = GY + 2; y < 142; y++) for (let x = 180; x < 240; x++) {
+    const a = (1 - (y - GY - 2) / 14) * (1 - Math.abs(x - 210) / 30) * 0.85;
     if (a > 0 && bay(x, y) < a) px(x, y, WSAND);
   }
-  // Ice chest by the door.
-  rect(198, 108, 12, 9, NIGHT3); rect(198, 108, 12, 1, HAZE); rect(199, 111, 10, 1, NIGHT2);
+  // Ice chest under the window.
+  rect(196, 112, 16, 13, NIGHT3); rect(196, 112, 16, 1, HAZE); rect(197, 116, 14, 1, NIGHT2); rect(196, 125, 16, 1, INK);
 }
 // Saguaro and scrub in the foreground, all ink.
 function foreground() {
-  const sag = [[25, 88, 5, 56]];
+  const sag = [[22, 80, 6, 70]];
   for (const [x, y, w, h] of sag) {
     rect(x + 1, y, w - 2, 1, INK); rect(x, y + 1, w, h, INK);
     // arms
-    rect(x - 7, y + 22, 7, 4, INK); rect(x - 8, y + 10, 4, 14, INK); rect(x - 7, y + 9, 2, 1, INK);
-    rect(x + w, y + 28, 6, 4, INK); rect(x + w + 3, y + 16, 4, 14, INK); rect(x + w + 4, y + 15, 2, 1, INK);
-    for (let j = y + 2; j < y + h; j += 3) px(x + 2, j, NIGHT3 === 0 ? INK : 1);
+    rect(x - 8, y + 26, 8, 5, INK); rect(x - 9, y + 12, 5, 17, INK); rect(x - 8, y + 11, 3, 1, INK);
+    rect(x + w, y + 34, 7, 5, INK); rect(x + w + 3, y + 20, 5, 17, INK); rect(x + w + 4, y + 19, 3, 1, INK);
+    for (let j = y + 2; j < y + h; j++) px(x + w - 1, j, bay(x, j) < 0.5 ? LIT : INK); for (let j = y + 21; j < y + 37; j++) px(x + w + 7, j, bay(0, j) < 0.5 ? LIT : INK);
   }
   const bush = (x, y, w) => { for (let i = 0; i < w; i++) { const hh = Math.round(2 + 2 * Math.abs(Math.sin(i * 1.7 + x))); rect(x + i, y - hh, 1, hh, INK); } };
   bush(4, 146, 12); bush(54, 140, 9); bush(206, 144, 14); bush(150, 148, 10); bush(232, 139, 8);
+  const rock = (x, y, w, h) => { for (let i = 0; i < w; i++) { const hh = Math.round(h * Math.sin(Math.PI * (i + 0.5) / w) ** 0.6); rect(x + i, y - hh, 1, hh, INK); if (hh > 0 && i > w * 0.35) px(x + i, y - hh, bay(x + i, y) < 0.6 ? LIT : NIGHT3); } };
+  rock(70, 142, 9, 4); rock(120, 146, 14, 5); rock(168, 141, 6, 3); rock(96, 139, 5, 2);
   rect(0, 146, PW, 4, INK);
   for (let x = 0; x < PW; x++) if (bay(x, 145) < 0.5) px(x, 145, INK);
 }
 // A small truck on the highway, two pixels a frame, from off-screen left to off-screen right.
 function truck(f) {
-  const x = -56 + 2 * f, y = HZ + 1;
-  // headlight beam on the road ahead
-  for (let i = 1; i < 30; i++) for (let j = 0; j < 4; j++) {
-    const a = (1 - i / 30) * (j === 2 ? 1 : 0.6);
-    if (bay(x + 18 + i, y + j) < a) px(x + 18 + i, y + 1 + j, i < 6 ? STAR : WARM);
+  const x = -60 + 2 * f, y = HZ + 1;
+  // headlight beam on the road ahead and a soft dithered halo around the lamp
+  for (let i = 1; i < 36; i++) for (let j = -1; j < 5; j++) {
+    const a = (1 - i / 36) * (j === 2 ? 1 : j === 1 || j === 3 ? 0.7 : 0.35);
+    if (bay(x + 20 + i, y + j) < a) px(x + 20 + i, y + j, i < 8 ? STAR : WARM);
   }
-  rect(x, y - 3, 12, 6, NIGHT2); rect(x, y - 3, 12, 1, HAZE); // box
-  rect(x + 12, y - 1, 5, 4, NIGHT2); rect(x + 13, y - 2, 3, 1, NIGHT2); px(x + 15, y - 1, NIGHT3); // cab
-  rect(x + 1, y + 3, 16, 1, INK); px(x + 3, y + 4, INK); px(x + 9, y + 4, INK); px(x + 14, y + 4, INK);
-  px(x + 17, y + 1, TUBE); px(x + 17, y + 2, WARM); px(x, y + 1, RED); px(x - 1, y + 1, RED);
+  for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) {
+    const a = 0.7 - Math.hypot(i, j) / 5;
+    if (a > 0 && bay(x + 20 + i, y + 1 + j) < a) px(x + 20 + i, y + 1 + j, i * i + j * j < 3 ? TUBE : WARM);
+  }
+  rect(x, y - 5, 14, 7, NIGHT3); rect(x, y - 5, 14, 1, HAZE); rect(x, y + 1, 14, 1, NIGHT2); // box
+  rect(x + 14, y - 2, 6, 5, NIGHT2); rect(x + 14, y - 3, 4, 1, NIGHT2); rect(x + 16, y - 2, 2, 2, HAZE); // cab
+  rect(x + 1, y + 3, 19, 1, INK); px(x + 3, y + 4, INK); px(x + 4, y + 4, INK); px(x + 11, y + 4, INK); px(x + 17, y + 4, INK); px(x + 18, y + 4, INK);
+  px(x + 20, y + 1, TUBE); px(x + 20, y + 2, TUBE); px(x, y, RED); px(x, y + 1, RED); px(x - 1, y, RED); px(x - 1, y + 1, RED);
+  for (let i = 2; i < 8; i++) if (bay(x - i, y) < 0.5 - i / 16) px(x - i, y + 1, RED);
 }
 function moths(f, lv) {
-  const M = [[96, 69, 9, 4, 2, 3, 0.1], [128, 68, 12, 3, 3, 2, 2.2], [112, 72, 7, 5, 4, 3, 4.1], [140, 71, 6, 3, 5, 4, 1.4], [84, 70, 5, 4, 3, 5, 3.3]];
+  const M = [[80, 62, 10, 4, 2, 3, 0.1], [120, 61, 14, 3, 3, 2, 2.2], [104, 66, 8, 5, 4, 3, 4.1], [146, 63, 7, 4, 5, 4, 1.4], [64, 61, 6, 3, 3, 5, 3.3], [132, 67, 5, 3, 2, 5, 5.0]];
   for (const [cx, cy, rx, ry, kx, ky, p] of M) {
     const a = TAU * f / NF;
     const x = Math.round(cx + rx * Math.cos(kx * a + p) + 2 * Math.sin(ky * 2 * a + p));
@@ -219,10 +237,16 @@ window.__render = (t) => {
     px(s.x, s.y, c);
     if (s.big && on) { px(s.x - 1, s.y, HAZE); px(s.x + 1, s.y, HAZE); px(s.x, s.y - 1, HAZE); px(s.x, s.y + 1, HAZE); }
   }
+  // Crescent moon.
+  for (let j = -8; j <= 8; j++) for (let i = -8; i <= 8; i++) {
+    const r = Math.hypot(i, j), r2 = Math.hypot(i + 4, j - 2);
+    if (r <= 7.2 && r2 > 6.6) px(206 + i, 20 + j, r2 < 7.6 || r > 6.4 ? HAZE : STAR);
+    else if (r <= 10.5 && r2 > 6.6 && bay(206 + i, 20 + j) < (10.5 - r) / 3.3 * 0.5) px(206 + i, 20 + j, NIGHT2);
+  }
   // Radio mast on the left mesa, red light blinks for 10 of every 30 frames.
-  for (let y = 60; y < 76; y++) px(30, y, INK);
-  px(29, 70, INK); px(31, 70, INK); px(29, 65, INK); px(31, 65, INK);
-  if (f % 30 < 10) { px(30, 59, RED); px(29, 59, MESA); px(31, 59, MESA); } else px(30, 59, MESA);
+  for (let y = 42; y < 57; y++) px(30, y, INK);
+  px(29, 52, INK); px(31, 52, INK); px(29, 47, INK); px(31, 47, INK);
+  if (f % 30 < 10) { px(30, 41, RED); px(29, 41, NIGHT3); px(31, 41, NIGHT3); px(30, 40, NIGHT3); } else px(30, 41, INK);
   truck(f);
   const lv = level(f);
   station(lv);

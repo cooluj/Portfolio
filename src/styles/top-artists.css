@@ -1,4 +1,4 @@
-/* ============ Off the clock: "On repeat", top artists from Ujjawal's Spotify ============ */
+/* ============ Off the clock: "Top artists", from Ujjawal's Spotify ============ */
 
 .ta { margin-top: 3.5rem; padding-top: 2rem; border-top: 1px solid var(--line-50); }
 .ta-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 2rem; }
@@ -7,7 +7,11 @@
 
 .ta-row {
   list-style: none; margin: 1.5rem 0 0; padding: 0;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 1.5rem 1rem;
+  /* Spotify sends ten: two rows of five on tablets and small laptops, one row of ten on wide screens. */
+  display: grid; grid-template-columns: repeat(5, minmax(0, 10rem)); gap: 1.5rem 1rem;
+}
+@media (min-width: 1200px) {
+  .ta-row { grid-template-columns: repeat(10, minmax(0, 1fr)); }
 }
 .ta-item { min-width: 0; }
 
@@ -24,11 +28,6 @@
 .ta-initial {
   display: grid; place-items: center; width: 100%; height: 100%;
   font-size: 1.75rem; font-weight: 600; color: var(--muted-fg);
-}
-.ta-rank {
-  position: absolute; top: 0; left: 0; font-family: var(--mono); font-size: 0.6875rem; letter-spacing: 0.04em;
-  font-variant-numeric: tabular-nums; color: var(--muted-fg); background: var(--bg);
-  border: 1px solid var(--line); border-radius: 999px; padding: 0.15rem 0.45rem; line-height: 1.2;
 }
 .ta-name { font-size: 0.9375rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .ta-genre {
@@ -49,7 +48,8 @@
     scroll-padding-inline: 0.75rem;
     margin-inline: -0.5rem; padding: 0.5rem 0.5rem 1rem; scrollbar-width: thin;
   }
-  .ta-item { flex: 0 0 7rem; }
+  /* Three and a bit per screen: the cut-off fourth artist shows there is more to swipe to. */
+  .ta-item { flex: 0 0 calc((100% - 3rem) / 3.4); }
   /* Inside the scroller the ring sits closer, so the row's padding never clips it. */
   .ta-link:focus-visible { outline-offset: 3px; }
 }

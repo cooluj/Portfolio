@@ -1,6 +1,6 @@
-# On repeat: your top artists from Spotify
+# Top artists: your Spotify on the home page
 
-The "On repeat" row in Off the clock shows your own top artists to every visitor, with no sign-in.
+The "Top artists" row in Off the clock shows your own top artists to every visitor, with no sign-in.
 Headliner had each visitor log in to their own Spotify (client-side PKCE). Here the page shows one
 person's listening, so your credentials stay on the server: a small Vercel function,
 `api/spotify/top-artists.ts`, holds them and returns only names, Spotify links, one image and up to
@@ -69,3 +69,7 @@ configured or Spotify is down. Run `npm run spotify:connect` again whenever you 
 - If you revoke the app's access in your Spotify account settings, the row quietly falls back to the
   snapshot. Run `npm run spotify:connect` again and update `SPOTIFY_REFRESH_TOKEN` in Vercel.
 - When both the function and the snapshot are empty, the row is not rendered at all.
+- Until the three variables are set in Vercel, the function answers 503 and the browser console shows
+  one "Failed to load resource" line on the home page. It goes away once they are added.
+- The function takes no parameters. Any address with a query string is redirected to the plain one,
+  so nobody can skip the 12-hour cache by adding `?something` and make every visit reach Spotify.

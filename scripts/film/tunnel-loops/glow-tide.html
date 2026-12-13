@@ -17,21 +17,22 @@ const hex = (s) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), pa
 const P = 2.5; // seconds between waves
 
 // Mean waterline (metres from the camera) as a function of lateral position X.
-const shore = (X) => 13 + 0.07 * X + 1.1 * Math.sin(X / 8 + 0.4) + 0.5 * Math.sin(X / 3.1);
-const RUN = [6.2, 5.0];
+const shore = (X) => 7.6 + 0.045 * X + 0.35 * Math.sin(X / 2.6 + 0.4) + 0.15 * Math.sin(X / 1.1);
+const RUN = [3.3, 2.7];
+const wiggle = (X, v) => 0.8 * Math.sin(X / (v ? 2.1 : 3.0) + v * 2.3) + 0.45 * Math.sin(X / 1.13 + v * 4.1) + 0.2 * Math.sin(X / 0.47 + v) + 0.12 * X * (v ? -1 : 1) / 6;
 function front(age, X, v) {
-  const zs = shore(X);
-  const wig = 1.6 * Math.sin(X / (v ? 6.5 : 9) + v * 2.3) + 0.8 * Math.sin(X / 2.7 + v);
-  if (age < 1) return zs + 1 + (75 + 4 * wig) * Math.pow(1 - age, 1.8) + 0.6 * wig * (1 - age);
-  const b = age - 1, run = RUN[v] + 0.9 * Math.sin(X / 5 + v * 3) + 0.4 * wig;
-  if (b < 0.45) return zs + 1 - (run + 1) * Math.sin((b / 0.45) * Math.PI / 2);
-  return zs - run + (run - 2.2) * smooth(0.45, 1, b);
+  const zs = shore(X), wig = wiggle(X, v);
+  if (age < 1) return zs + 0.9 + (52 + 6 * wig) * Math.pow(1 - age, 1.9) + 0.5 * wig * (1 - age);
+  const b = age - 1, run = RUN[v] + 0.5 * Math.sin(X / 1.7 + v * 3) + 0.3 * wig;
+  if (b < 0.42) return zs + 0.9 - (run + 0.9) * Math.sin((b / 0.42) * Math.PI / 2);
+  return zs - run + (run - 1.2) * smooth(0.42, 1, b);
 }
 function crestI(age) {
-  if (age < 1) return smooth(0, 0.18, age) * (0.1 + 0.9 * Math.pow(smooth(0.45, 0.98, age), 1.4));
+  if (age < 1) return smooth(0, 0.18, age) * (0.14 + 0.86 * Math.pow(smooth(0.4, 0.97, age), 1.3));
   const b = age - 1;
-  return Math.pow(1 - smooth(0, 1, b), 1.3) * (1 - 0.15 * smooth(0, 0.2, b));
+  return Math.pow(1 - smooth(0, 1, b), 1.2);
 }
+const waveH = (age) => (age < 1 ? 0.55 * smooth(0, 0.7, age) * (1 - 0.55 * smooth(0.88, 1, age)) : 0);
 
 // Sky and headland, painted once.
 const bg = canvas(W, H);
@@ -61,13 +62,15 @@ const GLOW = hex('#22e6ff'), GLOW2 = hex('#5affd8'), HOT = hex('#e8ffff');
 const SEA = hex('#020610'), WET = hex('#0d1220'), DRY = hex('#171c2a');
 const rows = Array.from({ length: GH }, (_, y) => { const sy = HZ + y * 2 + 1; const Z = K / (sy - HZ); return { Z, pxm: (sy - HZ) * (sy - HZ) / K }; });
 
+// Glints of plankton in the open water, flickering on integer cycles.
+const plankton = Array.from({ length: 160 }, () => { const Z = 9 + Math.pow(R(), 1.6) * 40; return { Z, X: (R() - 0.5) * 2.1 * (480 * Z / F), k: 1 + Math.floor(R() * 4), p: R() * TAU }; });
 // Sparkles on the wet sand, with the moment each variant's wash reaches them.
 const sparks = Array.from({ length: 320 }, () => {
-  const X = (R() - 0.5) * 40, zs = shore(X);
-  const Z = zs + 0.8 - Math.pow(R(), 0.8) * 7.5;
+  const Z0 = 3.4 + R() * 5.2, X = (R() - 0.5) * 2 * (480 * Z0 / F) * 1.05, zs = shore(X);
+  const Z = Math.min(zs + 0.8, Z0);
   const reach = [0, 1].map((v) => {
-    if (front(1.45, X, v) > Z) return null;
-    let lo = 1, hi = 1.45;
+    if (front(1.42, X, v) > Z) return null;
+    let lo = 1, hi = 1.42;
     for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (front(m, X, v) > Z) lo = m; else hi = m; }
     return hi;
   });
@@ -95,39 +98,53 @@ window.__render = (t) => {
       // Base: sea beyond the waterline, then wet and dry sand.
       let c;
       if (Z > zs) {
-        c = mixc(SEA, [10, 22, 48], Math.pow(1 - k, 6) * 0.8);
-        c = mixc(c, [6, 14, 30], 0.5 * Math.pow(0.5 + 0.5 * Math.sin(Z * 2.2 + X * 0.15 + TAU * 2 * t / T), 3) * (1 - k));
+        c = mixc(SEA, [12, 26, 54], Math.pow(1 - k, 5) * 0.8);
+        c = mixc(c, [12, 26, 52], 0.6 * Math.pow(0.5 + 0.5 * Math.sin(Z * 1.6 + X * 0.25 + 0.8 * noise3(X * 0.3, Z * 0.2, 1) + TAU * 2 * t / T), 4) * (1 - 0.6 * k));
       } else {
-        c = mixc(WET, DRY, smooth(zs - 7, zs - 11, Z));
-        c = mixc(c, [18, 30, 58], 0.35 * smooth(zs - 7, zs - 1, Z));
+        c = mixc(WET, DRY, smooth(zs - 3.6, zs - 4.6, Z));
+        c = mixc(c, [18, 30, 58], 0.4 * smooth(zs - 3.6, zs - 0.3, Z));
+        const rip = Math.sin(Z * 14 + X * 0.6 + 2 * noise3(X * 0.8, Z * 0.8, 4));
+        c = mixc(c, [30, 40, 66], 0.12 * (0.5 + 0.5 * rip));
       }
       let gl = 0, hot = 0, teal = 0;
       for (const w of waves) {
         if (w.I < 0.002) continue;
         const zf = front(w.age, X, w.v);
-        const ds = (Z - zf) * pxm; // screen px (full res) behind the front, positive = farther out
-        if (ds < -60 || ds > 160) continue;
-        const nn = noise3(X * 0.5, (Z - zf) * 0.9, w.v * 13.1) * 0.6 + noise3(X * 1.6, (Z - zf) * 2.4, w.v * 7.7 + 3) * 0.4;
-        const brk = 0.55 + 0.6 * nn;
-        const widthC = 1.4 + 4 * k;
-        const crest = Math.exp(-((ds / widthC) ** 2)) * brk;
-        let foam = 0;
+        const ds = (K * (Z - zf)) / (Z * zf); // screen px (full res) above the front's foot; positive = farther out
+        if (ds < -90 || ds > 140) continue;
+        const sx = x * 2;
+        const nn = noise3(sx * 0.018, (Z - zf) * 1.3, w.v * 13.1) * 0.6 + noise3(sx * 0.06, (Z - zf) * 4, w.v * 7.7 + 3) * 0.4;
         if (w.age < 1) {
-          // Wave face behind the crest, glowing more as it steepens and breaks.
-          const face = Math.exp(-Math.max(0, ds) / (3 + 18 * k * smooth(0.6, 1, w.age))) * (ds > 0 ? 1 : 0);
-          foam = face * smooth(-0.1, 0.5, nn + 0.1) * 0.55;
+          // A rising wall of water: lit lip on top, foam pouring down the face once it breaks.
+          const hpx = Math.max(2.5, (waveH(w.age) * F) / zf);
+          const brkg = smooth(0.62, 0.97, w.age);
+          if (ds >= -7 && ds <= hpx * 1.35) {
+            const h = Math.max(0, ds) / hpx, foot = smooth(-7, 0, ds);
+            const lip = foot * Math.exp(-(((h - 1) / (0.16 + 0.2 * brkg)) ** 2)) * (0.6 + 0.6 * nn);
+            const cascade = foot * brkg * Math.pow(clamp(1 - h), 0.6) * smooth(-0.2, 0.35, nn + 0.1 - 0.4 * (1 - brkg)) * (h <= 1 ? 1 : 0);
+            const face = 0.12 * clamp(h) * (h <= 1 ? 1 : 0);
+            gl += w.I * (lip + cascade * 0.9 + face);
+            hot += w.I * w.I * (lip * (0.3 + 0.7 * brkg) + cascade * 0.4);
+            teal += w.I * cascade;
+          }
+          if (ds < 0) { const sp = Math.exp(ds / (6 + 16 * k)) * brkg * 0.35 * (0.6 + 0.5 * nn); gl += w.I * sp; teal += w.I * sp; }
+          if (ds > hpx * 1.35) { const back = Math.exp(-(ds - hpx * 1.35) / (5 + 14 * k)) * 0.2; gl += w.I * back * (0.5 + nn); }
         } else {
-          // Wash: a foam sheet from the front back to the waterline, breaking into lace as it fades.
-          const behind = Z - zf, span = Math.max(0.5, zs + 3 - zf);
-          const sheet = behind > 0 ? Math.exp(-behind / (span * 0.6)) : 0;
-          foam = sheet * smooth(-0.25, 0.45, nn + 0.15 - 0.6 * (w.age - 1)) * 0.75;
+          // Wash: a bright front line and a lace of foam behind it back to the waterline.
+          const widthC = 2 + 6 * k;
+          const crest = Math.exp(-((ds / widthC) ** 2)) * (0.75 + 0.45 * nn);
+          const behind = Z - zf, span = Math.max(0.3, zs + 1.6 - zf);
+          const sheet = behind > 0 ? Math.exp(-behind / (span * 0.7)) : 0;
+          const lace = smooth(-0.2, 0.3, nn + 0.25 - 0.7 * (w.age - 1)) * (0.55 + 0.45 * smooth(0.1, 0.5, noise3(sx * 0.05, Z * 5, 9 + w.v)));
+          const foam = sheet * lace * 0.85;
+          // Whitewater from the collapsed lip, carried forward and thinning out.
+          const bb = w.age - 1, hw = ((0.25 * F) / zf) * (1 - smooth(0, 0.5, bb)) + 3;
+          const ww = ds >= -3 ? smooth(-3, 0, ds) * Math.exp(-Math.max(0, ds) / hw) * (1 - smooth(0, 0.55, bb)) * smooth(-0.35, 0.3, nn + 0.2) : 0;
+          gl += w.I * (crest + foam + ww * 0.9);
+          hot += w.I * w.I * (crest * 0.8 + ww * 0.4);
+          teal += w.I * (foam + ww);
+          if (Z < zs && Z < zf) c = mixc(c, [12, 70, 100], clamp(w.I * Math.exp(-(zf - Z) / 1.1) * 0.55));
         }
-        const ahead = ds < 0 ? Math.exp(ds / (4 + 10 * k)) * 0.18 : 0;
-        gl += w.I * (crest + foam + ahead);
-        hot += w.I * w.I * crest * (w.age > 0.75 ? 1 : 0.3);
-        teal += w.I * foam;
-        // Wet sand mirrors the glow just above it.
-        if (Z < zs && Z < zf) c = mixc(c, [10, 60, 90], clamp(w.I * Math.exp(-(zf - Z) / 2.2) * 0.4));
       }
       gl = clamp(gl, 0, 1.6);
       let col = mixc(GLOW, GLOW2, clamp(teal / (gl + 1e-3)));
@@ -148,8 +165,16 @@ window.__render = (t) => {
   hz.addColorStop(0, 'rgba(20,40,80,0)'); hz.addColorStop(0.6, 'rgba(20,40,80,0.35)'); hz.addColorStop(1, 'rgba(20,40,80,0)');
   ctx.fillStyle = hz; ctx.fillRect(0, HZ - 18, W, 32);
 
-  // Sparkles left by the wash.
+  // Sparkles left by the wash, and plankton glints out at sea.
   ctx.globalCompositeOperation = 'lighter';
+  for (const p of plankton) {
+    const b = Math.pow(Math.max(0, Math.sin(TAU * p.k * t / T + p.p)), 6);
+    if (b < 0.03) continue;
+    const sy = HZ + K / p.Z, sx = CX + (p.X * F) / p.Z, rr = 1 + 3.5 / Math.sqrt(p.Z / 9);
+    const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, rr * 2);
+    g.addColorStop(0, `rgba(200,255,255,${0.7 * b})`); g.addColorStop(0.3, `rgba(34,230,255,${0.35 * b})`); g.addColorStop(1, 'rgba(34,230,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(sx - rr * 2, sy - rr * 2, rr * 4, rr * 4);
+  }
   for (const s of sparks) {
     let b = 0;
     for (const w of waves) {
@@ -161,7 +186,7 @@ window.__render = (t) => {
     b *= 0.65 + 0.35 * Math.sin(TAU * s.k * t / T + s.p);
     const sy = HZ + K / s.Z, sx = CX + (s.X * F) / s.Z;
     if (sx < -10 || sx > W + 10 || sy > H + 10) continue;
-    const rr = (2 + 3.2 * (sy - HZ) / (H - HZ)) * s.s;
+    const rr = (1.6 + 3 * (sy - HZ) / (H - HZ)) * s.s;
     const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, rr * 2.4);
     g.addColorStop(0, `rgba(232,255,255,${0.95 * b})`); g.addColorStop(0.25, `rgba(34,230,255,${0.55 * b})`); g.addColorStop(1, 'rgba(34,230,255,0)');
     ctx.fillStyle = g; ctx.fillRect(sx - rr * 2.4, sy - rr * 2.4, rr * 4.8, rr * 4.8);
