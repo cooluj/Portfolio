@@ -19,11 +19,10 @@
 .gallery-geometry, .gallery-css-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
 .gallery-geometry { z-index: 2; pointer-events: none; }
 .gallery-css-scene { z-index: 1; }
-.gallery-screen { display: block; position: relative; width: 960px; height: 635px; padding: 12px; background: #0c0e13; border: 1px solid #9fb6d644; color: #dde3ec; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; box-shadow: 0 0 45px #1f4f9a30, inset 0 0 0 2px #2c3444; border-radius: 9px; cursor: pointer; }
-.gallery-screen img { display: block; height: 548px; width: 100%; object-fit: cover; object-position: 50% 12%; pointer-events: none; opacity: 0.9; filter: saturate(0.85); border-radius: 3px; }
-.gallery-screen::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(135deg, #eef3fb0f, transparent 45%, #1f4f9a0a); border: 1px solid #d0dcef13; }
-.gallery-screen:hover img { opacity: 1; filter: saturate(1.05); }
-.gallery-screen:hover { border-color: #7fb2ff; box-shadow: 0 0 70px #5b9dff40; }
+.gallery-screen { will-change: transform, opacity; display: block; position: relative; width: 960px; height: 635px; padding: 12px; background: #080c13; border: 1px solid #7f9dc044; color: #c9d5e6; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; box-shadow: 0 0 45px #1c3b5d38, inset 0 0 0 2px #2c3e54; border-radius: 9px; cursor: pointer; }
+.gallery-screen img { display: block; height: 548px; width: 100%; object-fit: cover; object-position: 50% 12%; pointer-events: none; opacity: 0.9; filter: saturate(0.82); border-radius: 3px; }
+.gallery-screen::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(135deg, #dbeaff0f, transparent 45%, #205baa07); border: 1px solid #b1cefa13; }
+/* No hover filter/shadow on CSS3D panels: repainting a 3D-transformed surface on hover flickers, and pointer parallax toggles hover. */
 .gallery-screen-label { position: absolute; bottom: 21px; left: 25px; font: 500 27px var(--sans); letter-spacing: -0.035em; }
 .gallery-screen-detail { position: absolute; bottom: 25px; right: 24px; max-width: 490px; font: 15px var(--mono); color: #98a3b3; text-transform: uppercase; letter-spacing: 0.025em; text-align: right; }
 /* Film loops sit over the still and fade in once playing; no filter on video (filters on 3D-transformed video flicker in Chrome). */
