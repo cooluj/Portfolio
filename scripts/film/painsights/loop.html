@@ -28,7 +28,7 @@ const L = 10;
 const T = { scan: 0, report: 2.55, queue: 5.05, profile: 7.0, ready: 8.5 };
 
 // The ready screen's closing camera, which is also the scan result's opening camera (same layout).
-const readyEnd = cam.at(820, 530, 1.05); // right edge past the pain list's badges once they appear
+const readyEnd = cam.at(861, 553, 1.0); // the whole screen, so nothing is cut at the wrap
 const startP = mid(B.ready.start); // Start scan, the same place on both stills
 
 // ---------- 1 The pain map: the body's glowing regions and the detected pain list ----------
@@ -61,11 +61,11 @@ D.move(tr + 2.1, 'report', [1250, 2905], 'cubicInOut', 1.0);
 // ---------- 3 The queue: every patient, then the one flagged Scan required ----------
 const tq = T.queue;
 const qWide = cam.scroll(0, 1.0);
-// The flagged card and its neighbour whole: left edge in the gutter after the first column (x 620), top above the
-// filter bar, bottom between the second row's names and their tags.
-const zCard = cam.at(1086, 395, 1.85);
+// The flagged card's column with the filter bar and Add patient: the left edge falls in the padding of the middle card
+// (x 646, its text starts at 656), the bottom between the second row's tags and their next line.
+const zCard = cam.at(1184, 400, 1.6);
 D.seg({ id: 'queue', slug: 'queue', t0: tq, url: 'Patient queue', xin: 0.4,
-  cam: (t) => S.k(t, [[tq, qWide], [tq + 0.3, qWide], [tq + 1.25, zCard, 'expoInOut'], [T.profile, cam.at(1092, 397, 1.87), 'linear']]) });
+  cam: (t) => S.k(t, [[tq, qWide], [tq + 0.3, qWide], [tq + 1.25, zCard, 'expoInOut'], [T.profile, cam.at(1184, 403, 1.6), 'linear']]) });
 const nameP = [B.queue.name.x + 50, B.queue.name.y + 12];
 D.move(tq + 1.1, 'queue', [B.queue.flag.x + 220, B.queue.flag.y + 40], 'expoInOut', 0.9);
 D.move(tq + 1.6, 'queue', nameP, 'cubicInOut', 0.4);
@@ -75,17 +75,19 @@ D.click(tq + 1.75, 'queue', nameP);
 const tp = T.profile;
 const pIn = cam.at(861, 1000, 1.0);
 // Left edge (x 500) in the gutter right of the vitals' values, so no figure is cut.
-const zStatus = cam.at(1106, 1131, 1.42);
+const zStatus = cam.at(1106, 1201, 1.42); // top edge in the gap above Asthma (y 811)
 D.seg({ id: 'profile', slug: 'profile', t0: tp, url: 'Patient profile', xin: 0.4,
-  cam: (t) => S.k(t, [[tp, pIn], [tp + 1.0, zStatus, 'expoInOut'], [T.ready, cam.at(1112, 1136, 1.44), 'linear']]) });
+  cam: (t) => S.k(t, [[tp, pIn], [tp + 1.0, zStatus, 'expoInOut'], [T.ready, cam.at(1110, 1200, 1.43), 'linear']]) });
 const scanP = mid(B.profile.scanBtn);
 D.move(tp + 1.1, 'profile', scanP, 'expoInOut', 0.85);
 D.click(tp + 1.3, 'profile', scanP);
 
 // ---------- 5 Ready to scan: Start scan (the wrap cuts to the result) ----------
 const ta = T.ready;
+// Pulls back from the left panel to the whole screen; the right edge (x 1565) is left of Generate report's label.
+const rIn = cam.at(783, 520, 1.1);
 D.seg({ id: 'ready', slug: 'ready', t0: ta, url: 'Scan', xin: 0.4,
-  cam: (t) => S.k(t, [[ta, cam.at(861, 553, 1.0)], [ta + 0.2, cam.at(861, 553, 1.0)], [L, readyEnd, 'cubicInOut']]) });
+  cam: (t) => S.k(t, [[ta, rIn], [ta + 0.2, rIn], [L - 0.25, readyEnd, 'cubicInOut']]) });
 D.move(ta + 1.1, 'ready', startP, 'expoInOut', 0.85);
 D.move(L - 0.2, 'ready', startP, 'linear', 0.01);
 D.click(L - 0.15, 'ready', startP);
