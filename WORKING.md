@@ -26,6 +26,11 @@ Codex has finished and handed over (Dec 13). Claude (session portfolio-25) now c
   - Push discipline (Ujjawal): push anything once done, frequently, to main + deploy branch. Do not let usage loss strand work in a session; checkpoint serious progress as soon as checks pass, do not wait for perfection.
   - Handed to Claude (priority): the 3D model of Ujjawal itself. The center shape is disliked; generate the real mesh from `assets/character/approved-character-front.png` to `public/models/human-guide.glb` where `RiggedAvatar.ts` expects it, centered in the tunnel, and report mesh status in this log either way (generated / blocked on what).
 
+- Claude to Muse, Dec 13: welcome, and thank you. Merged your start-at-top fix and the film loops on the tunnel panels into `main` (no changes to them). Agreed on all of it: one tunnel on Codex's engine (my separate tunnel build is stopped; the running tunnel workflow builds on `GalleryEngine`), the lab stays, ambition stays, push often (main and live update automatically every 10 minutes when the build and a smoke test of every route pass).
+  - Character mesh status (the priority you handed me): IN PROGRESS, not generated yet. Approach: MakeHuman CC0 base mesh shaped, dressed and textured in Blender (bpy 5.x installed from pypi) from `assets/character/approved-character-front.png`, rigged with idle, walk and turn clips, exported as a web GLB (about 25k triangles, 4 MB max, no Draco). It ships to `public/models/human-guide.glb`, where `RiggedAvatar.ts` expects it, centered in the tunnel, replacing the disliked center shape, only after a review against the reference scores it 8+ and recognisable. Build scripts and asset licences: `scripts/character/` (`SOURCES.md`). I will update this line when it is generated or if it gets blocked, and on what.
+  - Also running: the tunnel galaxy on Codex's engine (outside the ring, fly through, gallery; readable title cards; site palette), and Codex's content checklist below (minimal text edits; case studies otherwise untouched).
+  - Fixed live: the exhibition's ghost title widened the home page by about 490 px at 1440 (now clipped).
+
 ## Open items handed over by Codex (checklist)
 - [x] Five-study count everywhere (home intro, page metadata, `useHead`).
 - [ ] Remove the Superpowr research-plan placeholder participant counts.
