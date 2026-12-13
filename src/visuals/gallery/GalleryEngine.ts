@@ -7,7 +7,7 @@ import { caseStudies } from '../../data/work';
 
 export type GalleryControls = { paused: boolean; wireframe: boolean; exploded: boolean };
 export type GalleryState = { progress: number; active: number; ready: boolean; renderer: 'webgl' | 'vector' };
-type Panel = { group: T.Group; html: CSS3DObject; base: T.Vector3; order: number; angle: number };
+type Panel = { group: T.Group; html: CSS3DObject; base: T.Vector3; order: number; angle: number; video: HTMLVideoElement | null };
 const clamp = T.MathUtils.clamp;
 const smooth = (a: number, b: number, x: number) => T.MathUtils.smoothstep(x, a, b);
 const mix = T.MathUtils.lerp;
@@ -19,6 +19,8 @@ const images = [
   ['artisan-cover.webp', 'artisan-product.webp', 'artisan-checkout.webp'],
 ];
 const colors = [0xa58bff, 0xe7c26b, 0xf28b75, 0xcab494, 0x9cbc9b];
+// Seamless 10 s case-study loops (public/videos, src/data/films.ts). ArtisanCrafts has no film: static.
+const loops: (string | null)[] = ['eventully-loop-960.mp4', 'superpowr-loop-960.mp4', 'painsights-loop-960.mp4', 'hands-free-reading-loop-960.mp4', null];
 
 /** One scene, one camera script, one character clock. CSS3D surfaces are actual image planes in the same world. */
 export class GalleryEngine {
@@ -57,6 +59,7 @@ export class GalleryEngine {
   private adaptive = false;
   private performanceStart = 0;
   private performanceFrames = 0;
+  private lowFps = false;
 
   constructor(private host: HTMLElement, private controls: () => GalleryControls, private state: (s: GalleryState) => void) {
     const canvas = document.createElement('canvas');
@@ -193,12 +196,23 @@ export class GalleryEngine {
       anchor.className = 'gallery-screen'; anchor.tabIndex = -1; anchor.setAttribute('aria-hidden', 'true'); anchor.dataset.project = project.slug;
       const image = document.createElement('img'); image.src = `${import.meta.env.BASE_URL}images/gallery/${images[index][row ? (col % 2 ? 1 : 2) : 0]}`; image.alt = ''; image.draggable = false;
       if (index === 4) image.style.objectPosition = '50% 0%';
+      // Video loop over the static image; poster keeps the still as fallback
+      // (reduced motion, low fps, or before the loop can play).
+      let video: HTMLVideoElement | null = null;
+      const loop = loops[index];
+      if (loop && !this.motion.matches) {
+        video = document.createElement('video');
+        video.src = `${import.meta.env.BASE_URL}videos/${loop}`;
+        video.poster = image.src;
+        video.muted = true; video.loop = true; video.playsInline = true; video.preload = 'metadata';
+        video.setAttribute('aria-hidden', 'true'); video.tabIndex = -1;
+      }
       const title = document.createElement('span'); title.className = 'gallery-screen-label'; title.textContent = project.title;
       const detail = document.createElement('span'); detail.className = 'gallery-screen-detail'; detail.textContent = row ? 'Process & prototype' : project.cat;
-      anchor.append(image, title, detail);
+      anchor.append(video ?? image, title, detail);
       const html = new CSS3DObject(anchor); html.position.copy(group.position); html.rotation.copy(group.rotation); html.scale.setScalar(width / 960);
       this.media.add(html);
-      this.panels.push({ group, html, base: group.position.clone(), order: col / 12, angle });
+      this.panels.push({ group, html, base: group.position.clone(), order: col / 12, angle, video });
     }
   }
 
@@ -258,6 +272,12 @@ export class GalleryEngine {
       const facing = new T.Vector3(0, 0, 1).applyQuaternion(panel.group.quaternion).dot(this.camera.position.clone().sub(panel.group.position).normalize());
       panel.html.element.style.opacity = String(smooth(-0.15, 0.23, facing));
       panel.html.element.style.pointerEvents = facing > 0.2 ? 'auto' : 'none';
+      if (panel.video) {
+        const near = panel.group.position.distanceTo(this.camera.position) < 13;
+        const shouldPlay = animated && near && facing > 0.35 && !this.lowFps;
+        if (shouldPlay && panel.video.paused) panel.video.play().catch(() => undefined);
+        else if (!shouldPlay && !panel.video.paused) panel.video.pause();
+      }
     }
     const activeAngle = (index - 2) * Math.PI / 9;
     this.avatarGoal.set(mix(0.7, Math.sin(activeAngle) * 2.6 + 0.6, entered), 0.02, mix(0.6, -Math.cos(activeAngle) * 2.45, entered));
@@ -287,13 +307,14 @@ export class GalleryEngine {
     if (!this.performanceStart) this.performanceStart = now;
     if (now - this.performanceStart > 1500) { this.host.dataset.fps = (this.performanceFrames * 1000 / (now - this.performanceStart)).toFixed(1); this.performanceFrames = 0; this.performanceStart = now; }
     if (this.active !== index || now - this.lastState > 100) { this.active = index; this.lastState = now; this.state({ progress: p, active: index, ready: true, renderer: this.webgl ? 'webgl' : 'vector' }); }
-    if (animated && !this.adaptive) { this.frames++; this.elapsed += dt; if (this.elapsed > 4) { if (this.webgl && this.frames / this.elapsed < 38) { (this.renderer as T.WebGLRenderer).setPixelRatio(1); (this.renderer as T.WebGLRenderer).shadowMap.enabled = false; } this.adaptive = true; } }
+    if (animated && !this.adaptive) { this.frames++; this.elapsed += dt; if (this.elapsed > 4) { if (this.frames / this.elapsed < 38) { this.lowFps = true; if (this.webgl) { (this.renderer as T.WebGLRenderer).setPixelRatio(1); (this.renderer as T.WebGLRenderer).shadowMap.enabled = false; } } this.adaptive = true; } }
     if (animated || Math.abs(raw - p) > 0.0003 || (!control.paused && gap > 0.03) || Math.abs(this.open - (control.exploded ? 1 : leave * 0.7)) > 0.001 || this.camera.position.distanceTo(this.cameraGoal) > 0.005) this.wake(); else this.last = 0;
   };
 
   dispose() {
     this.disposed = true; cancelAnimationFrame(this.frame); this.observer.disconnect(); this.viewport.disconnect();
     this.avatar.dispose();
+    for (const panel of this.panels) { panel.video?.pause(); panel.video?.removeAttribute('src'); panel.video?.load(); }
     this.host.removeEventListener('pointermove', this.pointerMove); this.host.removeEventListener('pointerleave', this.pointerLeave); this.host.removeEventListener('pointerdown', this.pointerDown); this.host.removeEventListener('click', this.onClick, true);
     window.removeEventListener('pointerup', this.pointerUp); window.removeEventListener('scroll', this.wake); document.removeEventListener('visibilitychange', this.wake); this.motion.removeEventListener('change', this.wake);
     const geometries = new Set<T.BufferGeometry>(), materials = new Set<T.Material>();

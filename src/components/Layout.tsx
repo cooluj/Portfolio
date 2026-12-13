@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { prefersReducedMotion } from './useReveal';
 import Presenter from './Presenter';
@@ -27,7 +27,10 @@ export function Glyph({ width = 56, height = 44, stroke = 'currentColor', stroke
 /** Scroll to the hash target (for /#about style links) or to the top on route change. */
 function ScrollManager() {
   const { pathname, hash } = useLocation();
-  useEffect(() => {
+  useLayoutEffect(() => {
+    // Manual restoration: a refresh must start at the very top (the tunnel
+    // entrance), never restored down at Selected Work.
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     if (hash) {
       const el = document.querySelector(hash);
       if (el) {
@@ -36,6 +39,8 @@ function ScrollManager() {
       }
     }
     window.scrollTo(0, 0);
+    const raf = requestAnimationFrame(() => window.scrollTo(0, 0));
+    return () => cancelAnimationFrame(raf);
   }, [pathname, hash]);
   return null;
 }
