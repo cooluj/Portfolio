@@ -5,7 +5,7 @@ import { execFileSync } from 'child_process';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-const LOOPS = ['space-tesseract', 'comet-sky', 'night-drive', 'desk-rain', 'wheat-field', 'night-waterfront'];
+const LOOPS = ['space-tesseract', 'comet-sky', 'night-drive', 'desk-rain', 'wheat-field'];
 const out = process.argv[2];
 if (!out) { console.error('usage: sheet.mjs <sheet.png>'); process.exit(1); }
 const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../public/videos/tunnel');

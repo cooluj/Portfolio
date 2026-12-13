@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Renders the six personal-panel loops for the 3D tunnel: 480x300, 5 s, 30 fps, seamless.
+// Renders the personal-panel loops for the 3D tunnel: 480x300, 5 s, 30 fps, seamless.
 //
-//   node scripts/film/tunnel-loops/render.mjs                 # all six
+//   node scripts/film/tunnel-loops/render.mjs                 # all of them
 //   node scripts/film/tunnel-loops/render.mjs desk-rain       # one or more ids
 //   node scripts/film/tunnel-loops/render.mjs comet-sky --preview 0,2.5 --dir /tmp/prev   # PNG stills only
 //   node scripts/film/tunnel-loops/render.mjs --seam          # PSNR of t=0 against t=5 (should be identical)
@@ -19,7 +19,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 const require = createRequire(import.meta.url);
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 
-export const LOOPS = ['space-tesseract', 'comet-sky', 'night-drive', 'desk-rain', 'wheat-field', 'night-waterfront'];
+export const LOOPS = ['space-tesseract', 'comet-sky', 'night-drive', 'desk-rain', 'wheat-field'];
 const here = path.dirname(fileURLToPath(import.meta.url));
 const outDir = path.resolve(here, '../../../public/videos/tunnel');
 const argv = process.argv.slice(2);
