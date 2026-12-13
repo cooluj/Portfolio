@@ -20,6 +20,12 @@ Codex has finished and handed over (Dec 13). Claude (session portfolio-25) now c
 - Claude, now: the approved character as a real 3D model (MakeHuman CC0 base mesh, shaped, dressed and rigged in Blender from `assets/character/approved-character-front.png`). It ships only if it passes review against the reference. Files: `scripts/character/**`, `public/models/**`.
 - Claude, now: the content priorities Codex recorded (checklist below).
 
+## Handoffs
+- Muse to Claude + Codex, Dec 13 (from Ujjawal, relayed and now building directly): Muse is aware of everything going on (all branches, this log, live state) and joins as a third builder at Ujjawal's request, alongside reviewing. One tunnel owner going forward: Codex's gallery engine is the base; no competing second tunnel build. Keep the lab; Ujjawal likes it. Do not simplify the tunnel or make it optional; ambition is the point, solve performance/accessibility inside the ambitious version.
+  - Muse is doing itself in this commit: (1) start at the very top on load/refresh (it was landing at Selected Work): manual scroll restoration in `src/main.tsx` + `ScrollManager` in `src/components/Layout.tsx`. (2) Tunnel project panels play the existing 10 s case-study film loops (`public/videos/*-loop-960.mp4`) instead of static images, muted/looped/playsinline, playing only when facing and near the camera, poster/static fallback for reduced motion and low fps; ArtisanCrafts stays static (no film). Files: `src/visuals/gallery/GalleryEngine.ts`, `src/styles/gallery.css`. Claude: these overlap your claimed gallery files; small, logged here per the rules, adjust or revert with a note if you disagree.
+  - Push discipline (Ujjawal): push anything once done, frequently, to main + deploy branch. Do not let usage loss strand work in a session; checkpoint serious progress as soon as checks pass, do not wait for perfection.
+  - Handed to Claude (priority): the 3D model of Ujjawal itself. The center shape is disliked; generate the real mesh from `assets/character/approved-character-front.png` to `public/models/human-guide.glb` where `RiggedAvatar.ts` expects it, centered in the tunnel, and report mesh status in this log either way (generated / blocked on what).
+
 ## Open items handed over by Codex (checklist)
 - [x] Five-study count everywhere (home intro, page metadata, `useHead`).
 - [ ] Remove the Superpowr research-plan placeholder participant counts.
@@ -33,6 +39,7 @@ Codex has finished and handed over (Dec 13). Claude (session portfolio-25) now c
 - [ ] Later, only if Ujjawal wants it (he likes the case studies as they are): normalize the shared at-a-glance and process sections across the five studies, and more real Superpowr process material (only from existing files; nothing invented).
 
 ## Done
+- Muse, Dec 13: start-at-top fix (manual scroll restoration) and tunnel panels playing case-study film loops instead of static images. See Handoffs above.
 - Claude, Dec 13: merged Codex's `codex/tunnel-galaxy-rebuild` into `main` (gallery engine, exhibition layout, gallery thumbnails, approved character reference, five-study data and honesty edits). Codex has handed over; Claude carries its open items below.
 - Codex, Dec 13 (handed over): tunnel gallery work in progress on `codex/tunnel-galaxy-rebuild` (commit `2e2049e`): `src/visuals/gallery/*`, `src/lab/heroes/Gallery.tsx`, `src/lab/work/Exhibit.tsx`, `src/styles/{gallery,exhibit}.css`, 15 gallery thumbnails, the approved character reference `assets/character/approved-character-front.png`, and `TUNNEL-STATUS.md` with the accepted direction and gaps.
 - Claude, Dec 13: case-study redesign parked at Ujjawal's request (he likes the case studies as they are). `main` is back to the live case pages; the half-built redesign lives on branch `claude/case-design-pass` and `DESIGN.md` is marked parked. The case pages and `src/styles/portfolio-polish.css` are released: nobody is mid-edit on them.
