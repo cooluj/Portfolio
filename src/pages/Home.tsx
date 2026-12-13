@@ -108,7 +108,6 @@ export default function Home() {
             />
           </div>
         </div>
-        <Inventory />
       </section>
 
       {/* ---------- toolkit ---------- */}
@@ -117,6 +116,11 @@ export default function Home() {
           <h2 id="kit-h">Tools and methods</h2>
         </div>
         <Toolkit />
+      </section>
+
+      {/* ---------- off the clock (after tools and methods) ---------- */}
+      <section id="off-the-clock" className="hm-offclock gutter" aria-labelledby="inv-h">
+        <Inventory />
       </section>
 
       {/* ---------- timeline ---------- */}

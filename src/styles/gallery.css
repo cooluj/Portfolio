@@ -267,4 +267,4 @@ body:has(.gallery-hero) .ft-progress { --ember: #5b9dff; }
   .gallery-controls button:not(:first-child) { display: none; }
 }
 /* The passage through the core: the top and bottom scrims and the vignette lift with the veil, so the bloom has no dark bands. */
-.gallery-hero[data-mode='story'] :is(.gallery-scrim-floor, .gallery-vignette) { opacity: calc(1 - var(--veil, 0)); }
+.gallery-hero[data-mode='story'] :is(.gallery-scrim-floor, .gallery-vignette) { opacity: clamp(0, 1 - var(--veil, 0) * 2.5, 1); }

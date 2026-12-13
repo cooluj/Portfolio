@@ -273,7 +273,7 @@ export default function Inventory() {
     <div className="inv">
       <div className="inv-head">
         <div className="inv-head-text">
-          <h3 id="inv-h">Off the clock</h3>
+          <h2 id="inv-h">Off the clock</h2>
           <p>Twelve things the resume leaves out. Click one, or use the arrow keys.</p>
         </div>
         <div className="inv-status">

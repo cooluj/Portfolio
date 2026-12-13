@@ -14,6 +14,7 @@ How to use it
    `git push origin main && git push origin main:claude/kind-ramanujan-9k43q1`
 
 ## Active
+- Claude (Dec 13, 09:55 UTC): Ujjawal, mid-session: (1) in the opening zoom, replace a lot of the background case-study panels with GIFs. Done in Tunnel.ts: isGif is now 5 in 6 in the mouth and 3 in 4 in the stretches, and the remaining case-study wall screens are dimmed; the case studies stay as the center pop-ups. (2) "Off the clock" goes after "Tools and methods". Done in Home.tsx: Inventory is its own section#off-the-clock after #toolkit, with an h2 heading. Builders: keep both and build on top of them.
 Codex has finished and handed over (Dec 13). Claude (session portfolio-25) now carries everything below. Every 10 minutes an automatic checkpoint pushes work in progress: `main` when the copy check and type check pass, and the exact working tree to `claude/wip-snapshot`. The live site only changes when reviewed work is pushed to `claude/kind-ramanujan-9k43q1`.
 
 - Claude, now: the tunnel galaxy hero, built on Codex's gallery engine and following the accepted direction in `TUNNEL-STATUS.md` (outside the project ring, fly through the tunnel, arrive in the curved gallery). Files: `src/visuals/gallery/**`, `src/lab/heroes/Gallery.tsx`, `src/styles/gallery.css`, `public/images/gallery/**`, `TUNNEL.md`.

@@ -180,10 +180,11 @@ export class Tunnel {
     const makeMaterial = (map: T.Texture) => new T.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, side: T.DoubleSide, toneMapped: false, uniforms: { ...this.shared, uMap: { value: map } } });
     this.material = makeMaterial(this.texture);
 
-    // Which wall slots are GIFs: two in three in each project stretch and every other one in the flared mouth,
-    // in a pattern that turns from ring to ring. GIFs are dealt in order, so neighbours never repeat.
+    // Which wall slots are GIFs (Ujjawal: replace a lot of the side panels, keep the case studies in the middle):
+    // five in six everywhere (the opening zoom and every project stretch), in a pattern that turns from ring to ring. The case studies themselves pop up front and center. GIFs are dealt in order,
+    // so neighbours never repeat.
     const gifTotal = gifCount();
-    const isGif = (ring: Ring, ri: number, k: number) => gifTotal > 0 && (ring.project < 0 ? (k + ri) % 2 === 1 : (k + ri) % 3 !== 0);
+    const isGif = (ri: number, k: number) => gifTotal > 0 && (k + ri * 2) % 6 !== 0;
     const m = new T.Matrix4(), turn = new T.Matrix4(), tilt = new T.Matrix4(), scale = new T.Matrix4(), q = new T.Quaternion(), axis = new T.Vector3(0, 0, 1);
     const screens: { matrix: T.Matrix4; cell: number; spin: number; shade: number }[] = [];
     const gifSlots: GifSlot[] = [];
@@ -199,8 +200,8 @@ export class Tunnel {
         m.copy(turn).multiply(tilt).multiply(scale.makeScale(ring.s, ring.s, ring.s));
         const spin = (ri % 2 ? -1 : 1) * (0.035 + (ri % 3) * 0.008);
         const h = Math.sin((ri * K + k) * 12.9898) * 43758.5453;
-        const shade = 0.9 + (h - Math.floor(h)) * 0.16;
-        if (isGif(ring, ri, k)) { gifSlots.push({ matrix: m.clone(), spin, shade: 1.02, z: ring.z, gif: dealt++ % gifTotal }); continue; }
+        const shade = 0.72 + (h - Math.floor(h)) * 0.12;
+        if (isGif(ri, k)) { gifSlots.push({ matrix: m.clone(), spin, shade: 1.02, z: ring.z, gif: dealt++ % gifTotal }); continue; }
         // Case-study screens: the mouth deals every project in turn; a stretch walks through its own captures, so no two neighbours match.
         const cell = ring.project < 0 ? cellFor(mouth % lists.length, Math.floor(mouth++ / lists.length)) : cellFor(ring.project, seen[ring.project]++);
         screens.push({ matrix: m.clone(), cell, spin, shade });

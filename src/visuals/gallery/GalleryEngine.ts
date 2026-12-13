@@ -146,7 +146,7 @@ export class GalleryEngine {
       // A bloom from the core rather than a flat slab: blue-white at the centre, deep blue at the rim, growing to fill the frame.
       const bloom = document.createElement('canvas'); bloom.width = bloom.height = 256;
       const bg = bloom.getContext('2d')!, rg = bg.createRadialGradient(128, 128, 0, 128, 128, 128);
-      for (const [o, c] of [[0, '#f2f6ff'], [0.22, '#d3e0ff'], [0.48, '#7f9fff'], [0.7, 'rgba(47,91,255,0.85)'], [0.88, 'rgba(24,70,224,0.35)'], [1, 'rgba(16,50,200,0)']] as const) rg.addColorStop(o, c);
+      for (const [o, c] of [[0, '#f4f8ff'], [0.2, '#d6e4ff'], [0.46, '#6b98ff'], [0.68, 'rgba(47,98,255,0.92)'], [0.86, 'rgba(24,70,224,0.4)'], [1, 'rgba(16,50,200,0)']] as const) rg.addColorStop(o, c);
       bg.fillStyle = rg; bg.fillRect(0, 0, 256, 256);
       const bloomTex = new T.CanvasTexture(bloom); bloomTex.colorSpace = T.SRGBColorSpace;
       this.flash = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: bloomTex, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false, fog: false }));
@@ -360,7 +360,7 @@ export class GalleryEngine {
       this.tunnel.update(this.time, this.camera.position.z - this.tunnelOrigin.z, gifCap);
       const gifs = String(this.tunnel.playing); if (this.host.dataset.gifs !== gifs) this.host.dataset.gifs = gifs;
     }
-    const veil = !flight ? 0 : act === 'tunnel' ? smooth(0.8, 1, local) : act === 'gallery' ? 1 - smooth(0, 0.05, g) : 0;
+    const veil = !flight ? 0 : act === 'tunnel' ? smooth(0.8, 0.97, local) : act === 'gallery' ? 1 - smooth(0, 0.05, g) : 0;
     if (this.flash) {
       this.flash.visible = veil > 0.002;
       // The plane sits 0.5 in front of the lens; at full veil its opaque middle covers the whole frame.
@@ -508,13 +508,15 @@ export class GalleryEngine {
         // Tunnel-local z of the window: just inside its project's stretch, so the walls around it are that project.
         const zw = this.tunnel.stretches[i] - 1.1, d = cam.position.z - this.tunnelOrigin.z - zw;
         // (smooth needs a rising range, so the fades are written as 1 - smooth.)
-        amount = (1 - smooth(7.5, 11.5, d)) * smooth(2.1, 3.4, d);
+        // It pops up small far ahead, grows to fill about half the view, then the camera flies under it:
+        // the window lifts out of the top of the frame while still opaque, and only fades once it is out of sight.
+        amount = (1 - smooth(7, 9.8, d)) * smooth(1.5, 2.1, d);
         if (amount > 0.002) {
-          const pass = 1 - smooth(2.1, 4.2, d);
-          pose.position.set(0.18, 0.22 + pass * 0.9, zw).add(this.tunnelOrigin);
-          pose.quaternion.setFromEuler(new T.Euler(0.04, -0.1, this.fly.roll + 0.035));
-          pose.width = 3.2 * (0.72 + 0.28 * (1 - smooth(7, 11.5, d)));
-          alpha = amount;
+          const pass = 1 - smooth(2.1, 5.2, d);
+          pose.position.set(0.18 * (1 - pass), 0.22 + pass * pass * 2.9, zw).add(this.tunnelOrigin);
+          pose.quaternion.setFromEuler(new T.Euler(0.04 + pass * 0.35, -0.1, this.fly.roll + 0.035));
+          pose.width = 3.2 * (0.5 + 0.5 * (1 - smooth(6.5, 9.8, d)));
+          alpha = smooth(0, 0.35, amount);
         }
       }
       pops.place(i, pose, amount, alpha);
