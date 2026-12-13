@@ -233,3 +233,12 @@ body:has(.gallery-hero) .ft-progress { --ember: #5b9dff; }
   .gallery-hero[data-mode='story'] .gallery-tunnel-line { left: max(var(--hero-x), 1.25rem); right: max(var(--hero-x), 1.25rem); max-width: none; }
   .gallery-hero[data-mode='story'] .gallery-introduction { max-width: none; right: max(var(--hero-x), 1.25rem); }
 }
+
+/* Contrast pass: taller, denser scrims under the caption sets and a brighter dim tone (measured worst case over bright screens). */
+.gallery-hero { --hero-dim: #a7b1c0; }
+.gallery-card-index { color: var(--hero-soft); }
+.gallery-scrim-card { background: radial-gradient(ellipse 100% 118% at 0% 100%, #05060af5 0%, #05060ae8 36%, #05060abd 60%, transparent 86%); }
+.gallery-scrim-side { background: radial-gradient(ellipse 66% 92% at 100% 52%, #05060af5 0%, #05060ae3 44%, #05060a99 70%, transparent 90%); }
+@media (max-width: 650px) {
+  .gallery-scrim-card, .gallery-scrim-side { background: radial-gradient(ellipse 190% 96% at 0% 100%, #05060af5 0%, #05060aeb 42%, #05060ac2 64%, transparent 90%); }
+}
