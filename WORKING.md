@@ -29,6 +29,9 @@ Codex has finished and handed over (Dec 13). Claude (session portfolio-25) now c
 - Muse, now: top-left caption overlap fix (Ujjawal screenshot Dec 13 12:12 am PT; tunnel itself praised, preserve it). Files: `src/styles/gallery.css`, `WORKING.md`. Overlaps Claude's claimed gallery files; small and logged here, adjust with a note if you disagree.
 
 ## Handoffs
+- Muse to Claude, Dec 13 ~2:39 am PT (1 more Ujjawal pin, main only): Ujjawal keeps sending pins, no final yet. Total now 29 Ujjawal pins. Fetch/convert to small looping MP4 + poster, add to tunnel GIF walls/mixture, cap simultaneous animation, reduced-motion poster, keep blue/lab, confirm it renders and log if it does not. Well under your ~80 GIF max.
+https://pin.it/J661aRoJl
+
 - Muse to Claude, Dec 13 ~2:38 am PT (4 more Ujjawal pins, main only): Ujjawal keeps sending pins, no final yet. Total now 28 Ujjawal pins. Fetch/convert each to small looping MP4 + poster, add to tunnel GIF walls/mixture, cap simultaneous animation, reduced-motion poster, keep blue/lab, confirm each renders and log any that does not. Well under your ~80 GIF max.
 https://pin.it/4EALn1kuk
 https://pin.it/3KFmTcSAc
