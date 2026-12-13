@@ -280,8 +280,8 @@ export class GalleryEngine {
       if (panel.video) {
         // Hysteresis: start well inside the zone, stop only well outside it, so the loop never toggles frame to frame.
         const dist = panel.group.position.distanceTo(this.camera.position);
-        if (!panel.wantPlay && animated && dist < 12 && facing > 0.45) panel.wantPlay = true;
-        else if (panel.wantPlay && (!animated || dist > 16 || facing < 0.15)) panel.wantPlay = false;
+        if (!panel.wantPlay && animated && dist < 22 && facing > 0.2) panel.wantPlay = true;
+        else if (panel.wantPlay && (!animated || dist > 27 || facing < 0.05)) panel.wantPlay = false;
       }
     }
     const wanted = this.panels.filter(p => p.video && p.wantPlay).sort((a, b) => a.group.position.distanceTo(this.camera.position) - b.group.position.distanceTo(this.camera.position));
