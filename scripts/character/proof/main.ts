@@ -52,7 +52,8 @@ new GLTFLoader().load('/models/human-guide.glb', g => {
       camera.position.set(hp.x, hp.y + 0.05, hp.z + 3.2); camera.lookAt(hp);
     } else {
       const dist = +(q.get('dist') ?? 8.6);
-      const yo = +(q.get('yoff') ?? 0.25); camera.position.set(pos[0], c.y + yo, pos[2] + dist); camera.lookAt(pos[0], c.y, pos[2]);
+      const yo = +(q.get('yoff') ?? 0.25), ty = +(q.get('ty') ?? 0);
+      camera.position.set(pos[0], c.y + yo + ty, pos[2] + dist); camera.lookAt(pos[0], c.y + ty, pos[2]);
     }
     renderer.render(scene, camera);
     (window as any).ready = true;

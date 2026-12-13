@@ -193,8 +193,8 @@ function build(panel, scratch) {
   const out = join(outDir, `${panel.id}.webp`);
   let q = Q_START, bytes = 0;
   for (;;) {
-    run('ffmpeg', ['-v', 'error', '-y', '-framerate', '1', '-i', join(dir, 'f%03d.png'), '-frames:v', String(n),
-      '-vf', `tile=${cols}x${rows}:color=black,format=yuv420p`, '-frames:v', '1', '-c:v', 'libwebp', '-quality', String(q), '-compression_level', '6', '-preset', 'picture', out]);
+    run('ffmpeg', ['-v', 'error', '-y', '-framerate', '1', '-i', join(dir, 'f%03d.png'),
+      '-vf', `trim=end_frame=${n},tile=${cols}x${rows}:color=black,format=yuv420p`, '-frames:v', '1', '-c:v', 'libwebp', '-quality', String(q), '-compression_level', '6', '-preset', 'picture', out]);
     bytes = statSync(out).size;
     if (bytes <= MAX_BYTES || q <= Q_MIN) break;
     q -= 5;
