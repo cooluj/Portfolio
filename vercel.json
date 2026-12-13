@@ -1,4 +1,12 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "main": false,
+      "claude/wip-snapshot": false,
+      "claude/case-design-pass": false,
+      "codex/tunnel-galaxy-rebuild": false
+    }
+  },
   "rewrites": [
     {
       "source": "/(.*)",
