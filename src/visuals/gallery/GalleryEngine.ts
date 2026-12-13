@@ -18,7 +18,7 @@ const images = [
   ['ebook-ceiling-projection.webp', 'ebook-control-setup.webp', 'ebook-reading-environment.webp'],
   ['artisan-cover.webp', 'artisan-product.webp', 'artisan-checkout.webp'],
 ];
-const colors = [0xa58bff, 0xe7c26b, 0xf28b75, 0xcab494, 0x9cbc9b];
+const colors = [0x3f7dff, 0x5b93ff, 0x2f6bff, 0x6fa2ff, 0x4a86ff];
 // Seamless 10 s case-study loops (public/videos, src/data/films.ts). ArtisanCrafts has no film: static.
 const loops: (string | null)[] = ['eventully-loop-960.mp4', 'superpowr-loop-960.mp4', 'painsights-loop-960.mp4', 'hands-free-reading-loop-960.mp4', null];
 
@@ -67,7 +67,7 @@ export class GalleryEngine {
     if (context) {
       const renderer = new T.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
       renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
-      renderer.setClearColor(0x060504, 0);
+      renderer.setClearColor(0x03060c, 0);
       renderer.outputColorSpace = T.SRGBColorSpace;
       renderer.toneMapping = T.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.12;
@@ -84,18 +84,18 @@ export class GalleryEngine {
     this.css.domElement.className = 'gallery-css-scene';
     host.append(this.css.domElement, this.renderer.domElement);
     host.dataset.renderer = this.webgl ? 'webgl' : 'vector';
-    this.scene.fog = new T.FogExp2(0x060504, 0.018);
+    this.scene.fog = new T.FogExp2(0x040814, 0.018);
 
     const surface: Surface = (color, metal = 0, rough = 0.5, glow = 0) => this.webgl
       ? new T.MeshPhysicalMaterial({ color, metalness: metal, roughness: rough, clearcoat: metal > 0.7 ? 0.8 : 0.15, emissive: glow, emissiveIntensity: glow ? 0.45 : 0 })
-      : new T.MeshPhongMaterial({ color: color === 0xb78464 ? 0x665953 : color, shininess: (1 - rough) * 80, specular: 0x8a7a6e, emissive: glow });
-    this.scene.add(new T.AmbientLight(0xd0c9c2, this.webgl ? 0.55 : 0.62));
-    const key = new T.DirectionalLight(0xfff0e2, this.webgl ? 2.7 : 1.25); key.position.set(-4, 8, 6); this.scene.add(key);
-    const rim = new T.DirectionalLight(0xff7a45, this.webgl ? 3.8 : 0.9); rim.position.set(5, 6, -6); this.scene.add(rim);
-    const warm = new T.DirectionalLight(0xf2bf98, this.webgl ? 1.3 : 0.5); warm.position.set(-7, 3, -4); this.scene.add(warm);
-    const spot = new T.SpotLight(0xffe6d2, 160, 30, 0.65, 0.8, 1.7); spot.position.set(0, 9, 2); spot.target.position.set(0, 0, 0);
+      : new T.MeshPhongMaterial({ color: color === 0xb78464 ? 0x665953 : color, shininess: (1 - rough) * 80, specular: 0x7a8497, emissive: glow });
+    this.scene.add(new T.AmbientLight(0xc2cad8, this.webgl ? 0.55 : 0.62));
+    const key = new T.DirectionalLight(0xeef3ff, this.webgl ? 2.7 : 1.25); key.position.set(-4, 8, 6); this.scene.add(key);
+    const rim = new T.DirectionalLight(0x3f7dff, this.webgl ? 3.8 : 0.9); rim.position.set(5, 6, -6); this.scene.add(rim);
+    const warm = new T.DirectionalLight(0xa9bddb, this.webgl ? 1.3 : 0.5); warm.position.set(-7, 3, -4); this.scene.add(warm);
+    const spot = new T.SpotLight(0xb9d0ff, 160, 30, 0.65, 0.8, 1.7); spot.position.set(0, 9, 2); spot.target.position.set(0, 0, 0);
     spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0002; this.scene.add(spot, spot.target);
-    this.blueLight = new T.PointLight(0xff6b35, this.webgl ? 36 : 1.7, 12, 1.4); this.blueLight.position.set(0, 0.5, 1); this.scene.add(this.blueLight);
+    this.blueLight = new T.PointLight(0x2f6bff, this.webgl ? 36 : 1.7, 12, 1.4); this.blueLight.position.set(0, 0.5, 1); this.scene.add(this.blueLight);
 
     this.makeFloor(surface);
     this.makeStars();
@@ -104,7 +104,7 @@ export class GalleryEngine {
     for (let i = 0; i < 5; i++) {
       const a = (i - 2) * Math.PI / 9;
       const podium = new T.Group(); podium.position.set(Math.sin(a) * 4.7, 0, -Math.cos(a) * 4.7);
-      const base = new T.Mesh(new T.CylinderGeometry(0.66, 0.76, 0.22, 32), surface(0x211e1b, 0.65, 0.3)); base.position.y = 0.11; base.receiveShadow = true; podium.add(base);
+      const base = new T.Mesh(new T.CylinderGeometry(0.66, 0.76, 0.22, 32), surface(0x161b25, 0.65, 0.3)); base.position.y = 0.11; base.receiveShadow = true; podium.add(base);
       if (this.webgl) { const halo = new T.Mesh(new T.TorusGeometry(0.68, 0.012, 6, 64), new T.MeshBasicMaterial({ color: colors[i], transparent: true, opacity: 0.7 })); halo.rotation.x = Math.PI / 2; halo.position.y = 0.027; podium.add(halo); }
       else podium.add(this.groundRing(0.68, colors[i], 0.7));
       const sculpture = createSculpture(i, surface); sculpture.group.position.y += 0.23; podium.add(sculpture.group); this.objects.push(sculpture);
@@ -129,32 +129,32 @@ export class GalleryEngine {
   }
 
   private makeStudio(renderer: T.WebGLRenderer) {
-    const studio = new T.Scene(); studio.background = new T.Color(0x0e0d0c);
+    const studio = new T.Scene(); studio.background = new T.Color(0x0b0d12);
     const softbox = (w: number, h: number, power: number, p: number[], color: number) => {
       const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(power), side: T.DoubleSide }));
       m.position.set(p[0], p[1], p[2]); m.lookAt(0, 1, 0); studio.add(m);
     };
-    softbox(7, 5, 3, [-5, 9, 5], 0xfff4ea);
-    softbox(1.2, 9, 6, [7, 4, 2], 0xff8a50);
-    softbox(1, 8, 4, [-7, 3, -3], 0xffd3a8);
+    softbox(7, 5, 3, [-5, 9, 5], 0xf0f4ff);
+    softbox(1.2, 9, 6, [7, 4, 2], 0x4f86ff);
+    softbox(1, 8, 4, [-7, 3, -3], 0xc9d8f0);
     const pmrem = new T.PMREMGenerator(renderer); this.environment = pmrem.fromScene(studio, 0.04);
     this.scene.environment = this.environment.texture;
     pmrem.dispose(); studio.traverse(o => { if (o instanceof T.Mesh) { o.geometry.dispose(); (o.material as T.Material).dispose(); } });
   }
 
   private makeFloor(surface: Surface) {
-    const floorMat = surface(0x231e1a, 0.72, 0.26) as T.MeshPhysicalMaterial;
+    const floorMat = surface(0x141a26, 0.72, 0.26) as T.MeshPhysicalMaterial;
     // A translucent stage lets the scene retain its depth against the dark field.
     floorMat.transparent = true; floorMat.opacity = 0.84;
     const floor = new T.Mesh(new T.CylinderGeometry(8.15, 8.15, 0.08, 96), floorMat); floor.position.y = -0.06; floor.receiveShadow = true; this.scene.add(floor);
     for (const [radius, opacity] of [[8.12, 0.8], [7.95, 0.16], [2.8, 0.13], [0.82, 0.25]]) {
-      if (this.webgl) { const r = new T.Mesh(new T.TorusGeometry(radius, radius > 7 ? 0.018 : 0.008, 6, 128), new T.MeshBasicMaterial({ color: 0xff6b35, transparent: true, opacity })); r.rotation.x = Math.PI / 2; r.position.y = 0.012; this.scene.add(r); }
-      else this.scene.add(this.groundRing(radius, 0xff6b35, opacity));
+      if (this.webgl) { const r = new T.Mesh(new T.TorusGeometry(radius, radius > 7 ? 0.018 : 0.008, 6, 128), new T.MeshBasicMaterial({ color: 0x3f7dff, transparent: true, opacity })); r.rotation.x = Math.PI / 2; r.position.y = 0.012; this.scene.add(r); }
+      else this.scene.add(this.groundRing(radius, 0x3f7dff, opacity));
     }
     const lines = new T.Group();
     for (let i = 0; i < 20; i++) {
       const a = i / 20 * Math.PI * 2;
-      const line = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(Math.sin(a) * 2.8, 0.005, Math.cos(a) * 2.8), new T.Vector3(Math.sin(a) * 8, 0.005, Math.cos(a) * 8)]), new T.LineBasicMaterial({ color: 0x7d7269, transparent: true, opacity: 0.13 })); lines.add(line);
+      const line = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(Math.sin(a) * 2.8, 0.005, Math.cos(a) * 2.8), new T.Vector3(Math.sin(a) * 8, 0.005, Math.cos(a) * 8)]), new T.LineBasicMaterial({ color: 0x5d6a80, transparent: true, opacity: 0.13 })); lines.add(line);
     }
     this.scene.add(lines);
     const shadow = new T.Mesh(new T.CircleGeometry(0.45, 32), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.scale.y = 0.65; shadow.position.set(0.7, 0.016, 0.6); shadow.name = 'contact-shadow'; this.scene.add(shadow);
@@ -170,15 +170,15 @@ export class GalleryEngine {
     for (let i = 0; i < n; i++) {
       const a = i * 2.399963, y = 0.2 + ((i * 83) % 1000) / 1000 * 15, radius = 14 + ((i * 47) % 100) / 6;
       positions.set([Math.cos(a) * radius, y, Math.sin(a) * radius], i * 3);
-      const c = new T.Color(i % 9 === 0 ? 0xc89a75 : 0x88817b); colorsArray.set([c.r, c.g, c.b], i * 3);
+      const c = new T.Color(i % 9 === 0 ? 0x8fb2ff : 0x9aa3b4); colorsArray.set([c.r, c.g, c.b], i * 3);
     }
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(positions, 3)); geo.setAttribute('color', new T.BufferAttribute(colorsArray, 3));
     const stars = new T.Points(geo, new T.PointsMaterial({ size: this.webgl ? 0.028 : 0.032, vertexColors: true, transparent: true, opacity: 0.7, sizeAttenuation: true })); this.scene.add(stars);
   }
 
   private makePanels(surface: Surface) {
-    const frame = surface(0x393532, 0.86, 0.25);
-    const trim = new T.MeshBasicMaterial({ color: 0xb8aba0, transparent: true, opacity: 0.32 });
+    const frame = surface(0x2c323d, 0.86, 0.25);
+    const trim = new T.MeshBasicMaterial({ color: 0xa9b8d0, transparent: true, opacity: 0.32 });
     for (let row = 0; row < 2; row++) for (let col = 0; col < 13; col++) {
       const index = (col - 4 + 10) % 5, project = caseStudies[index];
       const angle = (col - 6) * Math.PI / 9 + (row ? 0.025 : 0);

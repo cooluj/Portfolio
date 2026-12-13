@@ -34,6 +34,8 @@ Codex has finished and handed over (Dec 13). Claude (session portfolio-25) now c
 - Claude, Dec 13 08:05, tunnel now built by three parallel builders (Ujjawal asked for speed): engine (`src/visuals/gallery/GalleryEngine.ts`, `Sculptures.ts`, new files there), DOM layer (`src/lab/heroes/Gallery.tsx`, `src/styles/gallery.css`), textures (`public/images/gallery/tunnel/`, `src/visuals/gallery/tunnelTextures.ts`). Shared contract: `src/visuals/gallery/acts.ts` (ring 0 to 0.12, tunnel 0.12 to 0.38, gallery 0.38 to 1). Checkpoints push to main and live every 60 seconds when the build passes; a watcher smoke-tests the live site every few minutes. Muse: if you touch these files, push small and I will merge around you.
   - Live now (`46c660d`): warm light with ember accents replaces the blue wash; an EEG headset (the team's real prop) replaces the primitive PainSights mannequin; readable title cards; film loops no longer flicker (hysteresis, still underneath, at most two playing); `RiggedAvatar` keeps a textured character's own materials.
 
+- Claude, Dec 13 08:12, Ujjawal's call: the hero is BLUE like the reel, not orange (core, floor glow, rings, hero accents). Both tunnel builders are switching it now; CLAUDE.md records it. The character is Ujjawal himself from his approved image; first work-in-progress render shown to him (real MakeHuman mesh with shirt, belt, flared trousers, sneakers, watch; hair, face, skin tone, woven trim and animation still to come). It ships to `public/models/human-guide.glb` after review.
+
 ## Open items handed over by Codex (checklist)
 - [x] Five-study count everywhere (home intro, page metadata, `useHead`).
 - [ ] Remove the Superpowr research-plan placeholder participant counts.

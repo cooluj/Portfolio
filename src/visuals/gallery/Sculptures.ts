@@ -12,12 +12,12 @@ export function createSculpture(index: number, surface: Surface): Sculpture {
   const chrome = surface(0xbbb6b1, 0.92, 0.22);
   const animations: ((time: number, open: number) => void)[] = [];
   if (index === 0) {
-    const center = mesh(new T.IcosahedronGeometry(0.22, 1), surface(0xb5a2ff, 0.7, 0.2, 0x24203a), group, 0, 0.4);
+    const center = mesh(new T.IcosahedronGeometry(0.22, 1), surface(0x9dbaff, 0.7, 0.2, 0x0c1a3a), group, 0, 0.4);
     for (let i = 0; i < 7; i++) {
       const a = i / 7 * Math.PI * 2;
       const endpoint = new T.Vector3(Math.cos(a) * 0.7, 0.4 + Math.sin(a) * 0.45, Math.sin(a * 2) * 0.3);
-      mesh(new T.SphereGeometry(0.075, 12, 8), i % 2 ? chrome : surface(0x8c6dff, 0.35, 0.3, 0x20104a), group, endpoint.x, endpoint.y, endpoint.z);
-      const line = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(0, 0.4, 0), endpoint]), new T.LineBasicMaterial({ color: 0x8873bd, transparent: true, opacity: 0.6 })); group.add(line);
+      mesh(new T.SphereGeometry(0.075, 12, 8), i % 2 ? chrome : surface(0x3f7dff, 0.35, 0.3, 0x0a1d4a), group, endpoint.x, endpoint.y, endpoint.z);
+      const line = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(0, 0.4, 0), endpoint]), new T.LineBasicMaterial({ color: 0x6f8fc9, transparent: true, opacity: 0.6 })); group.add(line);
     }
     animations.push(t => { center.rotation.y = t * 0.35; group.rotation.y = t * 0.1; });
   } else if (index === 1) {
