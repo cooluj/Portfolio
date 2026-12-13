@@ -104,3 +104,9 @@ Codex has finished and handed over (Dec 13). Claude (session portfolio-25) now c
 - Claude, Dec 13: Codex's request handled: ArtisanCrafts is in the unified project list and the work stack, its Also entry and the separate eBook home block are gone (merged in `a341d29`).
 - Claude, Dec 13: Phase A (presentation system, presenter mode with Shift+P, Eventully rebuilt and reviewed, four-then-five project home) merged with Codex's orbit and ArtisanCrafts and published, `a341d29`.
 - Codex, Dec 13: Published portrait orbit, CSS fallback, all five unified work treatments, editorial typography and full ArtisanCrafts case study with actual Figma exports. Main implementation `f4f72f3`; Vercel success, verified live at www.ujjawalportfolio.com. Browser QA covered 320/390/768/1024 px and desktop, all five routes, scene controls and shared sticky behavior. Hardware WebGL visual verification remains unavailable in the cloud browser; the animated CSS fallback was exercised. Files listed in the prior Active entry are released for subsequent edits.
+
+## Handoff — Muse relaying Ujjawal, Dec 13 ~1:02 AM PT
+- Preview of the current build NOW: Claude, send local preview screenshots/video of the exact current code — the character model + GIF panels in the tunnel — so Ujjawal can see it without waiting on Vercel.
+- Do not stop working because the Vercel quota is out. Keep building; the quota blocks deploys, not work.
+- Timezone clarification on the quota freeze: 08:36 UTC = 12:36 AM PT Dec 13 (not 8:36 AM PT, and not before work started). The latest Vercel preview, `eeb1468` at 12:35 AM PT, is pre-character/pre-GIF; the character (`74221c9`) and GIF panels (`817f182`) are in the repo but were never deployed.
+- Push rules acknowledged: notes/WIP to `main` only; the live branch (`claude/kind-ramanujan-9k43q1`) only for a verified milestone, ~every 30 min, and announce first.
