@@ -57,20 +57,31 @@ const FIGURE_LIGHT = /* glsl */`
   #endif
   float avHairM = 0.0;
   float avTrimM = 0.0;
+  float avHiK = 0.0;
   #if defined( FIGURE_OUTFIT ) && defined( USE_MAP )
     avHairM = step( 0.5, vMapUv.x ) * step( vMapUv.x, 0.75 );
     avTrimM = step( 0.755, vMapUv.x );
-    // painted highlight slivers on the hair: kept on the lit side, the base black elsewhere
-    float avHiK = avHairM * smoothstep( 0.03, 0.08, avLum );
-    float avHairLit = smoothstep( -0.05 - avW, -0.05 + avW, avNL );
-    avAlbedo = mix( avAlbedo, vec3( 0.0095, 0.009, 0.013 ), avHiK * ( 1.0 - avHairLit ) );
+    // the painted highlight stripe, one per lock
+    avHiK = avHairM * smoothstep( 0.03, 0.08, avLum );
     avTop *= 1.0 - avHairM;
   #endif
   vec3 avTone = mix( avShade, vec3( 1.06, 1.02, 0.96 ), avLit ) * ( 1.0 + 0.12 * avTop );
-  // the lit side of each hair lock lifts a touch, so the locks read without turning grey
-  avTone *= 1.0 + 0.2 * avLit * avHairM;
   avTone = mix( avTone, vec3( 1.0 ), avEyes * 0.5 );
   vec3 avColor = avAlbedo * ( avTone + avRoom * 0.12 );
+  #if defined( FIGURE_OUTFIT ) && defined( USE_MAP )
+    // hair: two flat tones, a near-black lit side and a cool dark blue shadow (the shell under the
+    // locks always takes the shadow, through its mask), the painted ink edges darker still, and the
+    // highlight stripe, a cool blue-grey on the lit side that drops to a dim blue in shadow so it
+    // never breaks into pieces
+    float avHairLit = smoothstep( 0.12 - avW, 0.12 + avW, avNL );
+    #ifdef FIGURE_AO
+      avHairLit *= avAo;
+    #endif
+    vec3 avHairCol = mix( vec3( 0.0042, 0.0058, 0.02 ), vec3( 0.0125, 0.0125, 0.018 ), avHairLit );
+    avHairCol *= clamp( avLum / 0.0088, 0.3, 1.0 );
+    avHairCol = mix( avHairCol, mix( vec3( 0.016, 0.022, 0.062 ), vec3( 0.1, 0.128, 0.27 ), avHairLit ), avHiK );
+    avColor = mix( avColor, avHairCol, avHairM );
+  #endif
   #if defined( FIGURE_OUTFIT ) && defined( FIGURE_HATCH )
     // a light line tone in the core shadows only (turned well away from the key, or under the
     // collar, the hem and between the legs), drawn on the body so it never swims, and faded to an
