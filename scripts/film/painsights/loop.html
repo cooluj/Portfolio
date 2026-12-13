@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PainSights loop</title>
+<link rel="stylesheet" data-stage-fonts href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=block">
+<script src="../stage.js"></script>
+<script src="shots.js"></script>
+<script src="../director.js"></script>
+</head>
+<body>
+<script>
+/* Hero loop: the PainSights Figma prototype after a scan (a real capture of the team's prototype).
+ * The camera reads each glowing region on the body next to its row in the detected pain list,
+ * with the cursor on that row, then returns exactly to the opening frame. */
+const S = Stage;
+S.init({ width: 1440, height: 900 });
+const D = Director({ w: 1240, pageW: 1722, pageVH: 1107, dsf: 1, host: 'Figma prototype · ', shots: PS.shots, base: '../../../public/' });
+const { cam } = D;
+const B = PS.box.scan;
+const glows = S.union(B.head, B.shoulder, B.chest);
+const home = cam.rect(S.union(glows, B.list, B.report), 0.04, 1.6);
+const z = (region, item) => cam.rect(S.union(region, item), 0.05, 1.55);
+const g1 = z(B.head, B.item0);
+const g2 = z(B.shoulder, B.item1);
+const g3 = z(B.chest, B.item2);
+const drift = (c) => ({ ...c, s: c.s * 1.015 });
+const L = 10;
+D.seg({ id: 's', slug: 'scan', t0: 0, url: 'Scan', xin: 0,
+  cam: (t) => S.k(t, [[0, home], [0.6, home], [2.0, g1, 'expoInOut'], [3.0, drift(g1), 'linear'], [4.2, g2, 'expoInOut'], [5.2, drift(g2), 'linear'], [6.4, g3, 'expoInOut'], [7.4, drift(g3), 'linear'], [9.2, home, 'expoInOut']]) });
+const rest = [B.list.x + 190, B.list.y + B.list.h + 70];
+const row = (r) => [r.x + 150, r.y + 34];
+D.cursorIn(-1, [0, 0]);
+D.move(0.0, 's', rest, 'linear', 0.01);
+D.move(0.6, 's', rest, 'linear', 0.01);
+D.move(2.1, 's', row(B.item0), 'expoInOut', 1.4);
+D.move(3.0, 's', row(B.item0), 'linear', 0.01);
+D.move(4.3, 's', row(B.item1), 'expoInOut', 1.2);
+D.move(5.2, 's', row(B.item1), 'linear', 0.01);
+D.move(6.5, 's', row(B.item2), 'expoInOut', 1.2);
+D.move(7.4, 's', row(B.item2), 'linear', 0.01);
+D.move(9.3, 's', rest, 'expoInOut', 1.8);
+D.end(L + 1);
+
+window.__render = (t) => D.render(t % L);
+window.__duration = L;
+window.__ready = S.ready();
+</script>
+</body>
+</html>

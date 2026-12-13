@@ -27,5 +27,15 @@ node scripts/film/render.mjs --scene scripts/film/eventully/loop.html --out publ
 node scripts/film/sheet.mjs public/videos/eventully-film.mp4 /tmp/eventully-film-sheet.png
 ```
 
+## Re-render the Superpowr film
+
+Built only from captures and Figma frames already in `public/images/` (the live site is not reachable from here).
+
+```sh
+bash scripts/film/superpowr/prep.sh   # upscales the 450 px capture of the original homepage once
+node scripts/film/render.mjs --scene scripts/film/superpowr/film.html --out public/videos/superpowr-film --duration 52.6 --poster 14
+node scripts/film/render.mjs --scene scripts/film/superpowr/loop.html --out public/videos/superpowr-loop --duration 10 --poster 3.2
+```
+
 Budgets: desktop at most 8 MB, mobile at most 3 MB; `render.mjs` raises the crf one step at a time
 until a file fits. Then update `src/data/films.ts` (durations, chapter times).

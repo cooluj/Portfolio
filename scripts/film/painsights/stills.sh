@@ -19,3 +19,14 @@ conv() {
 }
 conv "${1:?profile png}" painsights-step-11-profile-scan-required
 conv "${2:?report png}" painsights-step-12-report-flagged-patient
+
+# painsights-scan.webp is a capture of the prototype on a laptop screen, so it carries the
+# laptop's camera notch and rounded screen corners. The film copy paints those device pixels
+# with the header's own white; nothing of the prototype UI is touched.
+if [ ! -e "$OUT/painsights-scan-film.webp" ]; then
+  ffmpeg -nostdin -v error -n -i "$OUT/painsights-scan.webp" -vf "format=rgb24,\
+drawbox=x=418:y=0:w=118:h=22:color=white:t=fill,drawbox=x=0:y=0:w=12:h=12:color=white:t=fill,\
+drawbox=x=942:y=0:w=12:h=12:color=white:t=fill,drawbox=x=0:y=604:w=12:h=12:color=white:t=fill,\
+drawbox=x=942:y=604:w=12:h=12:color=white:t=fill" -c:v libwebp -quality 92 -compression_level 6 "$OUT/painsights-scan-film.webp"
+  echo "painsights-scan-film.webp"
+fi

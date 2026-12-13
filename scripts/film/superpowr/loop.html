@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Superpowr loop</title>
+<link rel="stylesheet" data-stage-fonts href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=block">
+<script src="../stage.js"></script>
+<script src="common.js"></script>
+</head>
+<body>
+<script>
+/* Hero loop: the supplied capture of the original Superpowr homepage wipes to the capture of the
+ * redesigned production homepage, pauses at the midpoint to compare, completes, then wipes back.
+ * Both captures share one camera, so the framing never changes. The last frame equals the first. */
+const S = Stage;
+S.init({ width: 1440, height: 900 });
+const dev = SP.device({ w: 1300 });
+const F = dev.frame;
+const before = dev.layer('before', 'before-4x.webp', 1800, 1124, SP.PAGE_W, 1);
+const after = dev.layer('after', SP.IMG + 'superpowr-landing-after.webp', 1600, 827, 1600, 2);
+const L = 10;
+const tagsAt = (t) => S.seg(t, 1.2, 1.7, 'cubicOut') * (1 - S.seg(t, 4.6, 5.0, 'cubicIn'))
+  + S.seg(t, 6.9, 7.3, 'cubicOut') * (1 - S.seg(t, 8.9, 9.3, 'cubicIn'));
+
+window.__render = (tt) => {
+  const t = ((tt % L) + L) % L;
+  F.set({});
+  dev.hideFx();
+  before.hide();
+  after.hide();
+  // Forward: before -> half -> after. Back: after -> before, one move.
+  const p = S.k(t, [[1.2, 0], [2.6, 0.5, 'expoInOut'], [3.9, 0.5], [5.0, 1, 'expoInOut'], [7.0, 1], [8.8, 0, 'expoInOut']]);
+  if (p <= 0) before.set(dev.home);
+  else if (p >= 1) after.set(dev.home);
+  else dev.wipe(before, after, dev.home, p, tagsAt(t));
+  F.setUrl(p < 0.75 ? 'original homepage' : 'superpowr.ai');
+};
+window.__duration = L;
+window.__ready = S.ready();
+</script>
+</body>
+</html>

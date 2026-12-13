@@ -44,7 +44,7 @@ const mid = (r) => S.center(r);
 
 // ---------- timing (seconds) ----------
 const C = {
-  title: [0.2, 5.6],
+  title: [0.2, 5.25],
   queue: 5.6,
   patient: 11.0,
   scan: 18.2,
@@ -74,7 +74,7 @@ D.seg({ id: 'profile', slug: 'profile', t0: P - 0.15, url: 'Patient profile', xi
 D.move(P + 0.6, 'profile', [1400, 600], 'cubicOut', 0.6);
 D.cursorOut(P + 0.9);
 const scanP = mid(B.profile.scanBtn);
-D.cursorIn(P + 5.0, [1180, 780]);
+D.cursorIn(P + 5.0, [1150, 470]);
 D.move(P + 6.4, 'profile', scanP, 'expoInOut', 1.1);
 D.click(P + 6.75, 'profile', scanP);
 
@@ -94,8 +94,8 @@ D.click(T3 + 6.2, 'ready', startP);
 // ---------- 04 The pain map ----------
 const M = C.map;
 const glows = S.union(B.scan.head, B.scan.shoulder, B.scan.chest);
-const zGlow = cam.rect(glows, 0.1, 1.55);
-const zGlow2 = { ...zGlow, cy: zGlow.cy + 20, s: 1.62 };
+const zGlow = cam.rect(glows, 0.1, 1.42);
+const zGlow2 = { ...zGlow, cy: zGlow.cy + 16, s: 1.48 };
 const zList = cam.rect(S.union(glows, B.scan.list, B.scan.report), 0.04, 1.6);
 D.seg({ id: 'scan', slug: 'scan', t0: M - 0.05, url: 'Scan', xin: 0.8,
   cam: (t) => S.k(t, [[0, cam.at(740, 560, 1.18)], [M + 0.9, cam.at(740, 560, 1.18)], [M + 2.8, zGlow, 'expoInOut'], [M + 5.2, zGlow2, 'linear'], [M + 6.8, zList, 'expoInOut'], [C.report + 0.2, { ...zList, s: zList.s * 1.02 }, 'linear']]) });
@@ -103,10 +103,10 @@ D.move(M + 0.5, 'ready', [startP[0] + 40, startP[1] + 70], 'cubicOut', 0.5);
 D.cursorOut(M + 0.6);
 const itemP = [B.scan.item0.x + 120, B.scan.item0.y + 30];
 const reportP = mid(B.scan.report);
-D.cursorIn(M + 6.4, [1180, 780]);
-D.move(M + 7.5, 'scan', itemP, 'expoInOut', 1.1);
-D.move(M + 7.9, 'scan', itemP, 'linear', 0.01);
-D.move(M + 8.55, 'scan', reportP, 'expoInOut', 0.65);
+D.cursorIn(M + 7.0, [1180, 780]);
+D.move(M + 7.75, 'scan', itemP, 'expoInOut', 0.75);
+D.move(M + 8.05, 'scan', itemP, 'linear', 0.01);
+D.move(M + 8.6, 'scan', reportP, 'expoInOut', 0.55);
 D.click(M + 8.8, 'scan', reportP);
 
 // ---------- 05 The report ----------
@@ -115,9 +115,9 @@ const xc = 861;
 D.seg({ id: 'report', slug: 'report', t0: R - 0.1, url: 'Patient report', xin: 0.55,
   cam: (t) => S.k(t, [
     [0, cam.scroll(0)], [R + 1.1, cam.scroll(0)],
-    [R + 3.0, cam.at(xc, 1600, 1.18), 'expoInOut'], [R + 4.2, cam.at(xc, 1615, 1.2), 'linear'],
-    [R + 6.0, cam.at(xc, 2190, 1.18), 'expoInOut'], [R + 6.9, cam.at(xc, 2205, 1.18), 'linear'],
-    [R + 9.4, cam.at(xc, 3000, 1.12), 'cubicInOut'], [C.close + 1, cam.at(xc, 3060, 1.12), 'linear'],
+    [R + 3.0, cam.at(xc, 1560, 1.06), 'expoInOut'], [R + 4.4, cam.at(xc, 1580, 1.08), 'linear'],
+    [R + 6.1, cam.at(xc, 2280, 1.06), 'expoInOut'], [R + 7.0, cam.at(xc, 2295, 1.06), 'linear'],
+    [R + 9.4, cam.at(xc, 3020, 1.06), 'cubicInOut'], [C.close + 1, cam.at(xc, 3080, 1.06), 'linear'],
   ]) });
 D.move(R + 0.5, 'scan', [reportP[0] - 40, reportP[1] + 80], 'cubicOut', 0.5);
 D.cursorOut(R + 0.4);
@@ -233,15 +233,15 @@ const chapters = [
 
 window.__render = (t) => {
   // Frame: rises in under the title, steps back for the headset insert, leaves before the close.
-  const pin = S.seg(t, 5.0, 6.7, 'expoOut');
+  const pin = S.seg(t, 5.3, 6.9, 'expoOut');
   const back = S.seg(t, ins.a, ins.a + 0.9, 'expoInOut') * (1 - S.seg(t, ins.b - 0.55, ins.b + 0.45, 'expoInOut'));
   const pout = S.seg(t, C.close, C.close + 0.9, 'expoIn');
   D.frame.set({
     dy: (1 - pin) * 150 - pout * 40 + back * 30,
-    dx: back * 230,
+    dx: back * 260,
     rotX: (1 - pin) * 16,
-    scale: 0.9 + pin * 0.1 - pout * 0.06 - back * 0.16,
-    opacity: Math.min(S.clamp(pin * 1.5), 1 - pout) * (1 - back * 0.86),
+    scale: 0.9 + pin * 0.1 - pout * 0.06 - back * 0.2,
+    opacity: Math.min(S.clamp(pin * 1.5), 1 - pout) * (1 - back),
   });
   D.render(t);
   renderInsert(t);

@@ -38,6 +38,25 @@ export const films: Record<string, Film> = {
       { t: 48.1, label: 'Officer tools' },
     ],
   },
+  // Built from captures of the original and redesigned Superpowr homepage and the Figma redesign concept
+  // (scripts/film/superpowr/). The live site cannot be reached from the render machine, so nothing is recorded live.
+  superpowr: {
+    slug: 'superpowr',
+    src: 'videos/superpowr-film.mp4',
+    srcMobile: 'videos/superpowr-film-960.mp4',
+    poster: 'videos/superpowr-film-poster.webp',
+    width: 1440,
+    height: 900,
+    duration: 52.6,
+    caption: 'Built from captures of the original and redesigned homepage and the Figma redesign concept.',
+    chapters: [
+      { t: 3.6, label: 'Before' },
+      { t: 11.0, label: 'After' },
+      { t: 19.6, label: 'Light and dark' },
+      { t: 27.0, label: 'The concept' },
+      { t: 39.0, label: 'The research question' },
+    ],
+  },
 };
 
 // Short seamless loops for autoplay at the top of a case study (no sound, no chapters).
@@ -51,6 +70,17 @@ export const loops: Record<string, Film> = {
     height: 900,
     duration: 10,
     caption: 'Recorded from a local run of the Eventully codebase: the recommendations page, with each match score and the reasons behind it.',
+    chapters: [],
+  },
+  superpowr: {
+    slug: 'superpowr-loop',
+    src: 'videos/superpowr-loop.mp4',
+    srcMobile: 'videos/superpowr-loop-960.mp4',
+    poster: 'videos/superpowr-loop-poster.webp',
+    width: 1440,
+    height: 900,
+    duration: 10,
+    caption: 'Built from captures of the original and redesigned homepage: the original wipes to the redesign and back.',
     chapters: [],
   },
 };

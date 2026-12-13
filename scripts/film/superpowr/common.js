@@ -2,7 +2,7 @@
  *
  * Every picture here is a real capture or a real Figma frame from public/images/:
  *   superpowr-landing-before.webp  the original homepage (450 x 281; before-4x.webp is the same capture
- *                                  upscaled with lanczos so the browser does not smear it; see prep.sh)
+ *                                  upscaled once with a bicubic filter; see prep.sh)
  *   superpowr-landing-after.webp   the redesigned production homepage, light (1600 x 827)
  *   superpowr-dark.webp            the same page in dark mode (1600 x 827)
  *   superpowr-concept-*.webp       the high-fidelity redesign concept, exported from Figma
@@ -25,7 +25,7 @@
   .sp-layer img { position:absolute; left:0; top:0; transform-origin:0 0; display:block; }
   .sp-divider { position:absolute; top:0; width:2px; margin-left:-1px; height:100%; background:#ff6b35; z-index:20; }
   .sp-ring { position:absolute; left:0; top:0; border-radius:50%; border:1.5px solid #ff6b35; z-index:20; pointer-events:none; }
-  .sp-tag { position:absolute; top:16px; z-index:21; font:500 12px/1 'IBM Plex Mono', ui-monospace, monospace; letter-spacing:.06em;
+  .sp-tag { position:absolute; bottom:16px; z-index:21; font:500 12px/1 'IBM Plex Mono', ui-monospace, monospace; letter-spacing:.06em;
     color:#fafafa; background:rgba(10,10,10,.82); padding:8px 11px; border-radius:6px; white-space:nowrap; }
   .sp-cap { position:absolute; z-index:62; overflow:hidden; white-space:nowrap; font-weight:500; letter-spacing:-.012em; line-height:1.25; }
   .sp-cap > span { display:inline-block; }
@@ -97,7 +97,7 @@
     const tagL = S.el('div', 'sp-tag', view, 'Before');
     const tagR = S.el('div', 'sp-tag', view, 'After');
     tagL.style.left = '16px';
-    tagR.style.right = '16px';
+
     const hideFx = () => { divider.style.opacity = '0'; ring.style.opacity = '0'; tagL.style.opacity = '0'; tagR.style.opacity = '0'; };
 
     return {
@@ -115,8 +115,8 @@
         tagR.style.opacity = String(tags);
         // Tags clip with the side they belong to.
         tagL.style.clipPath = `inset(0 ${Math.max(0, 16 + tagL.offsetWidth - x)}px 0 0)`;
-        const rStart = frame.vw - 16 - tagR.offsetWidth;
-        tagR.style.clipPath = `inset(0 0 0 ${Math.max(0, x - rStart)}px)`;
+        // The after tag rides just right of the seam, inside the after side.
+        tagR.style.left = x + 16 + 'px';
       },
       // Circular reveal of `to` from page point (px, py), p in 0..1.
       circle(from, to, cam, p, px, py) {
