@@ -234,7 +234,9 @@ window.__render = (t) => {
     const dx = A * (0.6 * Math.sin(y * 0.31 + TAU * 2 * t / T) + 0.4 * Math.sin(y * 0.093 - TAU * t / T + 1.3));
     const sy = Math.max(0, 2 * HZ - y - 2);
     ctx.drawImage(ctx.canvas, 0, sy, W, 2, dx, y, W, 2);
-    if (dx > 0) ctx.drawImage(ctx.canvas, 0, sy, 2, 2, dx - 2, y, 2, 2);
+    // Fill the sliver the shift uncovers from the edge column, so no pixel survives from an earlier frame.
+    if (dx > 0) ctx.drawImage(ctx.canvas, 0, sy, 1, 2, 0, y, Math.ceil(dx) + 1, 2);
+    else if (dx < 0) ctx.drawImage(ctx.canvas, W - 1, sy, 1, 2, Math.floor(W + dx) - 1, y, Math.ceil(-dx) + 2, 2);
   }
   ctx.globalCompositeOperation = 'multiply';
   ctx.fillStyle = 'rgb(160,178,232)'; ctx.fillRect(0, HZ, W, H - HZ);

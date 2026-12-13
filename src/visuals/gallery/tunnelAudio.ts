@@ -4,7 +4,12 @@
  * case-study window comes to the front.
  *
  * On by default, but nothing exists before the visitor's first click, tap or key press: no AudioContext, no fetch,
- * no warnings. Then it fades in from silence over about three seconds to a low level.
+ * no warnings. Then it fades in from silence over about three seconds to a low level. Moving focus with Tab (or other
+ * navigation keys) does not count, so keyboard visitors can reach the mute control before anything starts.
+ *
+ * Memory: the 5:06 loop is decoded at 22.05 kHz (about 54 MB stereo, half that in mono on phones and low-memory
+ * devices) instead of 44.1 kHz. Nothing audible is lost: the low-pass rests near 1 kHz and opens to at most about 9 kHz.
+ * The encoded file (2.8 MB) is kept for the session, so coming back to the home page does not fetch it again.
  *
  * buildBedGraph is pure (any BaseAudioContext, every change scheduled at a given time), so the same graph renders
  * offline for checking levels. TunnelAudio wires it to the page.
@@ -15,10 +20,14 @@ export type TunnelAct = 'ring' | 'tunnel' | 'gallery';
 export const BED_URL = `${import.meta.env.BASE_URL}audio/roi-instrumental-loop.m4a`;
 
 /**
- * Master gain at full level. The file sits near -20 LUFS with peaks near -4.5 dBFS, so this lands the bed around
- * -29 LUFS with true peaks near -14 dBFS (see the offline check).
+ * Master gain at full level. The file sits near -20 LUFS with peaks near -4.5 dBFS; after the band-pass this lands
+ * the bed around -29 LUFS with true peaks under -12 dBFS (see the offline check).
  */
 export const BED_LEVEL = 0.32;
+/** Sample rate the context asks for: enough for a bed that is low-passed at rest, and half the memory of 44.1 kHz. */
+export const CONTEXT_RATE = 22050;
+/** Crossfade baked into the decoded copy where the loop wraps, in seconds, so the seam is continuous. */
+export const SEAM = 0.02;
 /** Fade in from silence when sound starts or is turned back on, in seconds. */
 export const FADE_IN = 3;
 /** Fade out when muted or the tab is hidden, in seconds. */
@@ -26,10 +35,15 @@ export const FADE_OUT = 0.5;
 /** Past the hero (About and below) the bed drops to about half. */
 export const AWAY_LEVEL = 0.5;
 
-/** Low-pass resting point per act, in Hz: a hum outside, a touch more open in the tunnel. */
-const CUTOFF: Record<TunnelAct, number> = { ring: 340, tunnel: 520, gallery: 430 };
-/** Fully open, at a fast scroll. */
+/**
+ * Low-pass resting point per act, in Hz: muffled, as if through a wall, but the song stays recognizable on laptop and
+ * phone speakers. A touch more open in the tunnel.
+ */
+const CUTOFF: Record<TunnelAct, number> = { ring: 900, tunnel: 1300, gallery: 1100 };
+/** Fully open, at a fast scroll (capped below the context's Nyquist frequency). */
 const OPEN = 11000;
+/** A gentle high-pass under everything, to calm the kick's sub and keep peaks down. */
+const LOW_CUT = 80;
 
 export type BedGraph = {
   /** Fade the master from wherever it is to on (1) or off (0), starting at `at`. */
@@ -47,23 +61,67 @@ export type BedGraph = {
 };
 
 function hold(p: AudioParam, at: number) {
-  // Freeze the param at its value at `at`, so a new ramp starts from where it is (Firefox lacks cancelAndHoldAtTime).
+  // Freeze the param at its value at `at`, for setTargetAtTime, which starts from the value at its start time
+  // (Firefox lacks cancelAndHoldAtTime).
   if (typeof p.cancelAndHoldAtTime === 'function') p.cancelAndHoldAtTime(at);
   else { const v = p.value; p.cancelScheduledValues(at); p.setValueAtTime(v, at); }
 }
 
-/** An ease-in that stays near silence for the first half second and lands flat: smoothstep to the power 1.5. */
-export function fadeShape(x: number) {
-  const s = x * x * (3 - 2 * x);
-  return s ** 1.5;
+/**
+ * Pin a param at `value` at time `at`, so a linear ramp that follows starts there. cancelAndHoldAtTime alone is not
+ * enough: when nothing is mid-ramp at `at` it adds no point, and the next ramp would run from the end of the last one,
+ * seconds earlier, which turns a half-second fade into a cut.
+ */
+function anchor(p: AudioParam, at: number, value: number) {
+  if (typeof p.cancelAndHoldAtTime === 'function') p.cancelAndHoldAtTime(at);
+  else p.cancelScheduledValues(at);
+  p.setValueAtTime(value, at);
 }
 
-export function buildBedGraph(ctx: BaseAudioContext, buffer: AudioBuffer, act: TunnelAct = 'ring', at = ctx.currentTime): BedGraph {
+/** Rises evenly in decibels (about -47 dB a sixth of the way in, -18 dB at half, -5 dB at five sixths) and lands flat. */
+export function fadeShape(x: number) {
+  return Math.min(1, Math.max(0, x)) ** 3;
+}
+
+/** Segments for the fade-in: short linear ramps along the curve, so a mute can cut in anywhere. */
+const FADE_STEPS = 24;
+
+/**
+ * Prepare a decoded copy of the loop for playback, in place where it can. With `mono`, folds it to one channel (half
+ * the memory). Then crossfades the last SEAM seconds into the first, equal power, and returns the loop start: playback
+ * wraps from the end to just after that blended head, so the seam is continuous and nothing repeats.
+ */
+export function prepareLoop(ctx: BaseAudioContext, decoded: AudioBuffer, mono = false): { buffer: AudioBuffer; loopStart: number } {
+  let buffer = decoded;
+  if (mono && decoded.numberOfChannels > 1) {
+    buffer = ctx.createBuffer(1, decoded.length, decoded.sampleRate);
+    const out = buffer.getChannelData(0);
+    const n = decoded.numberOfChannels;
+    for (let c = 0; c < n; c++) {
+      const src = decoded.getChannelData(c);
+      for (let i = 0; i < out.length; i++) out[i] += src[i] / n;
+    }
+  }
+  const len = buffer.length;
+  const seam = Math.min(Math.round(SEAM * buffer.sampleRate), Math.floor(len / 4));
+  if (seam < 2) return { buffer, loopStart: 0 };
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const d = buffer.getChannelData(c);
+    const tail = len - seam;
+    for (let i = 0; i < seam; i++) {
+      const x = ((i + 0.5) / seam) * (Math.PI / 2);
+      d[tail + i] = d[tail + i] * Math.cos(x) + d[i] * Math.sin(x);
+    }
+  }
+  return { buffer, loopStart: seam / buffer.sampleRate };
+}
+
+export function buildBedGraph(ctx: BaseAudioContext, buffer: AudioBuffer, act: TunnelAct = 'ring', at = ctx.currentTime, loopStart = 0): BedGraph {
   const nodes: AudioNode[] = [];
   const node = <N extends AudioNode>(n: N) => { nodes.push(n); return n; };
   const gain = (v: number) => { const g = node(ctx.createGain()); g.gain.value = v; return g; };
 
-  // loop -> low-pass -> near/away -> master -> out
+  // loop -> high-pass -> low-pass -> near/away -> master -> out
   const master = gain(0);
   master.connect(ctx.destination);
   const near = gain(1);
@@ -71,10 +129,15 @@ export function buildBedGraph(ctx: BaseAudioContext, buffer: AudioBuffer, act: T
   const filter = node(ctx.createBiquadFilter());
   filter.type = 'lowpass'; filter.Q.value = 0.7; filter.frequency.setValueAtTime(CUTOFF[act], at);
   filter.connect(near);
+  const lowCut = node(ctx.createBiquadFilter());
+  lowCut.type = 'highpass'; lowCut.Q.value = 0.6; lowCut.frequency.value = LOW_CUT;
+  lowCut.connect(filter);
+  const open = Math.min(OPEN, ctx.sampleRate * 0.42);
 
   const bed = node(ctx.createBufferSource());
   bed.buffer = buffer; bed.loop = true;
-  bed.connect(filter);
+  if (loopStart > 0) { bed.loopStart = loopStart; bed.loopEnd = buffer.duration; }
+  bed.connect(lowCut);
 
   // Bells: a short, dark echo so they bloom a little, then straight into the master next to the music.
   const bells = gain(1);
@@ -90,15 +153,30 @@ export function buildBedGraph(ctx: BaseAudioContext, buffer: AudioBuffer, act: T
   let opened = 0;
   const rest = () => CUTOFF[current];
 
+  // The master's schedule, kept here so a new fade starts from the exact level at its start time (also offline,
+  // where AudioParam.value does not follow the timeline).
+  let fade = { t0: at, dur: 0, from: 0, to: 0, curve: false };
+  const levelAt = (t: number) => {
+    const { t0, dur, from, to, curve } = fade;
+    if (t <= t0) return from;
+    if (t >= t0 + dur) return to;
+    const x = (t - t0) / dur;
+    if (!curve) return from + (to - from) * x;
+    const i = Math.min(FADE_STEPS - 1, Math.floor(x * FADE_STEPS));
+    const a = fadeShape(i / FADE_STEPS), b = fadeShape((i + 1) / FADE_STEPS);
+    return from + (to - from) * (a + (b - a) * (x * FADE_STEPS - i));
+  };
+
   return {
     fadeTo(target, t, dur = target ? FADE_IN : FADE_OUT) {
       const p = master.gain;
-      const from = Math.min(p.value, BED_LEVEL);
-      hold(p, t);
+      const from = Math.min(levelAt(t), BED_LEVEL);
+      const to = target ? BED_LEVEL : 0;
+      anchor(p, t, from);
+      fade = { t0: t, dur, from, to, curve: !!target };
       if (!target) { p.linearRampToValueAtTime(0, t + dur); return; }
       // Short linear segments along the curve: unlike setValueCurveAtTime, a mute in the middle can cut in anywhere.
-      const steps = 24;
-      for (let i = 1; i <= steps; i++) p.linearRampToValueAtTime(from + (BED_LEVEL - from) * fadeShape(i / steps), t + (dur * i) / steps);
+      for (let i = 1; i <= FADE_STEPS; i++) p.linearRampToValueAtTime(from + (to - from) * fadeShape(i / FADE_STEPS), t + (dur * i) / FADE_STEPS);
     },
     setAct(next, t) {
       if (next === current) return;
@@ -111,7 +189,7 @@ export function buildBedGraph(ctx: BaseAudioContext, buffer: AudioBuffer, act: T
       const s = Math.min(1, Math.max(0, speed));
       opened = s;
       // Exponential in pitch, so a little speed already lifts the hum and a fast flick opens it all the way.
-      const f = rest() * (OPEN / rest()) ** s;
+      const f = rest() * (open / rest()) ** s;
       hold(filter.frequency, t); filter.frequency.setTargetAtTime(f, t, s > 0 ? 0.12 : 0.7);
     },
     setNear(isNear, t) {
@@ -144,6 +222,20 @@ export function buildBedGraph(ctx: BaseAudioContext, buffer: AudioBuffer, act: T
 export type SoundState = 'waiting' | 'loading' | 'playing' | 'muted' | 'error';
 
 const ACTIVATION = ['pointerdown', 'keydown', 'touchend', 'click'] as const;
+
+/** Keys that only move focus, scroll or modify: they do not start the sound, so Tab can reach the mute control first. */
+const NAV_KEYS = new Set(['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End']);
+
+/** The encoded file, kept for the session once fetched (decodeAudioData takes a copy each time). */
+let encoded: ArrayBuffer | null = null;
+
+/** Phones and low-memory devices get a mono copy of the loop. */
+function lowMemory() {
+  try {
+    const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+    return (typeof mem === 'number' && mem <= 4) || window.matchMedia('(pointer: coarse)').matches;
+  } catch { return false; }
+}
 
 /**
  * The page side. Starts on the first user activation unless muted; runs while not muted and the tab is visible;
@@ -196,6 +288,7 @@ export class TunnelAudio {
   private onActivate = (e: Event) => {
     if (this.muted || this.disposed) return;
     if (this.skip && e.target instanceof Element && e.target.closest(this.skip)) return;
+    if (e.type === 'keydown' && NAV_KEYS.has((e as KeyboardEvent).key)) return;
     // Only a real activation lets audio start; checking first keeps the browser from warning about a blocked context.
     const ua = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
     if (ua && !ua.isActive) return;
@@ -217,7 +310,7 @@ export class TunnelAudio {
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) { this.disarm(); this.emit('error'); return false; }
     let ctx: AudioContext;
-    try { ctx = new Ctor({ latencyHint: 'playback', sampleRate: 44100 }); }
+    try { ctx = new Ctor({ latencyHint: 'playback', sampleRate: CONTEXT_RATE }); }
     catch { try { ctx = new Ctor({ latencyHint: 'playback' }); } catch { this.disarm(); this.emit('error'); return false; } }
     this.ctx = ctx;
     this.listen();
@@ -231,16 +324,21 @@ export class TunnelAudio {
     const abort = new AbortController();
     this.abort = abort;
     try {
-      const res = await fetch(BED_URL, { signal: abort.signal });
-      if (!res.ok) throw new Error(String(res.status));
-      const data = await res.arrayBuffer();
-      const buffer = await new Promise<AudioBuffer>((resolve, reject) => {
+      if (!encoded) {
+        const res = await fetch(BED_URL, { signal: abort.signal });
+        if (!res.ok) throw new Error(String(res.status));
+        encoded = await res.arrayBuffer();
+      }
+      if (this.disposed || this.ctx !== ctx) return;
+      const data = encoded.slice(0);
+      const decoded = await new Promise<AudioBuffer>((resolve, reject) => {
         // The callback form also works in older Safari, where decodeAudioData does not return a promise.
         const p = ctx.decodeAudioData(data, resolve, reject);
         if (p && typeof p.catch === 'function') p.catch(reject);
       });
       if (this.disposed || this.ctx !== ctx) return;
-      this.graph = buildBedGraph(ctx, buffer, this.readAct());
+      const { buffer, loopStart } = prepareLoop(ctx, decoded, lowMemory());
+      this.graph = buildBedGraph(ctx, buffer, this.readAct(), ctx.currentTime, loopStart);
       this.graph.setNear(this.near, ctx.currentTime);
       this.lastWindow = this.readWindow();
       this.running = false;

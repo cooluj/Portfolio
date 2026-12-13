@@ -10,8 +10,7 @@ export const ROI_SPOTIFY_TRACK_ID = '';
 export const roi = {
   title: 'Roi',
   artist: 'Videoclub',
-  /** His words, kept plain. */
-  line: 'A song I keep coming back to.',
+  // No first-person line until Ujjawal gives one in his own words.
   /** What plays on the page. */
   note: 'Playing here as an instrumental, slowed and reverbed.',
   search: 'https://open.spotify.com/search/Roi%20Videoclub',

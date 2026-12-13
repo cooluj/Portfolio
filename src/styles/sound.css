@@ -12,12 +12,16 @@
 .ts-stick { position: sticky; top: 0; height: 100svh; min-height: 600px; }
 .ts-bar, .ts-roi { pointer-events: auto; }
 
-.ts-bar { position: absolute; top: var(--ts-top); right: var(--ts-x); display: flex; border: 1px solid var(--ts-frame); border-radius: 3px; background: #05060ae6; }
-.ts-btn { display: inline-flex; align-items: center; gap: 0.55rem; color: var(--ts-soft); font: 0.7rem var(--mono); padding: 0 0.9rem; min-height: 36px; transition: color 200ms, box-shadow 200ms; }
+.ts-bar { position: absolute; top: var(--ts-top); right: var(--ts-x); display: flex; box-sizing: border-box; min-width: var(--ts-hud-w, 0); border: 1px solid var(--ts-frame); border-radius: 3px; background: #05060ae6; }
+.ts-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem; color: var(--ts-soft); font: 0.7rem var(--mono); padding: 0 0.8rem; min-height: 36px; white-space: nowrap; transition: color 200ms, box-shadow 200ms; }
+/* "on" and "off" take the same room, so the row does not shift when it is muted. */
+.ts-state { display: inline-block; min-width: 3ch; margin-left: -0.15rem; }
+.ts-roi-btn { flex: 1 0 auto; }
 .ts-bar .ts-btn + .ts-btn { border-left: 1px solid var(--ts-rule); }
 .ts-btn:hover { color: var(--ts-ink); }
 .ts-btn[aria-pressed='true'], .ts-btn[aria-expanded='true'] { color: var(--ts-ink); box-shadow: inset 0 -2px var(--ts-accent); }
-.ts-btn:disabled { color: var(--ts-dim); cursor: default; }
+.ts-sound[data-error] { color: var(--ts-dim); }
+.ts-sound[data-error]:hover { color: var(--ts-ink); }
 .ts-dock :focus-visible { outline: 2px solid var(--ts-accent-hi); outline-offset: 4px; border-radius: 2px; }
 
 /* A three-bar level: flat when off or not started yet, a slow breathing while the song plays. */
@@ -57,8 +61,7 @@
 .ts-roi-kicker { font: 0.64rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ts-accent-hi); }
 .ts-roi-title { margin-top: 0.35rem; font: 500 1.6rem/1.05 var(--sans); letter-spacing: -0.04em; color: var(--ts-ink); }
 .ts-roi-title span { color: var(--ts-soft); }
-.ts-roi-line { margin-top: 0.45rem; font-size: 0.9rem; color: var(--ts-soft); }
-.ts-roi-note { margin-top: 0.35rem; font: 0.68rem/1.5 var(--mono); color: var(--ts-dim); }
+.ts-roi-note { margin-top: 0.5rem; font: 0.68rem/1.5 var(--mono); color: var(--ts-dim); }
 .ts-roi-embed { display: block; margin-top: 0.8rem; border: 0; border-radius: 8px; background: #0b0f18; }
 .ts-roi-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 0.7rem; }
 .ts-roi-link { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 40px; font-size: 0.86rem; color: var(--ts-ink); border-bottom: 1px solid var(--ts-accent); transition: color 200ms, border-color 200ms; }
@@ -72,7 +75,7 @@
 @media (max-width: 650px) {
   /* The hero's row drops under the name on phones and starts at the left; this one follows under it. */
   .ts-dock { --ts-hd: 3.5rem; --ts-x: 1.5rem; --ts-top: calc(var(--ts-hd) + 1.6rem + 1rem + 0.6rem + 38px + 0.5rem); }
-  .ts-bar { left: var(--ts-x); right: auto; }
+  .ts-bar { left: var(--ts-x); right: auto; min-width: 0; }
   .ts-btn { font-size: 0.62rem; padding: 0 0.7rem; }
   .ts-roi { left: var(--ts-x); right: var(--ts-x); width: auto; }
   .hm-hero-wrap:has(.gallery-hero[data-mode='still']) .ts-dock { --ts-x: 1.25rem; --ts-top: calc(var(--ts-hd) + 1rem + 2.2rem); }

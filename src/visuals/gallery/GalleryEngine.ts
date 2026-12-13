@@ -562,12 +562,12 @@ export class GalleryEngine {
         amount = (1 - smooth(7, 9.8, d)) * smooth(1.5, 2.1, d);
         if (amount > 0.002) {
           const pass = 1 - smooth(2.1, 5.2, d);
-          pose.position.set(mobile ? 0 : 0.18 * (1 - pass), 0.22 + pass * pass * 0.8, zw).add(this.tunnelOrigin);
+          pose.position.set(mobile ? 0 : 0.18 * (1 - pass), 0.22 + pass * pass * 0.5, zw).add(this.tunnelOrigin);
           pose.quaternion.setFromEuler(new T.Euler(0.04 + pass * 0.14, mobile ? 0 : -0.1, this.fly.roll + 0.035));
           // Never wider than the view: half of it on a laptop, 86% on a phone (measured where the window is fullest).
-          const fit = (mobile ? 0.86 : 0.55) * 2 * Math.max(d, 4.4) * tanH;
+          const fit = (mobile ? 0.86 : 0.55) * 2 * Math.max(d, 4.8) * tanH;
           pose.width = Math.min(3.2, fit) * (0.5 + 0.5 * (1 - smooth(6.5, 9.8, d)));
-          alpha = smooth(0, 0.35, amount) * smooth(2.9, 4.4, d);
+          alpha = smooth(0, 0.35, amount) * smooth(3.4, 4.8, d);
           if (amount * alpha > wallDim) { wallDim = amount * alpha; wallZ = zw; }
         }
       }
