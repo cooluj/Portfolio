@@ -34,11 +34,12 @@ def landmarks(ctx):
 
 
 def hairline_z(lm, x, y):
-    """Height of the hairline around the head (front high, over the ears, low at the nape)."""
+    """Height of the hairline around the head (front high, over the ears, low at the nape). It
+    runs in a soft M across the forehead (no widow's peak) and comes down at the temples."""
     phi = np.abs(np.arctan2(x, -(y - lm["yc"])))  # 0 front, pi back
     ez = lm["eye_z"]
-    pts = np.array([0.0, 0.55, 1.05, 1.45, 1.9, 2.4, math.pi])
-    zs = np.array([0.062, 0.058, 0.045, 0.030, 0.006, -0.040, -0.062]) + ez
+    pts = np.array([0.0, 0.32, 0.55, 0.80, 1.05, 1.45, 1.9, 2.4, math.pi])
+    zs = np.array([0.059, 0.062, 0.054, 0.044, 0.038, 0.024, 0.004, -0.040, -0.062]) + ez
     return np.interp(phi, pts, zs)
 
 

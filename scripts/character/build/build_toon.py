@@ -64,7 +64,27 @@ def project(tree, pts_xz, lift=0.0):
     return out
 
 
-def face_features(ctx, eyes_co, eyes_faces):
+def eye_uv_fit(eyes):
+    """A linear map from a point on the front of each eyeball (x, z) to its place on the eye sheet
+    (pixels of the eye box), so the painted eye can be fitted to the real lid opening."""
+    co = np.asarray(eyes.co)
+    x0, y0, x1, y1 = TX.EYE_BOX
+    uv = {}
+    for f, fu in zip(eyes.faces, eyes.uvs):
+        for v, t in zip(f, fu):
+            uv.setdefault(v, ((t[0] - x0) / (x1 - x0), (t[1] - y0) / (y1 - y0)))
+    idx = np.array(sorted(uv))
+    U, P = np.array([uv[i] for i in idx]), co[idx]
+    fits = {}
+    for s, side in ((1, "l"), (-1, "r")):
+        m = np.sign(P[:, 0]) == s
+        front = m & (P[:, 1] < np.percentile(P[m, 1], 30))
+        A = np.c_[P[front, 0], P[front, 2], np.ones(front.sum())]
+        fits[side] = (np.linalg.lstsq(A, U[front, 0], rcond=None)[0], np.linalg.lstsq(A, U[front, 1], rcond=None)[0])
+    return fits
+
+
+def face_features(ctx, eyes_co, eyes_faces, eye_fit):
     co = ctx["co"][:mh.BODY_VERTS]
     faces = [vi for g, vi, _ in ctx["faces"] if g == "body"]
     bt = front_tree(co, faces)
@@ -95,53 +115,55 @@ def face_features(ctx, eyes_co, eyes_faces):
         hgt = max(0.006, float((up[:, 1] - lo[:, 1]).max()))
         ix, iz = up[0]
         ox, oz = up[-1]
-        # structural shadows first (under the paint): the eye socket between brow and crease, and
-        # the hard wedge under the cheekbone
+        # the eye itself is painted on the eyeball, fitted to this opening (see textures.eye_sheet)
+        cu, cvv = eye_fit[side]
+        to_sheet = lambda P: [(float(cu @ (x, z, 1.0)) * 256.0, float(cvv @ (x, z, 1.0)) * 256.0) for x, z in P]
+        feat[f"eye_{side}"] = dict(kind="eye", up=to_sheet(up), lo=to_sheet(lo))
+        # a soft socket shadow between the lid and the brow (structure, under the ink)
         sock = [(x, z + 0.0035) for x, z in up[::3]]
         sock += [(ox + s * 0.006, oz + 0.006), (ox + s * 0.004, top + 0.0105), (s * 0.028, top + 0.0125),
                  (ix + s * 0.001, top + 0.0095), (ix - s * 0.002, iz + 0.004)]
-        feat[f"socket_{side}"] = dict(kind="poly", pts=project(bt, sock), color=(112, 56, 44), alpha=0.5)
-        # a short tick under the cheekbone (a long line here read as a crease or a scar)
+        feat[f"socket_{side}"] = dict(kind="poly", pts=project(bt, sock), color=(112, 56, 44), alpha=0.32)
+        # one short tick under the cheekbone
         feat[f"cheek_{side}"] = dict(kind="line", pts=project(bt, [(s * 0.055, E - 0.031), (s * 0.050, E - 0.040)]),
                                      w0=1.0, wmid=2.6, w1=0.8, color=(110, 56, 36), alpha=0.7)
-        # the upper lid: a filled ink shape a good quarter of the eye's height, thickest past the
-        # middle, ending in a sharp wing beyond the outer corner
-        # (every point sits on the lid skin, just above the opening: a ray through the opening would
-        # miss the eyeball and land deep in the socket)
-        lid_lo = [(x, z + 0.0004) for x, z in up]
+        # the upper lid: one heavy ink shape along the opening, thin at the inner corner, thickest
+        # past the middle, then kicking up into a sharp outer wing (no lash flicks: a man's eye
+        # in this style is a heavy, angled lid line). Every point sits on the lid skin just above the
+        # opening: a ray through the opening would miss the eyeball and land deep in the socket.
+        # (the lower edge hugs the opening, so no sliver of lid rim shows between this ink and the
+        # ink painted on the eyeball)
+        lid_lo = [(x, z + 0.0003) for x, z in up]
         lid_hi = []
         for i, (x, z) in enumerate(up):
             f = i / max(1, n - 1)
-            th = 0.0022 + 0.0040 * math.sin(math.pi * min(1.0, f * 1.12)) + 0.0022 * f
+            th = 0.0018 + 0.0020 * math.sin(math.pi * min(1.0, f * 1.1)) + 0.0026 * f
             lid_hi.append((x, z + th))
-        # the lid shape runs on past the opening's outer corner into a thick, sharp wing, so the eye
-        # reads larger than the mesh opening and survives being drawn small
-        wing = [(ox + s * 0.0020, oz - 0.0002), (ox + s * 0.0060, oz + 0.0010), (ox + s * 0.0125, oz + 0.0050)]
-        lid = lid_lo + wing + [(ox + s * 0.0055, lid_hi[-1][1] + 0.0008)] + lid_hi[::-1]
-        feat[f"lid_{side}"] = dict(kind="poly", pts=project(bt, lid), color=(12, 6, 8), alpha=1.0)
-        # three lash clumps flicking up and out from the outer third of the lid
-        for k, (f, ln, ang) in enumerate(((0.80, 0.0040, 0.55), (0.95, 0.0055, 0.30))):
-            j = min(n - 1, int(f * (n - 1)))
-            bx, bz = lid_hi[j]
-            j2 = min(n - 1, j + max(2, n // 6))
-            bx2, bz2 = lid_hi[j2]
-            tipx, tipz = bx + s * ln * math.cos(ang) + s * 0.002, bz + ln * math.sin(ang)
-            feat[f"lash_{side}{k}"] = dict(kind="poly", pts=project(bt, [(bx, bz - 0.0008), (bx2, bz2 - 0.0008),
-                                                                          (tipx, tipz)]),
-                                           color=(12, 6, 8), alpha=1.0)
+        wing = [(ox + s * 0.0020, oz - 0.0002), (ox + s * 0.0065, oz + 0.0016), (ox + s * 0.0120, oz + 0.0060)]
+        lid = lid_lo + wing + [(ox + s * 0.0050, lid_hi[-1][1] + 0.0006)] + lid_hi[::-1]
+        # the lid's lower edge is carried 1.2 mm further down in texture space (same place round the
+        # head, lower on it), so the lid rim that turns into the opening is inked too
+        rim_pts = [p - np.array([0.0, 0.0, 0.0012]) for p in project(bt, lid_lo)]
+        rest = project(bt, wing + [(ox + s * 0.0050, lid_hi[-1][1] + 0.0006)] + lid_hi[::-1])
+        feat[f"lid_{side}"] = dict(kind="poly", pts=rim_pts + rest, color=(12, 6, 8), alpha=1.0)
         # lid crease, a clean line following the lid
-        cr = [(x, z + hgt * 0.62 + 0.0012 * math.sin(math.pi * i / max(1, n - 1))) for i, (x, z) in enumerate(up)][n // 6::2]
-        feat[f"crease_{side}"] = dict(kind="line", pts=project(bt, cr), w0=1.5, wmid=4.0, w1=2.5, alpha=0.9,
+        cr = [(x, z + hgt * 0.62 + 0.0012 * math.sin(math.pi * i / max(1, n - 1))) for i, (x, z) in enumerate(up)][n // 5::2]
+        feat[f"crease_{side}"] = dict(kind="line", pts=project(bt, cr), w0=1.2, wmid=3.4, w1=2.0, alpha=0.85,
                                       color=(40, 18, 14))
-        # heavy lower lid stroke on the outer half, meeting the wing
-        ll = [(x, z - 0.0007) for x, z in lo[n // 2::2]] + [(ox + s * 0.002, oz - 0.0004)]
-        feat[f"lower_{side}"] = dict(kind="line", pts=project(bt, ll), w0=1.5, wmid=8.0, w1=4.0, color=(20, 10, 10))
-        # brow: thick and angular, low over the eye, square at the inner end, a hard peak two thirds out
-        b_lo = [(s * 0.008, top + 0.0058), (s * 0.020, top + 0.0066), (s * 0.035, top + 0.0074),
-                (s * 0.047, top + 0.0056), (s * 0.057, top + 0.0022)]
-        b_hi = [(s * 0.059, top + 0.0046), (s * 0.047, top + 0.0124), (s * 0.035, top + 0.0160),
-                (s * 0.020, top + 0.0146), (s * 0.008, top + 0.0140)]
+        # a hard tick for the lower lid, under the outer third, meeting the wing
+        ll = [(x, z - 0.0007) for x, z in lo[(3 * n) // 5::2]] + [(ox + s * 0.0018, oz - 0.0004)]
+        feat[f"lower_{side}"] = dict(kind="line", pts=project(bt, ll), w0=1.0, wmid=5.5, w1=3.0, color=(20, 10, 10))
+        # brow: a tapered wedge, low and heavy at the inner end (which dips toward the nose), rising
+        # to a hard peak two thirds out and tapering to a point over the outer corner
+        b_lo = [(s * 0.0075, top + 0.0036), (s * 0.016, top + 0.0060), (s * 0.030, top + 0.0086),
+                (s * 0.042, top + 0.0094), (s * 0.052, top + 0.0068), (s * 0.060, top + 0.0030)]
+        b_hi = [(s * 0.061, top + 0.0042), (s * 0.050, top + 0.0120), (s * 0.040, top + 0.0160),
+                (s * 0.026, top + 0.0150), (s * 0.014, top + 0.0128), (s * 0.0085, top + 0.0108)]
         feat[f"brow_{side}"] = dict(kind="poly", pts=project(bt, b_lo + b_hi), color=(14, 9, 9), alpha=1.0)
+        # a short crease mark between the brows, either side of the centre
+        feat[f"glabella_{side}"] = dict(kind="line", pts=project(bt, [(s * 0.0030, top + 0.0040),
+                                                                      (s * 0.0024, top + 0.0105)]),
+                                        w0=1.0, wmid=2.2, w1=0.8, color=(84, 40, 28), alpha=0.75)
         # nostril tick
         nz = zs + 0.0128
         feat[f"nostril_{side}"] = dict(kind="line", pts=project(bt, [(s * 0.0055, nz - 0.0004), (s * 0.0095, nz + 0.0012),
@@ -151,13 +173,28 @@ def face_features(ctx, eyes_co, eyes_faces):
         # mouth corners: a short tick turning up, for a confident set
         feat[f"corner_{side}"] = dict(kind="line", pts=project(bt, [(s * 0.0215, zs + 0.0026), (s * 0.0242, zs + 0.0046)]),
                                       w0=3.0, w1=1.0, color=(58, 24, 22), alpha=0.9)
-        # neck cords and collarbones
-        feat[f"neck_{side}"] = dict(kind="line", pts=project(bt, [(s * 0.042, 1.545), (s * 0.030, 1.515),
-                                                                  (s * 0.012, 1.478)]),
-                                    w0=1.0, wmid=2.6, w1=1.0, alpha=0.35, color=(96, 52, 32))
-        feat[f"clav_{side}"] = dict(kind="line", pts=project(bt, [(s * 0.010, 1.448), (s * 0.040, 1.456),
-                                                                  (s * 0.070, 1.464)]),
-                                    w0=1.0, wmid=3.5, w1=1.0, alpha=0.5, color=(96, 52, 32))
+        # one clean collarbone tick per side
+        feat[f"clav_{side}"] = dict(kind="line", pts=project(bt, [(s * 0.016, 1.450), (s * 0.034, 1.455),
+                                                                  (s * 0.050, 1.459)]),
+                                    w0=0.8, wmid=2.6, w1=0.8, alpha=0.55, color=(96, 52, 32))
+    # the hairline as ink, not a geometry edge: a dark band just under the hair shell's edge with a
+    # broken, toothed lower side, from temple to temple
+    import hair as HR
+    hl = HR.landmarks(ctx)
+    yc = hl["yc"]
+    top_e, bot_e = [], []
+    phis = np.linspace(-1.30, 1.30, 53)
+    for i, ph in enumerate(phis):
+        d = np.array([math.sin(ph), -math.cos(ph), 0.0])
+        zh = float(HR.hairline_z(hl, np.array([d[0]]), np.array([yc + d[1]]))[0])
+        tooth = (0.0042 if i % 4 == 1 else 0.0016 if i % 4 == 3 else 0.0026) * (1.0 - 0.4 * abs(ph) / 1.3)
+        for zz, out in ((zh + 0.009, top_e), (zh - tooth, bot_e)):
+            o = np.array([0.0, yc, zz]) + d * 0.3
+            hit = bt.ray_cast(Vector(o), Vector(-d), 0.4)
+            if hit[0] is not None:
+                out.append(np.array(hit[0]))
+    if len(top_e) > 10 and len(bot_e) > 10:
+        feat["hairline"] = dict(kind="poly", pts=top_e + bot_e[::-1], color=(22, 18, 24), alpha=1.0)
     # nose: the shadow plane down the far side of the bridge, a crisp line along it, and a hard
     # triangle under the tip
     feat["nose_plane"] = dict(kind="poly", color=SH, alpha=0.85, pts=project(bt, [
@@ -178,9 +215,6 @@ def face_features(ctx, eyes_co, eyes_faces):
     feat["lip_shadow"] = dict(kind="poly", color=(112, 56, 40), alpha=1.0, pts=project(bt, [
         (-0.0105, zs - 0.0078), (-0.004, zs - 0.0066), (0.004, zs - 0.0066), (0.0105, zs - 0.0078),
         (0.004, zs - 0.0118), (-0.004, zs - 0.0118)]))
-    feat["chin"] = dict(kind="line", pts=project(bt, [(-0.007, zs - 0.026), (0.0, zs - 0.0275),
-                                                      (0.007, zs - 0.026)]),
-                        w0=1.0, wmid=2.4, w1=1.0, alpha=0.5, color=(96, 52, 32))
     # jaw: a hard shadow just under the jawline, on the neck
     feat["jaw"] = dict(kind="poly", color=SH, alpha=0.8, pts=project(bt, [
         (-0.050, zs - 0.020), (-0.030, zs - 0.040), (0.0, zs - 0.047), (0.030, zs - 0.040), (0.050, zs - 0.020),
@@ -217,7 +251,7 @@ def cull_body(ctx, covers):
     hidden |= torso & (z <= G.HEM_Z - 0.04) & (z > 0.5)
     for side in ("l", "r"):
         t = G.bone_t(ctx, f"upperarm_{side}", co)
-        hidden |= (dom == f"upperarm_{side}") & (t < G.SLEEVE_T - 0.025)   # skin under the snug sleeve would poke through it
+        hidden |= (dom == f"upperarm_{side}") & (t < G.SLEEVE_T - 0.012)   # skin under the snug sleeve would poke through it
         hidden |= np.isin(dom, [f"thigh_{side}", f"calf_{side}", f"foot_{side}", f"ball_{side}"]) & (z > 0.02) & (z < G.WAIST_TOP - 0.03)
     adj = geom.adjacency(len(co), faces)
     h2 = hidden.copy()
@@ -447,6 +481,10 @@ def bake_ao(obs, face_ob, face_mask, hair_ob, reach=0.10):
         adj = geom.adjacency(len(co), f)
         for _ in range(2):
             ao = np.array([0.5 * ao[k] + 0.5 * ao[a].mean() if len(a) else ao[k] for k, a in enumerate(adj)])
+        if ob.name == "Shoes":
+            # the flared hem stands over the shoes and would drop a hard shadow over the whole toe
+            # box (it read as a dark mouth at site scale): only deep occlusion stays on them
+            ao = np.clip(ao + 0.28, 0, 1)
         attr = ob.data.color_attributes.new("AO", "BYTE_COLOR", "POINT")
         rgba = np.ones((len(co), 4), dtype=np.float32)
         rgba[:, 0] = rgba[:, 1] = rgba[:, 2] = ao
@@ -502,6 +540,24 @@ def smooth_normals(ob, iters):
     ob.data.normals_split_custom_set_from_vertices([tuple(v) for v in sm])
 
 
+def shoe_normals(ob, top=0.050):
+    """The sneaker uppers shade as one soft white shape: their normals are smoothed and tipped up,
+    so the cel split never lands on the toe box as a flat front face (the outline and the panel
+    lines carry the form); the soles keep their own normals."""
+    co, nr, f = mesh_arrays(ob)
+    adj = geom.adjacency(len(co), f)
+    sm = nr.copy()
+    for _ in range(4):
+        sm = np.array([0.5 * sm[k] + 0.5 * sm[a].mean(0) if len(a) else sm[k] for k, a in enumerate(adj)])
+        sm /= np.maximum(np.linalg.norm(sm, axis=1, keepdims=True), 1e-9)
+    w = geom.smoothstep(top - 0.006, top + 0.008, co[:, 2])[:, None]
+    up = sm * 0.45 + np.array([0.0, 0.0, 1.0]) * 0.55
+    up /= np.linalg.norm(up, axis=1, keepdims=True)
+    out = nr * (1 - w) + up * w
+    out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9)
+    ob.data.normals_split_custom_set_from_vertices([tuple(v) for v in out])
+
+
 def join(obs, name):
     bpy.ops.object.select_all(action="DESELECT")
     for o in obs:
@@ -548,7 +604,7 @@ def build(out_glb, anim_module=None):
     print("body tris", sum(len(f) - 2 for f in bodyp.faces), "of", mh.tri_count(ctx["body"]))
     bpy.data.objects.remove(ctx["body"], do_unlink=True)
     # textures
-    feat, info = face_features(ctx, eyes.co, eyes.faces)
+    feat, info = face_features(ctx, eyes.co, eyes.faces, eye_uv_fit(eyes))
     skin_png = TX.skin_sheet(os.path.join(TEXDIR, "skin.png"), feat, HEAD_YC)
     knee_z = float(ctx["arm"].data.bones["calf_l"].head_local[2])
     outfit_png = TX.outfit_atlas(os.path.join(TEXDIR, "outfit.png"), knee_z=knee_z, shoe_q=G.SHOE_Q)
@@ -569,6 +625,8 @@ def build(out_glb, anim_module=None):
     for ob in obs:
         if ob.name in ("Shirt", "Trousers"):
             smooth_normals(ob, 14 if ob.name == "Shirt" else 8)
+        elif ob.name == "Shoes":
+            shoe_normals(ob)
     figure = join(obs, "Figure")
     for ob in (figure, eye_ob):
         mh.add_armature_mod(ob, arm)

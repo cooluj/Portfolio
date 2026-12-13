@@ -184,7 +184,10 @@ def build_shirt(ctx, T):
     tt = np.clip(t / SLEEVE_T, 0, 1)
     under = np.clip(-n[:, 2], 0, 1)
     cuff = smoothstep(SLEEVE_T - 0.045, SLEEVE_T - 0.035, t)
-    d[arm] = (0.0085 + 0.004 * under * smoothstep(0.6, 1.0, tt) + 0.003 * cuff)[arm]
+    # (slimmer than before over the upper arm, so it hugs it; a little more room toward the hem so
+    # the arm never pushes through the cuff when it bends)
+    d[arm] = (0.0056 + 0.0030 * smoothstep(0.55, 1.0, tt) + 0.0016 * under * smoothstep(0.6, 1.0, tt)
+              + 0.0028 * cuff)[arm]
     c = c + n * d[:, None]
 
     # drape: below the chest the shirt hangs nearly straight (boxy camp shirt)
@@ -249,7 +252,9 @@ def build_shirt(ctx, T):
     for L in loops:
         if L is neck_loop:
             continue
-        c, new = rim(c, f, u, mat, L, n, 0.007)
+        # the sleeve hems turn in far enough to meet the arm, so the cuff reads as one clean edge
+        sleeve = np.abs(c[L, 0]).mean() > 0.2
+        c, new = rim(c, f, u, mat, L, n, 0.011 if sleeve else 0.007)
         W = np.vstack([W, W[L]])
         orig = np.concatenate([orig, orig[L]])
     shirt = Part("Shirt", c, f, u, mat, W, ["Shirt"])
@@ -666,8 +671,8 @@ def build_shoes(ctx):
             cx = 0.5 * (xmin + xmax)
             toe_lift = 0.014 * smoothstep(0.80, 1.0, t)
             zb = toe_lift * 0.6
-            z1 = zb + 0.015
-            z3 = 0.060 - 0.012 * t + toe_lift
+            z1 = zb + 0.008      # a thin dark outsole line under the thick cream midsole
+            z3 = 0.058 - 0.010 * t - 0.012 * smoothstep(0.6, 1.0, t) + toe_lift   # the sole thins toward the toe
             z2 = 0.5 * (z1 + z3)
             zt = (0.128 * (1 - smoothstep(0.0, 0.45, t)) + 0.108 * smoothstep(0.0, 0.45, t) * (1 - smoothstep(0.45, 1.0, t))
                   + 0.084 * smoothstep(0.45, 1.0, t))
@@ -692,29 +697,47 @@ def build_shoes(ctx):
             rings.append(pts)
             svals.append(t)
         # round the heel and toe in plan: the section shrinks sideways as it wraps round the end
+        n_sole = 5          # profile vertices 0..4 and their mirrors are the sole; the rest is the upper
         for end, sgn in ((0, 1.0), (nr, -1.0)):
             base = rings[end]
-            t_end = svals[end]
             ctr_x = np.mean([p[0] for p in base])
             caps = []
-            rr = 0.034 if end == nr else 0.028     # plan radius of the rounded toe and heel
-            # four rings on a quarter circle in plan, so the toe box and heel read round, not boxy
-            for k, (lat, ext) in enumerate(((0.92, 0.38 * rr), (0.72, 0.70 * rr), (0.45, 0.90 * rr), (0.14, 0.99 * rr))):
-                ring = []
-                for p in base:
-                    q = p.copy()
-                    q[0] = ctr_x + (p[0] - ctr_x) * lat
-                    q[1] = p[1] + sgn * ext
-                    if end == nr:  # the toe rounds down a little as well as in
-                        q[2] = p[2] - (p[2] - base[0][2]) * 0.08 * (k + 1) * (p[2] > base[4][2] + 0.002)
-                    ring.append(q)
-                caps.append(ring)
             if end == 0:
+                # the heel: four rings on a quarter circle in plan, so it reads round, not boxy
+                rr = 0.028
+                for lat, ext in ((0.92, 0.38 * rr), (0.72, 0.70 * rr), (0.45, 0.90 * rr), (0.14, 0.99 * rr)):
+                    ring = []
+                    for p in base:
+                        q = p.copy()
+                        q[0] = ctr_x + (p[0] - ctr_x) * lat
+                        q[1] = p[1] + sgn * ext
+                        ring.append(q)
+                    caps.append(ring)
                 rings = caps[::-1] + rings
                 svals = [0.0, 0.012, 0.024, 0.036] + svals
-            else:
-                rings = rings + caps
-                svals = svals + [0.964, 0.976, 0.988, 1.0]
+                continue
+            # the toe: five rings on a quarter ellipse, in plan and in profile, so the toe box rolls
+            # down into a rounded nose at the midsole instead of ending in a flat front face; the
+            # midsole runs only a touch further round than the upper (a deep lip there drew an ink
+            # frame round the toe), and the outsole lifts at the tip (toe spring)
+            rr = 0.036
+            z_mid = base[4][2]          # the midsole top at the last section
+            for k, th in enumerate(np.radians([18, 36, 54, 70, 84])):
+                ring = []
+                for j, p in enumerate(base):
+                    q = p.copy()
+                    sole = j < n_sole or j > npf - n_sole
+                    lat = math.cos(th) ** (0.7 if sole else 0.78)
+                    q[0] = ctr_x + (p[0] - ctr_x) * lat
+                    q[1] = p[1] + sgn * rr * math.sin(th) * (1.0 if sole else 0.97)
+                    if not sole:
+                        q[2] = z_mid + (p[2] - z_mid) * math.cos(th) ** 0.9
+                    elif p[2] < z_mid - 0.004:
+                        q[2] = p[2] + 0.010 * math.sin(th) ** 1.5 * (1.0 - (p[2] - base[0][2]) / max(z_mid - base[0][2], 1e-6))
+                    ring.append(q)
+                caps.append(ring)
+            rings = rings + caps
+            svals = svals + [0.958, 0.968, 0.978, 0.989, 1.0]
         idx = [[mb.v(p) for p in r] for r in rings]
         for i in range(len(rings) - 1):
             for k in range(npf):

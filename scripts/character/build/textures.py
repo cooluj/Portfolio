@@ -30,7 +30,7 @@ PALETTE = {
     "Shirt": (30, 26, 30), "ShirtDark": (18, 16, 20), "Button": (150, 104, 50),
     "Trousers": (204, 194, 178), "Belt": (28, 25, 27), "Brass": (204, 156, 64),
     "Loop": (206, 44, 124), "Zip": (70, 64, 58), "ShoeUpper": (226, 216, 204),
-    "ShoeSole": (204, 202, 206), "Outsole": (40, 40, 46), "Lace": (236, 232, 224),
+    "ShoeSole": (204, 202, 206), "Outsole": (92, 90, 98), "Lace": (236, 232, 224),
     "WatchBand": (22, 22, 26), "WatchCase": (48, 48, 54), "WatchFace": (14, 14, 18),
     "Ink": (12, 10, 16), "Collar": (40, 36, 42),
 }
@@ -38,7 +38,7 @@ TRIM_U0, TRIM_U1 = 0.75, 1.0
 HAIR_U0, HAIR_U1, HAIR_PAD = 0.5, 0.75, 8 / 1024.0
 HAIR = (24, 23, 30)            # near black, a touch cool
 HAIR_ROOT = (15, 15, 20)
-HAIR_HI = (82, 87, 128)        # cool grey-violet highlight slivers (the shader shows them on the lit side only)
+HAIR_HI = (86, 92, 126)      # cool blue-grey highlight strokes (the shader shows them on the lit side only)
 HAIR_V_HI = (0.03, 0.47)       # v range of the clumps that carry highlights (crown, sides)
 HAIR_V_PLAIN = (0.53, 0.97)    # v range of the plain clumps (fringe, back, nape): black with ink edges
 STROKE = (44, 34, 38)          # fold and seam ink on the pale trousers and shoes
@@ -96,30 +96,31 @@ def _hair_strip(cv, S):
     P.rect(cv, x0, 0, x1, int(0.025 * S), HAIR_ROOT)
     p0 = (HAIR_U0 + HAIR_PAD) * S
     fw = ((HAIR_U1 - HAIR_U0 - 2 * HAIR_PAD) * S) / 8.0
-    rng = np.random.default_rng(5)
-    # highlights: short, broken slivers running along the clump (v is the clump's length), on the
-    # upper face just off its crest (columns 1 to 3), only in the highlighted half of the strip.
-    # Each sliver is a thin spindle with a jagged side, and they come in a broken run of two or
-    # three dashes, like a brush flicked along the lock.
+    # highlights: one long, tapered crescent per flank, running along the clump (v is the clump's
+    # length) just off the crest, with one jagged notch on its outer side, so every lit lock gets
+    # one clean graphic highlight. Flank A (columns 0 to 2) carries the main stroke, flank B a
+    # shorter one; the shader shows a flank's stroke only while that flank faces the key, so a lit
+    # lock usually shows one. Only the highlighted half of the strip gets them (crown, sides, back).
     va, vb = HAIR_V_HI
     L = vb - va
-    runs = [  # (column position, start, end along the clump 0..1, width px)
-        (1.55, 0.20, 0.33, 9.0), (1.70, 0.37, 0.50, 7.0), (1.80, 0.54, 0.60, 5.0),
-        (2.55, 0.28, 0.40, 6.0), (2.45, 0.44, 0.52, 4.5),
+    strokes = [  # (column at the middle, start, end along the clump 0..1, width px at the middle, bow px)
+        (1.40, 0.14, 0.66, 16.0, 4.0),
+        (2.62, 0.28, 0.58, 11.0, -3.0),
     ]
-    for col, s0, s1, w in runs:
+    for col, s0, s1, w, bow in strokes:
         xc = p0 + col * fw
         y0, y1 = (va + L * s0) * S, (va + L * s1) * S
-        n = 6
+        n = 24
         left, right = [], []
         for k in range(n + 1):
             f = k / n
             yy = y0 + (y1 - y0) * f
-            half = 0.5 * w * math.sin(math.pi * f) ** 0.7
-            lean = 3.0 * (f - 0.5)
-            jag = rng.uniform(0.0, 0.45 * w) if 0 < k < n and k % 2 else 0.0
-            left.append((xc + lean - half - jag, yy))
-            right.append((xc + lean + half, yy))
+            # a crescent: thickest a little before the middle, a fine point at each end
+            half = 0.5 * w * math.sin(math.pi * f ** 0.85) ** 0.8
+            x = xc + bow * math.sin(math.pi * f)
+            notch = 0.55 * w * max(0.0, 1.0 - abs(f - 0.62) / 0.05) if bow > 0 else 0.0
+            left.append((x - half + notch, yy))
+            right.append((x + half, yy))
         P.polygon(cv, left + right[::-1], HAIR_HI)
     # ink down both sharp edges of every clump (section vertices 0 and 4, and 8 where it wraps)
     for xc, wl, wr in ((p0, 0, 8), (p0 + 4 * fw, 5, 5), (p0 + 8 * fw, 8, 0)):
@@ -177,10 +178,10 @@ def _trouser_region(cv, S, knee_z):
         def ln(pts, w0, w1=None, wmid=None, alpha=0.9):
             P.stroke(cv, [leg_px(a, z, side) for a, z in pts], w0, w1, STROKE, alpha, wmid)
         k = knee_z
-        # back of the knee: stacked V folds
-        for j, dz in enumerate((0.0, 0.035, 0.07)):
-            zc = k - 0.02 + dz
-            ln([(1.5 * pi - 0.55, zc + 0.022), (1.5 * pi, zc), (1.5 * pi + 0.5, zc + 0.026)], 1.5, 1.5, 4.0)
+        # back of the knee: two folds of unequal length and angle, offset sideways and lighter (three
+        # stacked Vs read as stripes on a sleeve at site scale)
+        ln([(1.5 * pi - 0.50, k + 0.010), (1.5 * pi - 0.05, k - 0.012)], 1.2, 1.0, 3.0, 0.55)
+        ln([(1.5 * pi + 0.10, k + 0.040), (1.5 * pi + 0.38, k + 0.056)], 1.0, 1.0, 2.4, 0.5)
         # inner front of the knee: one short diagonal fold
         ln([(0.24 * pi, k + 0.045), (0.40 * pi, k + 0.015)], 1.2, 1.0, 3.0, 0.8)
         # outer knee fold
@@ -221,15 +222,19 @@ def _shoe_strip(cv, S, profile_q):
     band(1.0 - qo, 1.0, PALETTE["Outsole"])
     band(qo, qm, PALETTE["ShoeSole"])
     band(1.0 - qm, 1.0 - qo, PALETTE["ShoeSole"])
-    # ink where sole meets upper and outsole meets midsole
-    for q in (qo, qm, 1.0 - qm, 1.0 - qo):
+    # ink where the outsole meets the midsole, and a finer, softer line where the upper sits in it
+    # (a full-weight line there converged into a dark slit at the toe)
+    for q in (qo, 1.0 - qo):
         a, b = px(0, q)
         P.rect(cv, x0, b - 1.5, x1, b + 1.5, PALETTE["Ink"])
-    # panels on the upper: toe cap, heel counter, a swoosh-free side panel and the eyestay
+    for q in (qm, 1.0 - qm):
+        a, b = px(0, q)
+        P.rect(cv, x0, b - 1.0, x1, b + 1.0, STROKE)
+    # panels on the upper: heel counter, a plain side panel and the eyestay (no toe cap seam: seen
+    # from the front its two ends framed the toe like a dark doorway)
     for sideq in (0.0, 1.0):
         def q_up(f):   # f 0 = sole edge, 1 = top centre
             return qm + (0.5 - qm) * f if sideq == 0.0 else 1.0 - qm - (0.5 - qm) * f
-        P.stroke(cv, [px(0.70, q_up(0.0)), px(0.74, q_up(0.5)), px(0.80, q_up(1.0))], 2.0, 2.0, STROKE, 0.95)
         P.stroke(cv, [px(0.30, q_up(0.0)), px(0.24, q_up(0.55)), px(0.12, q_up(0.75))], 2.0, 2.0, STROKE, 0.95)
         P.stroke(cv, [px(0.30, q_up(0.25)), px(0.50, q_up(0.32)), px(0.66, q_up(0.25))], 1.5, 1.5, STROKE, 0.8)
         P.stroke(cv, [px(0.38, q_up(0.72)), px(0.70, q_up(0.80))], 1.5, 1.5, STROKE, 0.8)
@@ -280,36 +285,76 @@ def skin_sheet(path, feat, yc):
         if spec["kind"] == "line":
             line(spec["pts"], spec["w0"], spec.get("w1"), spec.get("color", INK), spec.get("alpha", 1.0),
                  spec.get("wmid"))
-    # eye sheet in the corner box: toon eyes in the proxy's own layout
-    eye_sheet(cv, S)
+    # eye sheet in the corner box: toon eyes fitted to the lid openings
+    eye_sheet(cv, S, [spec for spec in feat.values() if spec["kind"] == "eye"])
     P.save(cv, path, "SkinSheet")
     return path
 
 
-def eye_sheet(cv, S):
-    """Toon eyes in the proxy's own layout: a large amber-brown iris tucked up under the upper lid
-    (so the eye reads intent, never staring), a soft grey shadow the lid casts across the top of
-    the white, a hard black ring, a big pupil and two hard highlights (a big angled one top left,
-    a small dot below right)."""
+def _eye_paint(box, up, lo):
+    """One eye on its own canvas (pixels of the eye box, +x toward the outer corner, +y up), fitted
+    to the opening's upper and lower contours (inner corner first)."""
+    cv = P.canvas(box, box, (226, 218, 208))
+    U, Lo = np.asarray(up, float), np.asarray(lo, float)
+    assert U[-1, 0] > U[0, 0], "the eye sheet expects u to grow toward the outer corner"
+    xs = U[:, 0]
+    xi, xo = xs[0], xs[-1]
+    W = xo - xi
+    H = float((U[:, 1] - Lo[:, 1]).max())
+
+    def u_y(x):
+        return np.interp(x, xs, U[:, 1])
+
+    # the lid line: nearly straight and angled, low at the inner corner and rising to the outer
+    # one, where it lifts into the wing (the opening itself is an arch; the ink inside it flattens
+    # the arch into the heavy, slanted lid of this style)
+    xa, xb = xi + 0.15 * W, xi + 0.85 * W
+    ya, yb = u_y(xa) - 0.32 * H, u_y(xb) - 0.10 * H
+
+    def lid_y(x):
+        f = (x - xi) / W
+        line = ya + (yb - ya) * (x - xa) / (xb - xa) + 0.07 * H * np.sin(np.pi * np.clip(f, 0, 1))
+        return np.minimum(line, u_y(x) - 0.06 * H)
+
+    span = np.linspace(xi - 0.35 * W, xo + 0.35 * W, 40)
+    # the lid's cool shadow across the top of the white
+    P.polygon(cv, [(x, lid_y(x)) for x in span] + [(x, lid_y(x) - 0.30 * H) for x in span[::-1]], (150, 140, 152))
+    # iris: its top third under the lid and its foot just tucked under the lower lid, so the eye
+    # looks level and intent, never up
+    cx = xi + 0.50 * W
+    lo_y = np.interp(cx, Lo[:, 0], Lo[:, 1])
+    r = float(np.clip((lid_y(cx) - lo_y) / 1.24, 0.15 * W, 0.26 * W))
+    cy = lid_y(cx) - 0.34 * r
+    print("eye sheet: opening %.0f x %.0f px, iris r %.0f px" % (W, H, r))
+    P.disc(cv, cx, cy, r + 2.5, (18, 9, 8))
+    P.disc(cv, cx, cy, r, (86, 44, 20))
+    P.disc(cv, cx, cy - 0.30 * r, 0.62 * r, (156, 92, 38))
+    P.disc(cv, cx, cy - 0.42 * r, 0.36 * r, (190, 124, 56))
+    P.disc(cv, cx, cy, 0.40 * r, (8, 4, 4))
+    # the lid's shadow over the top of the iris
+    P.polygon(cv, [(x, lid_y(x)) for x in span] + [(x, lid_y(x) - 0.42 * r) for x in span[::-1]], (24, 12, 10), 0.7)
+    # highlights: one small hard sliver up under the lid, one tiny point low on the other side
+    hx, hy = cx - 0.42 * r, lid_y(cx - 0.42 * r) - 0.30 * r
+    P.polygon(cv, [(hx - 0.22 * r, hy - 0.10 * r), (hx + 0.20 * r, hy + 0.06 * r), (hx + 0.24 * r, hy - 0.06 * r),
+                   (hx - 0.18 * r, hy - 0.22 * r)], (255, 255, 255))
+    P.disc(cv, cx + 0.40 * r, cy - 0.52 * r, 0.09 * r, (246, 238, 228))
+    # the lid's ink inside the opening: solid black above the lid line
+    P.polygon(cv, [(x, lid_y(x)) for x in span] + [(span[-1], box * 2.0), (span[0], box * 2.0)], (12, 6, 8))
+    return cv
+
+
+def eye_sheet(cv, S, eyes):
+    """Toon eyes fitted to the lid openings (eyes: the contours in eye-box pixels, from
+    build_toon.face_features). A man's eye in this style: a heavy, angled upper lid line that cuts
+    the top third of a smallish amber iris, the lid's cool shadow across the white, one small hard
+    highlight sliver under the lid and a tiny second point low on the other side."""
     box = int(EYE_BOX[2] * S)
-    full = cv
-    cv = P.canvas(box, box, (214, 204, 196))   # drawn on its own sheet, so nothing spills onto the skin
-    for (u, v) in ((0.293, 0.297), (0.703, 0.707)):
-        cx, cy = u * box, (v + 0.035) * box
-        r = 0.30 * box
-        # the lid's shadow over the top of the white
-        P.polygon(cv, [(cx - r * 2.0, cy + r * 0.45), (cx + r * 2.0, cy + r * 0.45), (cx + r * 2.0, cy + r * 2.0),
-                       (cx - r * 2.0, cy + r * 2.0)], (128, 112, 116), 0.9)
-        P.disc(cv, cx, cy, r + 4, (14, 8, 8))
-        P.disc(cv, cx, cy, r, (84, 42, 18))
-        P.disc(cv, cx, cy - r * 0.18, r * 0.74, (150, 86, 34))
-        P.disc(cv, cx, cy - r * 0.30, r * 0.42, (178, 108, 44))
-        # the lid's shadow across the top of the iris
-        P.polygon(cv, [(cx - r * 1.1, cy + r * 0.30), (cx + r * 1.1, cy + r * 0.30), (cx + r * 1.1, cy + r * 1.1),
-                       (cx - r * 1.1, cy + r * 1.1)], (30, 14, 10), 0.85)
-        P.disc(cv, cx, cy, r * 0.42, (8, 4, 4))
-        # highlights (v is up: +y toward the top of the eye)
-        hx, hy, hs = cx - r * 0.38, cy + r * 0.24, r * 0.24
-        P.polygon(cv, [(hx - hs, hy), (hx, hy + hs * 0.8), (hx + hs, hy), (hx, hy - hs * 0.8)], (255, 255, 255))
-        P.disc(cv, cx + r * 0.36, cy - r * 0.36, r * 0.10, (245, 236, 226))
-    full[:box, :box] = cv
+    out = P.canvas(box, box, (226, 218, 208))
+    yy, xx = np.mgrid[0:box, 0:box]
+    for spec in eyes:
+        eye = _eye_paint(box, spec["up"], spec["lo"])
+        # each eye's island of the proxy's uv layout lies on its own side of the box's diagonal
+        cxm = np.mean([p[0] for p in spec["up"]]) + np.mean([p[1] for p in spec["up"]])
+        mine = (xx + yy > box * 1.04) if cxm > box * 1.04 else (xx + yy <= box * 1.04)
+        out[mine] = eye[mine]
+    cv[:box, :box] = out

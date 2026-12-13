@@ -1,14 +1,16 @@
-"""Sculpted manga hair: a scalp shell for the mass plus about 30 big clumps.
+"""Sculpted manga hair: a scalp shell for the mass plus 38 big clumps.
 
-Each clump is a broad, flattened lens (8 sides: a full top, a flatter
-underside, sharp side edges) that sweeps out from the head and turns at the
-tip in a soft S or C, in the manner of inked comic hair. The clumps are
-placed by hand, not at random, so the silhouette reads as one big wavy mass
-with a few clear points: volume on the crown, a fringe of curls that clears
-the brows, C hooks over the ears and a flicked nape, about 1.4 times the
-head's width. The texture strip gives every clump ink down its two sharp
-edges and one painted highlight on its top face. Everything is skinned to
-the head bone.
+Each clump has a ridged section (8 sides: two flat upper flanks meeting at a
+raised crest, a flatter underside, sharp side edges), lies on the hair
+envelope following the skull and only rolls off it at the tip, in the manner
+of inked comic hair. The clumps are placed by hand, not at random, so the
+silhouette reads as one wavy mass matching the approved design: about 1.6
+times the face's width at the temples, the sides lying close over the ears
+and sweeping back, the height and the rolling curls on top and over the
+front hairline, two loose locks breaking the hairline above the brows. The
+texture strip gives every clump ink down its two sharp edges and one long,
+tapered highlight crescent per upper flank. Everything is skinned to the head
+bone.
 """
 import math
 
@@ -24,8 +26,12 @@ from textures import HAIR_V_HI, HAIR_V_PLAIN
 HAIR_U0, HAIR_U1 = 0.5, 0.75     # atlas strip for the hair (u range)
 HAIR_PAD = 8 / 1024.0            # keep clear of the strip edges so filtering never reaches the palette
 SIDES = 8
-# lens section: sharp side edges at 0 and 4, full top (outward), flatter underside
-SECTION = [(1.0, 0.0), (0.72, 0.78), (0.0, 1.0), (-0.72, 0.78), (-1.0, 0.0), (-0.72, -0.4), (0.0, -0.5), (0.72, -0.4)]
+# ridged section: sharp side edges at 0 and 4, two flat upper flanks meeting at a raised crest (2)
+# and a flatter underside, so the cel split gathers along the crest and every lock reads as a
+# sculpted, inked clump rather than a soft lens
+SECTION = [(1.0, 0.0), (0.5, 0.65), (0.0, 1.3), (-0.5, 0.65), (-1.0, 0.0), (-0.62, -0.36), (0.0, -0.46), (0.62, -0.36)]
+# plane group of each facet column (0 and 1: flank A, 2 and 3: flank B, then the two underside halves)
+FACET_GROUP = [0, 0, 1, 1, 2, 2, 3, 3]
 SHELL_UV = (HAIR_U0 + HAIR_PAD + 0.012, 0.012)   # the dark root band of the hair strip
 
 
@@ -37,8 +43,10 @@ def col_u(k):
 def env_thickness(height, phi):
     """Hair mass thickness over the skull: thin at the hairline, tall over the crown (the approved
     design's hair stands well above the head), a little fuller over the sides and back."""
-    return (0.020 + 0.064 * smoothstep(0.1, 1.05, height) + 0.012 * smoothstep(0.8, 2.2, phi)
-            + 0.010 * smoothstep(0.3, 0.8, height) * smoothstep(0.9, 1.6, phi))
+    th = 0.018 + 0.058 * smoothstep(0.1, 1.05, height) + 0.004 * smoothstep(1.6, 2.6, phi)
+    # close over the sides below the crown, so the width stays near the temples
+    side = smoothstep(0.7, 1.3, phi) * (1.0 - smoothstep(2.2, 2.8, phi)) * (1.0 - smoothstep(0.55, 0.95, height))
+    return th * (1.0 - 0.38 * side)
 
 
 def _shell(ctx, lm):
@@ -82,6 +90,9 @@ class Clumps:
         self.mb = geom.MeshBuilder()
         self.tree = skin_tree
         self.env = env
+        self.groups = []     # per face: plane group (-1 for the smooth scalp shell)
+        self.clump = []      # per face: clump index (-1 for the shell)
+        self.n = 0
 
     def snap(self, p):
         q, n = self.tree.find_nearest(Vector(p))[:2]
@@ -151,65 +162,75 @@ class Clumps:
                 ua, ub = col_u(k), col_u(k + 1)
                 mb.f([rings[i][k], rings[i][k2], rings[i + 1][k2], rings[i + 1][k]],
                      [(ua, va), (ub, va), (ub, vb), (ua, vb)])
+                self.groups.append(FACET_GROUP[k])
+                self.clump.append(self.n)
         tip = mb.v(pts[-1] + (pts[-1] - pts[-2]) * 0.5)
+        # the cap is plain black (no ink columns converging on the point, which read as a dark
+        # ring when a tip faces the camera)
+        cap = (0.5 * (col_u(2) + col_u(3)), v1)
         for k in range(SIDES):
             k2 = (k + 1) % SIDES
-            uc = 0.5 * (col_u(k) + col_u(k + 1))
-            mb.f([rings[segs][k], rings[segs][k2], tip], [(col_u(k), v1), (col_u(k + 1), v1), (uc, v1 + 0.012)])
+            mb.f([rings[segs][k], rings[segs][k2], tip], [cap, cap, cap])
+            self.groups.append(FACET_GROUP[k])
+            self.clump.append(self.n)
+        self.n += 1
         return pts
 
 
 # Hand placed layout. Azimuth 0 = front, + = his left; elevation in degrees above the head
 # centre's horizontal; heights in metres above the eyes. curl is the outward roll of the tip.
+# The mass follows the approved design: about 1.6 times the face's width at the temples, the sides
+# lying close over the ears and sweeping back, the height and the curls on top and at the front.
 CROWN = [  # (azimuth, elevation, length, width, thick, curl, free, bend)
     # short clumps from the whorl, flicking up early: the points on top of the silhouette
     (0.35, 80, 0.090, 0.088, 0.036, 0.95, 0.55, 0.0),
-    (-0.9, 78, 0.090, 0.088, 0.036, 1.05, 0.55, 0.2),
-    (1.6, 76, 0.090, 0.088, 0.036, 1.05, 0.55, -0.2),
-    (-2.4, 74, 0.095, 0.088, 0.036, 0.95, 0.55, 0.2),
+    (-1.15, 74, 0.088, 0.090, 0.036, 1.10, 0.55, 0.2),
+    (1.15, 74, 0.088, 0.090, 0.036, 1.05, 0.55, -0.2),
+    (-2.65, 74, 0.088, 0.088, 0.036, 0.60, 0.58, 0.2),
     (2.7, 74, 0.095, 0.088, 0.036, 0.95, 0.55, -0.2),
-    # long clumps over the sides of the crown, flicking out round the head
-    (0.65, 52, 0.130, 0.094, 0.034, 1.30, 0.60, -0.25),
-    (-0.65, 52, 0.130, 0.094, 0.034, 1.30, 0.60, 0.25),
-    (1.65, 46, 0.125, 0.094, 0.034, 1.40, 0.58, 0.2),
-    (-1.65, 46, 0.125, 0.094, 0.034, 1.40, 0.58, -0.2),
-    (2.55, 44, 0.125, 0.096, 0.034, 1.25, 0.60, 0.15),
-    (-2.55, 44, 0.125, 0.096, 0.034, 1.25, 0.60, -0.15),
+    # longer clumps over the sides of the crown, lying back round the head with a small flick
+    (0.65, 54, 0.105, 0.090, 0.032, 0.55, 0.66, -0.25),
+    (-0.65, 54, 0.105, 0.090, 0.032, 0.55, 0.66, 0.25),
+    (1.70, 50, 0.092, 0.080, 0.024, 0.30, 0.72, 0.45),
+    (-1.70, 50, 0.092, 0.080, 0.024, 0.30, 0.72, -0.45),
+    (2.55, 46, 0.095, 0.090, 0.030, 0.50, 0.66, 0.15),
+    (-2.55, 46, 0.095, 0.090, 0.030, 0.50, 0.66, -0.15),
 ]
 # rolling curls on the crown: short, thick clumps that lie outward and roll up and over, so the
-# top of the silhouette is tall and lumpy rather than one flat dome
+# top of the silhouette is tall and lumpy rather than one flat dome. Three of them sit forward
+# and roll over the front hairline, the wavy volume over the forehead in the approved design.
 ROLL = [  # (azimuth, elevation, length, width, thick, curl)
-    (-0.25, 66, 0.085, 0.082, 0.040, 2.3),
-    (1.05, 64, 0.085, 0.082, 0.040, 2.4),
-    (-1.35, 62, 0.085, 0.082, 0.040, 2.4),
-    (2.1, 60, 0.085, 0.080, 0.038, 2.2),
-    (-2.05, 60, 0.085, 0.080, 0.038, 2.2),
+    (-0.20, 62, 0.085, 0.084, 0.040, 2.3),
+    (0.50, 55, 0.072, 0.078, 0.036, 2.3),
+    (-0.62, 55, 0.068, 0.078, 0.036, 2.0),
+    (2.62, 66, 0.072, 0.076, 0.034, 1.9),
+    (-2.62, 66, 0.072, 0.076, 0.034, 1.9),
 ]
 FRINGE = [  # (phi, root height above the eyes, length, width, curl, sideways, free)
-    (-0.66, 0.092, 0.068, 0.060, 1.05, -0.60, 0.50),
-    (-0.36, 0.100, 0.084, 0.062, 0.70, -0.25, 0.64),   # loose curls falling onto the forehead
-    (0.02, 0.104, 0.072, 0.066, 1.15, 0.12, 0.50),
-    (0.30, 0.100, 0.088, 0.060, 0.65, 0.30, 0.66),
-    (0.66, 0.092, 0.068, 0.060, 1.05, 0.60, 0.50),
+    (-0.66, 0.092, 0.062, 0.058, 0.85, -0.60, 0.52),
+    (-0.36, 0.094, 0.074, 0.060, 0.40, -0.25, 0.66),   # two loose locks falling onto the forehead,
+    (0.02, 0.104, 0.066, 0.064, 0.90, 0.12, 0.52),
+    (0.30, 0.094, 0.076, 0.058, 0.38, 0.30, 0.68),     # breaking the hairline, tips above the brows
+    (0.66, 0.092, 0.062, 0.058, 0.85, 0.60, 0.52),
 ]
-SIDE = [  # (|phi|, root height above the eyes, length, width, curl)
-    (1.10, 0.066, 0.092, 0.080, 1.85),
-    (1.45, 0.060, 0.094, 0.082, 1.95),
-    (1.80, 0.054, 0.094, 0.082, 1.80),
-    (2.15, 0.048, 0.098, 0.084, 1.55),
+SIDE = [  # (|phi|, root height above the eyes, length, width, curl): close over the ears, swept back
+    (1.10, 0.064, 0.086, 0.076, 1.05),
+    (1.45, 0.058, 0.088, 0.078, 1.10),
+    (1.80, 0.052, 0.088, 0.078, 1.00),
+    (2.15, 0.046, 0.090, 0.080, 0.90),
 ]
 BACK = [  # (phi offset from the back, root height above the eyes, length, width, curl)
-    (-0.62, 0.075, 0.118, 0.100, 1.15),
-    (0.00, 0.082, 0.124, 0.102, 1.05),
-    (0.62, 0.075, 0.118, 0.100, 1.15),
+    (-0.62, 0.075, 0.096, 0.090, 0.50),
+    (0.00, 0.086, 0.090, 0.096, 0.35),
+    (0.62, 0.075, 0.096, 0.090, 0.50),
 ]
 NAPE = [
-    (-0.95, 0.025, 0.085, 0.080, 1.30),
-    (-0.55, 0.012, 0.095, 0.085, 1.15),
-    (-0.18, 0.005, 0.100, 0.085, 1.00),
-    (0.18, 0.005, 0.100, 0.085, 1.00),
-    (0.55, 0.012, 0.095, 0.085, 1.15),
-    (0.95, 0.025, 0.085, 0.080, 1.30),
+    (-0.95, 0.025, 0.080, 0.076, 1.10),
+    (-0.55, 0.012, 0.090, 0.082, 1.05),
+    (-0.18, 0.005, 0.095, 0.082, 0.95),
+    (0.18, 0.005, 0.095, 0.082, 0.95),
+    (0.55, 0.012, 0.090, 0.082, 1.05),
+    (0.95, 0.025, 0.080, 0.076, 1.10),
 ]
 
 
@@ -260,7 +281,8 @@ def build_hair(ctx, seed=11):
         d0 = outward(a) + down * 0.2
         if math.cos(a) > 0.6:
             d0 = outward(a) + down * 0.8
-        C.add(on_dir(a, el), d0, ln, wd, th, 0.8 * cu, free=fr, bend=bd, rise=0.010)
+        # the locks over the sides lie flat on the mass; the ones at the front and back may lift
+        C.add(on_dir(a, el), d0, ln, wd, th, 0.8 * cu, free=fr, bend=bd, rise=0.010 if abs(math.sin(a)) < 0.8 else 0.002)
         n_cl += 1
     for a, el, ln, wd, th, cu in ROLL:
         C.add(on_dir(a, el), outward(a) + down * 0.1, ln, wd, th, cu, free=0.42, rise=0.016)
@@ -273,10 +295,10 @@ def build_hair(ctx, seed=11):
     for s in (-1, 1):
         for ph, dz, ln, wd, cu in SIDE:
             phi = s * ph
-            # the C hooks over the ears stand off the head a little more, so the mass is wider than
-            # the temples as in the approved design
-            d0 = down * 0.85 + np.array([0, 1.0, 0]) * 0.4 + outward(phi) * 0.3
-            C.add(at(phi, ez + dz), d0, ln, wd, 0.026, 0.9 * cu, free=0.48, bend=0.25 * s, rise=0.020)
+            # the side locks lie close over the ears and sweep back, so the mass stays near the
+            # temples as in the approved design (the height is on top, not at the sides)
+            d0 = down * 0.85 + np.array([0, 1.0, 0]) * 0.45
+            C.add(at(phi, ez + dz), d0, ln, wd, 0.022, 0.9 * cu, free=0.60, bend=0.25 * s, rise=0.004)
             n_cl += 1
     for row in (BACK, NAPE):
         for off, dz, ln, wd, cu in row:
@@ -287,4 +309,6 @@ def build_hair(ctx, seed=11):
     hco, hf2, huv, hmat = mb.arrays()
     W = np.zeros((len(hco), len(ctx["bones"])))
     W[:, ctx["bones"].index("head")] = 1.0
-    return dict(co=hco, faces=hf2, uvs=huv, mat=hmat, W=W, landmarks=lm, n_clumps=n_cl)
+    groups = [-1] * (len(hf2) - len(C.groups)) + C.groups
+    clump = [-1] * (len(hf2) - len(C.clump)) + C.clump
+    return dict(co=hco, faces=hf2, uvs=huv, mat=hmat, W=W, landmarks=lm, n_clumps=n_cl, groups=groups, clump=clump)

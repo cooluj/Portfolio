@@ -75,8 +75,8 @@ SOLE = 0.024          # the body stands this high, on the sneaker soles
 
 # eyelid reshaping on top of the targets (metres): the upper lid ring is lifted and the lower lid
 # dropped a little, so the eye openings are about a quarter taller than MakeHuman's
-LID_LIFT = 0.0026
-LID_DROP = 0.0007
+LID_LIFT = 0.0018
+LID_DROP = 0.0006
 
 
 def open_eyes(co, groups):
@@ -87,7 +87,7 @@ def open_eyes(co, groups):
     for g in ("joint-l-eye", "joint-r-eye"):
         c = co[groups[g]].mean(0)
         s = 1.0 if c[0] > 0 else -1.0
-        dx = s * (body[:, 0] - c[0]) - 0.0015          # centred a little outward of the pupil
+        dx = s * (body[:, 0] - c[0]) - 0.0040          # centred on the outer half: an almond, not a dome
         dz = body[:, 2] - c[2]
         near = (np.abs(dx) < 0.03) & (np.abs(dz) < 0.035) & (body[:, 1] < c[1] + 0.008)
         t = np.clip(np.abs(dx) / 0.0145, 0, 1)
