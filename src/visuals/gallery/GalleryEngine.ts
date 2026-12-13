@@ -356,7 +356,11 @@ export class GalleryEngine {
     if (this.tunnel) {
       this.tunnel.group.visible = !inRoom;
       // GIF loops on the walls: up to four near the camera in the tunnel, two on the ring; none in the room, paused or reduced motion.
-      const gifCap = !animated || !flight || inRoom || !this.visible || document.hidden ? 0 : act === 'tunnel' ? (this.lowFps ? 2 : 4) : 2;
+      // How many wall GIFs decode at once (Ujjawal: far more of them should move). Small 640x400 loops, so a laptop
+      // handles many; phones and slow frames get fewer. The rest hold their poster until sprite animation lands.
+      const small = this.host.clientWidth < 600;
+      const gifCap = !animated || !flight || inRoom || !this.visible || document.hidden ? 0
+        : this.lowFps ? (small ? 3 : 6) : small ? 6 : act === 'tunnel' ? 16 : 12;
       this.tunnel.update(this.time, this.camera.position.z - this.tunnelOrigin.z, gifCap);
       const gifs = String(this.tunnel.playing); if (this.host.dataset.gifs !== gifs) this.host.dataset.gifs = gifs;
     }
