@@ -286,7 +286,8 @@ export class GalleryEngine {
         else if (panel.wantPlay && (!animated || dist > 27 || facing < 0.05)) panel.wantPlay = false;
       }
     }
-    const wanted = this.panels.filter(p => p.video && p.wantPlay).sort((a, b) => a.group.position.distanceTo(this.camera.position) - b.group.position.distanceTo(this.camera.position));
+    // Sticky playing set: panels already playing keep their slot while scrolling, so the cap does not churn play/pause swaps (scroll flicker).
+    const wanted = this.panels.filter(p => p.video && p.wantPlay).sort((a, b) => Number(b.video!.paused === false) - Number(a.video!.paused === false) || a.group.position.distanceTo(this.camera.position) - b.group.position.distanceTo(this.camera.position));
     const playing = new Set(wanted.slice(0, this.lowFps ? 3 : 6));
     for (const panel of this.panels) {
       if (!panel.video) continue;
