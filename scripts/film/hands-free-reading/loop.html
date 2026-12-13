@@ -252,7 +252,7 @@ window.__render = (time) => {
   swipe.style.visibility = sOn ? 'visible' : 'hidden';
   if (sOn) {
     const fade = 1 - S.seg(lr, 1.95, 2.25);
-    const x0 = 1250, x1 = 880, y = 430;
+    const x0 = 1240, x1 = 900, y = 560; // over the carpet, clear of the table
     const hx = x0 + (x1 - x0) * sp;
     const tx = x0 + (x1 - x0) * Math.max(0, sp - 0.35);
     const arc = (x) => y - 34 * Math.sin(Math.PI * (x - x1) / (x0 - x1));

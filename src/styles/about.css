@@ -177,7 +177,8 @@ html[data-l-hero='gallery'] section#about.hm-about {
   .inv-pane-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 2rem; }
   .inv-pane h3 { font-size: clamp(1.75rem, 2.4vw, 2.25rem); }
   .inv-note { font-size: 1rem; }
-  .inv-media { margin: 0; padding: 0; height: auto; min-height: 15rem; }
+  /* contain: size keeps a tall poster or photo from growing the pane; the half simply fills the row. */
+  .inv-media { margin: 0; padding: 0; height: auto; min-height: 15rem; contain: size; }
   .inv-media > *, .inv-media > .inv-art-box, .inv-media > .inv-photos-1 { flex: 1; height: auto; max-width: none; }
   .inv-art-box { aspect-ratio: auto; }
   .inv-media .inv-photos-1 { aspect-ratio: auto; }
@@ -195,8 +196,8 @@ html[data-l-hero='gallery'] section#about.hm-about {
   .inv-clip video { flex: 1; min-height: 0; width: 100%; height: auto; max-width: none; aspect-ratio: auto; }
   .inv-clip-ctl { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
 }
-/* Below 1440 the media half is too narrow for the small drawing and five chips, so the chips go alone. */
-@media (min-width: 1200px) and (max-width: 1439px) {
+/* From 960 to 1440 the pane (or its media half) is too narrow for the small drawing and five chips, so the chips go alone. */
+@media (min-width: 960px) and (max-width: 1439px) {
   .inv-art-mini { display: none; }
 }
 
