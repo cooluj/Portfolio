@@ -66,10 +66,10 @@ void main() {
   vec3 screen = tex * vShade;
   vec3 col = mix(vec3(0.012, 0.016, 0.026), screen, bezel);
   col += vec3(0.10, 0.16, 0.30) * (1.0 - smoothstep(0.0, 0.035, edge)) * 0.6;
-  // The outside of the tube stays close to black, so gaps between the flared rings read as space rather than a wall.
-  if (gl_FrontFacing) col = vec3(0.004, 0.005, 0.009) + vec3(0.02, 0.035, 0.08) * (1.0 - smoothstep(0.0, 0.04, edge));
   float near = smoothstep(uCoreZ + 16.0, uCoreZ, vZ);
   col = col * (0.7 + 0.5 * near) + uCore * near * near * 0.5;
+  // The outside of the tube stays close to black (no core glow), so gaps between the flared rings read as space.
+  if (gl_FrontFacing) col = vec3(0.0015, 0.002, 0.0035) + vec3(0.01, 0.018, 0.045) * (1.0 - smoothstep(0.0, 0.04, edge));
   float fog = exp(-vDepth * uFade);
   col *= mix(0.08, 1.0, fog);
   gl_FragColor = vec4(col, 1.0);

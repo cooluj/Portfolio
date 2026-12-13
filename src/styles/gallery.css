@@ -242,3 +242,7 @@ body:has(.gallery-hero) .ft-progress { --ember: #5b9dff; }
 @media (max-width: 650px) {
   .gallery-scrim-card, .gallery-scrim-side { background: radial-gradient(ellipse 190% 96% at 0% 100%, #05060af5 0%, #05060aeb 42%, #05060ac2 64%, transparent 90%); }
 }
+@media (min-width: 651px) {
+  .gallery-scrim-card { background: radial-gradient(ellipse 110% 150% at 0% 100%, #05060af5 0%, #05060aeb 45%, #05060ac7 68%, transparent 92%); }
+  .gallery-card-story .gallery-card-title { font-size: clamp(3.2rem, 6vw, 6.6rem); }
+}
