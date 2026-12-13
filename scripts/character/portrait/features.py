@@ -121,7 +121,7 @@ def face_sheet():
     for s in (-1, 1):
         p = Pen(im, lambda x, y, s=s: skinuv(s * x, y))
         ink = (17, 12, 17)
-        # Tapered, asymmetric raised brows and upper eyelid
+        # Tapered, asymmetric brows and upper eyelid
         r = 0.77 if s == 1 else -0.23
         p.stroke(
             (76, 34, 24, 128),
@@ -133,10 +133,10 @@ def face_sheet():
         )
         p.stroke(
             ink,
-            (5.4, 1696, 1),
-            (10, 1697, 6.8),
-            (21, 1700, 8.1),
-            (33, 1702 + r, 7.9),
+            (5.6, 1693.5, 1.3),
+            (10, 1695, 7.8),
+            (21, 1699, 8.7),
+            (33, 1702 + r, 7.6),
             (44, 1700, 5.4),
             (52, 1697, 0.45),
         )
@@ -144,9 +144,9 @@ def face_sheet():
         for k in range(4):
             p.stroke(
                 ink,
-                (8 + k * 2.7, 1696.2 + k * 0.4, 0.22),
-                (7 + k * 3.6, 1700 + k * 0.37, 1.2),
-                (6.5 + k * 3.4, 1700 + k * 0.73, 0.16),
+                (8 + k * 2.7, 1694.1 + k * 0.71, 0.22),
+                (7 + k * 3.6, 1697.6 + k * 0.78, 1.2),
+                (6.5 + k * 3.4, 1697 + k * 0.99, 0.16),
             )
             p.stroke(
                 ink,
@@ -276,7 +276,7 @@ def face_sheet():
         (24, 1624.8, 0.2),
     )
     p.stroke(
-        (186, 97, 59, 162),
+        (169, 94, 52, 130),
         (-19, 1622, 0.1),
         (-10, 1619.3, 5.5),
         (0, 1618.9, 7.6),
@@ -290,14 +290,14 @@ def face_sheet():
         (-11, 1622.4, 1.85),
         (0, 1622, 2.2),
         (12, 1622.4, 1.8),
-        (21, 1623.8, 2.1),
-        (24, 1626, 0.39),
+        (21, 1624.4, 2.25),
+        (25, 1625.5, 0.49),
     )
     p.stroke((66, 25, 17), (-26, 1621, 0.2), (-23, 1623, 1.85), (-19, 1622.4, 0.25))
     p.stroke((66, 25, 17), (17, 1623, 0.16), (22, 1624, 1.85), (25, 1622, 0.2))
-    p.stroke((250, 173, 107, 178), (-9, 1618, 0.1), (-3, 1617.6, 1.8), (2, 1617.8, 0.5))
-    p.stroke((251, 180, 115), (2.7, 1617.8, 0.21), (4, 1618, 1), (6, 1618.25, 0.1))
-    p.stroke((104, 47, 31), (-12, 1612, 0.1), (0, 1610.7, 1.9), (11, 1612, 0.1))
+    p.stroke((220, 143, 89, 99), (-9, 1618, 0.1), (-3, 1617.6, 1.8), (2, 1617.8, 0.5))
+    p.stroke((217, 141, 88), (2.7, 1617.8, 0.21), (4, 1618, 1), (6, 1618.25, 0.1))
+    p.stroke((104, 47, 31), (-12, 1612, 0.1), (0, 1610.5, 2.36), (14, 1612, 0.1))
     p.stroke((232, 162, 103, 165), (-9, 1599, 0.3), (0, 1598.9, 1.8), (10, 1599, 0.11))
     # Colour chart on the lower left is shared by both physically inset eyes.
     y, x = np.mgrid[0:192, 0:192].astype(float)
@@ -305,7 +305,7 @@ def face_sheet():
     y = (y - 96) / 5.6
     rr = np.hypot(x, y + 0.55)
     angle = np.arctan2(y + 0.55, x)
-    iris = ramp(np.array([56.0, 26.0, 14.0]), [172, 96, 32], smooth(-3, 5, y))
+    iris = ramp(np.array([56.0, 26.0, 14.0]), [151, 81, 28], smooth(-3, 5, y))
     iris += ((np.sin(31 * angle) + np.sin(angle * 43 + 1.2)) * 7 * smooth(3, 6, rr))[..., None]
     iris = ramp(iris, [27, 12, 11], smooth(5.25, 6.2, rr))
     iris = ramp(iris, [12, 7, 10], smooth(3.65, 3.35, rr))
@@ -316,7 +316,7 @@ def face_sheet():
     )
     eye = ramp(sclera, iris, smooth(7.35, 6.98, rr))
     eye = ramp(eye, [37, 20, 25], 0.53 * smooth(-2.8, -4, y))
-    for h, k, r in [(-2.75, -2.15, 1.58), (3, 2.2, 0.61), (-4.57, -0.3, 0.43)]:
+    for h, k, r in [(-2.75, -2.15, 1.25), (3, 2.2, 0.38), (-4.57, -0.3, 0.43)]:
         eye = ramp(eye, [255, 243, 217], smooth(r + 0.1, r - 0.18, np.hypot(x - h, y - k)))
     im.paste(rgb(eye), (0, 832))
     return im
@@ -329,14 +329,14 @@ def shape(v):
     taper = np.interp(
         y,
         [1440, 1510, 1570, 1595, 1612, 1630, 1655, 1685, 1710, 1760],
-        [1, 0.87, 0.82, 0.92, 0.93, 0.95, 0.964, 0.97, 0.984, 1],
+        [1, 0.87, 0.87, 0.968, 0.974, 0.974, 0.969, 0.97, 0.984, 1],
     )
     face = smooth(73, 114, z)
     orbital = smooth(1670, 1681, y) * smooth(1704, 1691, y) * smooth(108, 122, z)
     # give the outer canthus lift and widen both openings with the eyeball
     w = smooth(2, 16, d) * smooth(59, 43, d) * orbital
     xx = x * taper + side * w * (3.55 + (d - 27) * 0.182)
-    yy = y + w * ((y - 1685) * 0.015 + (d - 27) * 0.066 - 1.23 * smooth(1685, 1691, y))
+    yy = y + w * ((y - 1685) * -0.13 + (d - 27) * 0.086 - 1.56 * smooth(1685, 1691, y))
     zz = z - 3.3 * face * smooth(1610, 1623, y) * smooth(1641, 1629, y) * smooth(27, 8, d)
     zz -= 3.2 * face * smooth(1662, 1651, y) * smooth(1634, 1646, y) * smooth(17, 4, d)
     zz += 1.5 * orbital * w
@@ -346,8 +346,8 @@ def shape(v):
 def face(m):
     ep, en, eu, ec, ej, ew, ef = m.prim(0)
     x, y, z = (ep * 1000).T
-    eu[:, 0] = (96 + 5.7 * (x - 27.2 * np.sign(x))) / 1024
-    eu[:, 1] = (928 - 5.6 * (y - 1685.15)) / 1024
+    eu[:, 0] = (96 + 5.9 * (x - 27.2 * np.sign(x))) / 1024
+    eu[:, 1] = (928 - 5.1 * (y - 1685.15)) / 1024
     m.setprim(0, [shape(ep), en, eu, ec, ej, ew, ef])
     p, n, u, c, j, w, f = m.prim(1)
     cid = components(p, f)

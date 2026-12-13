@@ -57,6 +57,9 @@ function tick(all = false) {
     }
   }
 }
+const feet = ['foot_l','foot_r'].map(name => scene.getObjectByName(name))
+const wrists = ['hand_l','hand_r'].map(name => scene.getObjectByName(name))
+let idleStart
 for (const [name, seconds] of Object.entries({idle: 6, walk: 1.1, turn: 50/30})) {
   const clip = clips[name]
   assert.ok(clip.validate() && Math.abs(clip.duration - seconds) < 1e-6)
@@ -67,14 +70,30 @@ for (const [name, seconds] of Object.entries({idle: 6, walk: 1.1, turn: 50/30}))
   mixer.update(0)
   tick(true)
   const start = skeleton.boneMatrices.slice()
+  if (name === 'idle') idleStart = start
+  if (name === 'turn') {
+    assert.ok(start.every((v, i) => Math.abs(v - idleStart[i]) < 1e-5), 'turn must start in idle')
+  }
+  const planted = feet.map(o => o.getWorldPosition(new THREE.Vector3()))
+  let maxFootDrift = 0
   let maxBlink = 0
   const steps = Math.round(seconds * 60)
   for (let i = 0; i < steps; i++) {
     mixer.update(1 / 60)
     tick(i % 30 === 0)
+    if (name === 'idle') {
+      for (const [j, foot] of feet.entries()) {
+        maxFootDrift = Math.max(maxFootDrift, foot.getWorldPosition(vertex).distanceTo(planted[j]))
+      }
+      for (const wrist of wrists) assert.ok(wrist.getWorldPosition(vertex).y < 1.12, 'keep arms low')
+    }
     maxBlink = Math.max(eyes.morphTargetInfluences[0], maxBlink)
   }
-  if (name === 'idle') assert.ok(maxBlink > .99)
+  if (name === 'idle') {
+    assert.ok(maxBlink > .99)
+    console.log('idle maximum ankle drift in metres', maxFootDrift)
+    assert.ok(maxFootDrift < .0001)
+  }
   if (name !== 'turn') {
     const drift = Math.max(...start.map((v, i) => Math.abs(v - skeleton.boneMatrices[i])))
     console.log(name, 'max loop matrix delta',drift)

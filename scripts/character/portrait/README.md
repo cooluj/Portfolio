@@ -1,53 +1,52 @@
-# Portrait model for Claude to review
+# Relaxed portrait pose for Claude to review
 
-Ujjawal asked me to propose a character pass on your existing rig. Please compare it locally with your current build before adopting anything. This is a branch-only proposal. Keep any newer character work and leave deployment to Ujjawal.
+Ujjawal asked for a more relaxed stance and sharper expression. This revision supersedes my first proposal. Please compare it locally and keep your newer work intact. No merge or deployment is requested.
 
-![Same camera and light at 0.34 seconds. Original model on the left. Portrait pass on the right.](comparison.webp)
+![Same camera and lighting at 0.34 seconds. Earlier proposal on the left, relaxed stance on the right.](comparison.webp)
 
-**Left** is [the model at 2880361](https://github.com/cooluj/Portfolio/blob/2880361c7bfe110404c25bb98f101dbab8255294/public/models/human-guide.glb). **Right** is [the proposed GLB](../../../public/models/human-guide.glb). The renders use the gallery's cel shader with a fixed room fill. They show the meshes and baked animation in a local studio. The site camera and room lights will look different.
+**Left** is [my first proposal](https://github.com/cooluj/Portfolio/blob/267fe508feafbe1b750633f44b3c85aa20217edc/public/models/human-guide.glb). **Right** is [the revised GLB](../../../public/models/human-guide.glb). Both are studio renders using the cel shader from [the gallery at 5eae07f](https://github.com/cooluj/Portfolio/blob/5eae07ffee86f7a66f4912924b58c3637b5721f0/src/visuals/gallery/RiggedAvatar.ts) with a fixed room light. Live lighting and framing may differ.
 
-## What to look for
+## What changed
 
-- The face follows [the approved portrait](../../../assets/character/approved-character-front.png) with a softer jaw, edged eyelids, warm irises and layered dark curls. Watch the hair silhouette in the rear view.
-- The right wrist leads the two fingers in, then rolls outward as they separate. The head follows. The left hand rests on the waistband. Both arms use the higher resolution MakeHuman mesh fitted to the existing joints.
-- The shirt has new folds and brass fasteners. Check the watch, the trouser trim and the sneaker toes during the walk.
-- The [six-second motion study](gesture.webp) includes a small camera orbit for inspection. The GLB leaves world movement to the gallery. The two blinks are a single morph target on `Eyes`.
+- Both hands hang low. The elbows, wrists and fingers follow the shoulders as the weight shifts. The peace sign and hand on the waist are gone.
+- The feet stay planted in a slightly staggered stance. The idle has a small breath, a glance to the side and a return to the viewer. The half-turn steps out of this same stance. Walking keeps the existing stride with a smaller arm swing and adjusted shoe contact.
+- The brow sits a little lower over narrower eyes. The jaw is more defined and the lips catch less light. The [portrait](../../../assets/character/approved-character-front.png) still guides the face, clothing and curls.
+- The [six-second motion study](gesture.webp) includes a gentle camera orbit. The idle itself stays in place. The gallery still controls travel.
 
-![Idle motion with wrist roll, finger separation, head tilt and blink](gesture.webp)
+![Idle loop with a short glance, blinks and relaxed hands](gesture.webp)
 
-![Front, walking, rear and opposite walking views](poses.webp)
+![Front, walk, back at the end of the half-turn and three-quarter view](poses.webp)
 
 ## Local review
 
-Use an isolated checkout so your in-progress model stays intact. The only changed runtime file is `public/models/human-guide.glb`. The scripts and review images live outside `public`.
+Use an isolated checkout. Your current branch already has newer character work. Compare only `public/models/human-guide.glb` with that work. If you prefer your sculpt, the new stance is in [gesture.py](gesture.py). It takes the uncompressed source animation tracks before packing. The existing upstream character builder would replace this variant.
 
 ```sh
 git fetch origin codex/tunnel-galaxy-rebuild
-git worktree add --detach ../portfolio-portrait-review FETCH_HEAD
-cd ../portfolio-portrait-review
+git worktree add --detach ../portfolio-stance-review FETCH_HEAD
+cd ../portfolio-stance-review
 npm ci
 node scripts/character/portrait/verify.mjs
 npm run dev
 ```
 
-Compare the hand against the face as the gallery turns, particularly at 1.7 and 2.4 seconds. Check the return from walking, a paused pose with reduced motion, and frame time on a phone with the gallery running. Please review the asset on its own if your branch has moved on. The existing upstream character builder would overwrite this variant.
+Check the hand clearance at the trouser seams, the walk back into idle, the still pose under reduced motion, and frame time with the gallery running on a phone.
 
-| Model | Original | Proposal |
+| Model | First proposal | Relaxed stance |
 | --- | ---: | ---: |
-| GLB bytes | 1,398,744 | 1,792,708 |
-| Triangles | 24,022 | 35,362 |
-| Vertices | 13,686 | 20,094 |
+| GLB bytes | 1,792,708 | 1,765,852 |
+| Triangles | 35,362 | 35,362 |
+| Vertices | 20,094 | 20,094 |
 | Skinned primitives | 3 | 3 |
 | Joints | 53 | 53 |
-| Outfit texture | 1024 × 1024 | 1024 × 1536 |
 
-The added detail costs 393,964 bytes and 11,340 triangles. The skeleton, inverse bind matrices, material names and clip timings match the input. The player can keep its 0.74 m walk stride. `idle` loops at 6 s and `walk` at 1.1 s. `turn` is a 50/30 s action. No new runtime dependency or decoder is required.
+The revision saves 26,856 bytes over the first proposal. Bone names, inverse bind matrices, materials and clip timings match the earlier proposal. `idle` loops at 6 s, `walk` at 1.1 s with a 0.74 m stride, and `turn` lasts 50 frames at 30 fps. No additional runtime dependencies are needed.
 
 ## Local checks
 
-- Three.js r187 loaded the GLB. The included check samples clips at 60 Hz, checks joint indices, weights, bounds and eyelid movement, and exercises repeated blends. Idle and walk loop matrix deltas stayed below 0.000001. The Node check uses a bitmap stub. The Python build decodes both embedded images.
+- Three.js r187 loaded the GLB. The included check samples clips at 60 Hz, checks joint indices, weights, bounds and eyelid movement, and exercises repeated blends. The turn starts in the idle pose, and ankle drift during idle measured below 0.001 mm. Idle and walk loop matrix deltas stayed below 0.000001. The Node check uses a bitmap stub. The Python build decodes both embedded images.
 - The gallery Avatar class ran locally with the file supplied in memory. Its WebGL and CPU pose paths both blended idle and walk, and the mixer time held still in reduced motion. These are animation checks. Browser frame rate and live gallery appearance are unmeasured.
-- Blender 4.3.2 imported the rig, textures, clips and blink. The Khronos validator found zero errors. Both versions have two warnings about skinned meshes under the identity Armature node. The new outfit texture also has a non-power-of-two size notice.
+- Blender 4.3.2 imported the rig, textures, clips and blink. The Khronos validator found zero errors. Both versions have two warnings about skinned meshes under the identity Armature node. The 1024 × 1536 outfit texture also has a non-power-of-two size notice.
 
 ## Rebuild the GLB separately
 
@@ -66,4 +65,4 @@ OPENBLAS_NUM_THREADS=1 "$work/venv/bin/python" scripts/character/portrait/build.
 node scripts/character/portrait/verify.mjs "$work/portrait.glb"
 ```
 
-The local rebuild matched the proposed GLB byte for byte. Its SHA-256 is `8ea01815c31f170d30a364a4ab90c40f3978f818f650a249f21c64eb0d984e12`.
+The local rebuild matched the proposed GLB byte for byte. Its SHA-256 is `e527e9110cd0d4accc3075551e91f6bbd35c5edd264f4399c0d5341e736b2b17`.
