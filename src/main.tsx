@@ -28,6 +28,10 @@ import './styles/lab/case.css';
 import './styles/lab/features.css';
 import './styles/portfolio-polish.css';
 
+// Start at the very top on load/refresh; no browser scroll restoration.
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+window.scrollTo(0, 0);
+
 // Hash routing only for the single-file preview build, where there is no server to rewrite paths.
 const Router = import.meta.env.VITE_HASH_ROUTER ? HashRouter : BrowserRouter;
 
