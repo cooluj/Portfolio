@@ -99,10 +99,22 @@ async function exchangeCode(id, secret, code) {
     body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT_URI }).toString(),
   });
   if (!res.ok) {
-    throw new Error(
-      `Spotify refused the code exchange (HTTP ${res.status}). Check that the client id and secret in .env.local ` +
-        `belong to the same app and that ${REDIRECT_URI} is listed under Redirect URIs in that app's settings.`,
-    );
+    // Spotify's own reason (error and error_description) never contains a secret, so it is safe to show.
+    let reason = '';
+    try {
+      const body = await res.json();
+      const code = typeof body?.error === 'string' ? body.error.replace(/[^\w .-]/g, '').slice(0, 60) : '';
+      const desc = typeof body?.error_description === 'string' ? body.error_description.replace(/[^\w .,'-]/g, '').slice(0, 120) : '';
+      reason = [code, desc].filter(Boolean).join(': ');
+    } catch { /* not JSON */ }
+    const hint = /invalid_client/i.test(reason)
+      ? 'The client secret in .env.local does not match this app. If you reset it on the dashboard, use the new one: redo the "Paste client secret" step.'
+      : /redirect/i.test(reason)
+        ? `Add ${REDIRECT_URI} exactly under Redirect URIs in this app's settings, click Save, then run this again.`
+        : /invalid_grant/i.test(reason)
+          ? 'The approval code expired or was already used. Run this command again and click Agree once.'
+          : `Check that the client id and secret in .env.local belong to the same app and that ${REDIRECT_URI} is listed under Redirect URIs.`;
+    throw new Error(`Spotify refused the code exchange (HTTP ${res.status}${reason ? `, ${reason}` : ''}). ${hint}`);
   }
   const json = await res.json();
   if (!json.refresh_token || !json.access_token) throw new Error('Spotify answered without a refresh token. Run the command again.');
