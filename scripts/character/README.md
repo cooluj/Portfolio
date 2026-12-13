@@ -27,4 +27,4 @@ The site turns the model's materials into cel materials and adds the ink outline
 - `build/hair.py`, `build/hair_toon.py`: landmarks and hairline, the scalp shell and the hand placed clumps.
 - `build/textures.py`, `build/paint.py`: the painted textures (numpy brush strokes, no image library needed).
 - `build/anim.py`: the three clips, written as armature-space rotations, with two-bone leg and arm IK solved in Python so feet stay planted and hands rest on the body without sinking in; every frame of the walk and turn is keyed.
-- `proof/`: a small three.js page that loads the model through `RiggedAvatar.ts` under the gallery's own lights, and a Playwright script that screenshots views and clip times (query: `clip`, `t`, `yaw`, `dist`, `yoff`, `ty` for the look height, `mode=face` with `fov`).
+- `proof/`: a small three.js page that loads the model through `RiggedAvatar.ts` under the gallery's own lights, and a Playwright script that screenshots views and clip times (query: `clip`, `t`, `yaw`, `dist`, `yoff`, `ty` for the look height, `mode=face` with `fov` and `fy` for the height above the head bone).
