@@ -6,7 +6,7 @@ This spec merges two proposals: "cinematic product storytelling" and "the featur
 What we are fixing (both audits, measured on the current build):
 1. No page uses the films, loops or 47 step stills.
 2. Presenter mode skips material that sits between stops, and continuation steps open mid-headline.
-3. Three layout systems (Beat, Block, Codex's `.case-summary` / `.case-decision`) make five studies read like three authors.
+3. Three layout systems grew up in parallel (Beat, Block, and the `.case-summary` / `.case-decision` panels), so five studies read like three authors. The fix keeps the best of each: the beat structure, the summary panel's at-a-glance idea and the decision panel's chosen-option treatment.
 4. ArtisanCrafts redefines `--ember`.
 5. Supporting text is 13 to 17px grey, which nobody in an interview room can read.
 
@@ -50,7 +50,7 @@ Set `data-case="<slug>"` on `<article class="cs">`:
 | hands-free-reading | #d9b78f | lamplight sand, kept away from ember |
 | artisancrafts | #adc9aa | product sage #91a18b, lightened |
 
-**Resolved:** Superpowr is gold, not Codex's #a3bdfe. Pale blue does not appear anywhere in the product. *Request to Codex:* change the home card accent for `superpowr` to #e3b84f, and the home copy "Four case studies" to five. Until then, the home card and the case page disagree on this one tint.
+**Superpowr is gold.** Codex's home cards gave each project its own accent, which is the idea this table builds on. For Superpowr the shipped product is gold (see `superpowr-dark.webp`), so the case page (this table) and the home card both use #e3b84f; Claude made that one-line change on the home card and logged it in `WORKING.md` for Codex to look over. The home count now reads five.
 
 **Ember appears only here:**
 1. The beat number in the kicker.

@@ -3,7 +3,7 @@ export type Featured = {
   image: { src: string; alt: string; pos: string };
 };
 
-/** The four case studies, each with the problem in one line and the decision that mattered. */
+/** The case studies, each with the problem in one line and the decision that mattered. */
 export const featured: Featured[] = [
   {
     slug: 'eventully',

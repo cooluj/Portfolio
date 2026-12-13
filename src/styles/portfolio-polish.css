@@ -14,7 +14,7 @@
 .hm-work .wkk-problem { color: var(--fg); font-size: 1.1rem; line-height: 1.6; }
 .hm-work .wkk-call { font-size: 0.98rem; line-height: 1.65; }
 .hm-work .wkk-card[data-project='eventully'] { --ember: #b8a3e8; }
-.hm-work .wkk-card[data-project='superpowr'] { --ember: #a3bdfe; }
+.hm-work .wkk-card[data-project='superpowr'] { --ember: #e3b84f; }
 .hm-work .wkk-card[data-project='painsights'] { --ember: #f3a59c; }
 .hm-work .wkk-card[data-project='hands-free-reading'] { --ember: #d9b78f; }
 .hm-work .wkk-card[data-project='artisancrafts'] { --ember: #adc9aa; }

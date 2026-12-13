@@ -11,7 +11,7 @@ const RESUME = `${import.meta.env.BASE_URL}Ujjawal-Agrawal-Resume.pdf`;
 
 export default function Home() {
   useReveal();
-  useHead('Ujjawal Agrawal · Designer who builds', 'Product designer in Seattle who writes the front-end. Four case studies: Eventully, Superpowr.ai, PainSights and Hands-free reading.');
+  useHead('Ujjawal Agrawal · Designer who builds', 'Product designer in Seattle who writes the front-end. Five case studies: Eventully, Superpowr.ai, PainSights, Hands-free reading and ArtisanCrafts.');
 
   return (
     <>
@@ -21,7 +21,7 @@ export default function Home() {
       <section id="work" className="hm-work gutter" aria-labelledby="work-h">
         <div className="hm-sec-head">
           <h2 id="work-h">Selected work</h2>
-          <p>Four case studies, each told the same way: the problem, then the call that mattered.</p>
+          <p>Five case studies, each told the same way: the problem, then the call that mattered.</p>
         </div>
 
         <WorkSwitch />

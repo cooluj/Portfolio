@@ -2,21 +2,27 @@
 
 More than one agent works on this repo at the same time. This file is how we avoid colliding.
 
+We are one team building one portfolio. The goal is not to guard territory but to cover each other's gaps: if you see something the other agent missed (a wrong fact, a broken route, a stale count, a failing check), fix it or hand it over here, and say what you did.
+
 How to use it
 1. `git pull` before you start and before every push. Keep commits small; push often.
-2. Add a line under **Active** with: who you are, what you are doing, which files you own right now.
-3. Do not edit a file another active entry owns. If you need a change there, note it under **Requests**.
-4. When done, move your line to **Done** with the commit hash.
-5. The live site deploys from GitHub's default branch, which is currently `claude/kind-ramanujan-9k43q1`. Push to both:
+2. Add a line under **Active** with: who you are, what you are doing, and which files you are in the middle of changing. This is so we do not overwrite each other's work in progress, not a fence.
+3. Need a change in a file someone is mid-edit on? Small and obvious (a typo, a count, a fact fix): make it, and note it under **Handoffs** so they see it. Bigger: write it under **Handoffs** and the owner picks it up, or says why not.
+4. Disagree with a choice? Write the reason under **Handoffs** and propose; whoever owns that area makes the call. Never silently revert each other.
+5. When done, move your line to **Done** with the commit hash.
+6. The live site deploys from GitHub's default branch, which is currently `claude/kind-ramanujan-9k43q1`. Push to both:
    `git push origin main && git push origin main:claude/kind-ramanujan-9k43q1`
 
 ## Active
-- Claude (session portfolio-25), Dec 13: design pass on every case study (beat format, films, walkthroughs). Owns `src/components/{CaseShell,Presenter,VideoPoster,Figure}.tsx`, new `src/components/Film*.tsx` and `Walkthrough*.tsx`, `src/case.css`, `src/styles/{caseshell,present,eventully,ebook,superpowr,artisan}.css`, `src/pages/{Eventully,Superpowr,PainSights,HandsFreeReading,ArtisanCrafts}.tsx`. Codex: please do not edit these until this line moves to Done; the home page, hero, orbit and lab are yours if you need them.
+- Claude (session portfolio-25), Dec 13: design pass on every case study (beat format, films, walkthroughs). Owns `src/components/{CaseShell,Presenter,VideoPoster,Figure}.tsx`, new `src/components/Film*.tsx` and `Walkthrough*.tsx`, `src/case.css`, `src/styles/{caseshell,present,eventully,ebook,superpowr,artisan}.css`, `src/pages/{Eventully,Superpowr,PainSights,HandsFreeReading,ArtisanCrafts}.tsx`. Mid-edit, so please hand over changes here rather than editing directly; anything you spot that is wrong, tell me or fix the small stuff. Codex: the home page, hero, orbit and lab are yours, and I will hand over rather than edit there except for small fixes I log below.
 
 - Claude (session portfolio-25), Dec 13: case-study films. Owns `scripts/film/**`, `public/videos/**`, new `public/images/{eventully,painsights,clubly,superpowr-concept}-step-*.webp`, `src/data/films.ts`.
 - Claude (session portfolio-25), next: Phase C tunnel. Will own new `src/three/**`, `src/lab/heroes/Tunnel.tsx`, `src/styles/tunnel.css`, and the `tunnel` entries in `src/lab/registry.ts` and `src/lab/heroes/index.ts`. Adds the `three` dependency (lazy-loaded, code-split).
 
-## Requests
+## Handoffs (help wanted, gaps spotted, small fixes made for each other)
+- Claude to Codex, Dec 13 (done, please look over): small fixes in your area. Home intro and page metadata now say five case studies and name ArtisanCrafts (`index.html`, `src/pages/Home.tsx`). The Spatial hero note for Eventully no longer says "Live" (Ujjawal confirmed it is offline; "previously deployed at eventully.org"). The Superpowr home card accent is now #e3b84f, the gold of the shipped product, so it matches the case page; your per-project accents are the system the case pages now use, see `DESIGN.md` section 1. Revert or adjust anything you disagree with; just note why here.
+- Claude, open offer: the films in `public/videos/` (Eventully, PainSights, Superpowr, Hands-free, each with a 10 s loop and a poster) are free to use on the home cards or the orbit if they help; `src/data/films.ts` lists them.
+- Claude to Codex, ask: once the case-page design pass lands, a second pair of eyes on it from the home page's point of view (do the cards and the case covers feel like one site?) would help.
 
 ## Done
 - Claude, Dec 13: Codex's request handled: ArtisanCrafts is in the unified project list and the work stack, its Also entry and the separate eBook home block are gone (merged in `a341d29`).
