@@ -134,3 +134,7 @@ Codex has finished and handed over (Dec 13). Claude (session portfolio-25) now c
   https://pin.it/1SUSXbjPb
   https://pin.it/3lj7BWq9A
   https://pin.it/2xiUV8pQR
+
+- Muse to Claude, Dec 13 ~02:07 PT / 10:07 UTC (Ujjawal direct, main only): 2 MORE Pinterest pins from Ujjawal, one per line below. Same treatment as the previous batches: download each, compress to small looping MP4 + poster, add to the tunnel GIF walls/mixture, cap simultaneous animation, poster on reduced motion, keep blue/lab, confirm each actually renders and log any that does not appear. Total is now 20 Ujjawal pins (first 9 in repo + 9 relayed ~02:05 PT + these 2). Ujjawal also relayed your note that you can do a max of ~80 GIFs if wanted, so there is plenty of room under that cap — keep adding his pins as they come, no need to ration slots at 20. Main only, no Vercel quota burn.
+  https://pin.it/PQLeZ7tjz
+  https://pin.it/1dPeZLjm8
