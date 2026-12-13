@@ -61,14 +61,18 @@ void RE_IndirectDiffuse_Toon( const in vec3 irradiance, const in vec3 geometryPo
   float toonMid = smoothstep( 0.55 - toonW, 0.55 + toonW, toonT );
   float toonLitBand = smoothstep( 1.15 - toonW, 1.15 + toonW, toonT );
   float toonHigh = smoothstep( 3.0 - toonW, 3.0 + toonW, toonT );
-  float toonBand = 0.5 + 0.3 * toonMid + 0.2 * toonLitBand + 0.16 * toonHigh;
+  float toonBand = 0.62 + 0.26 * toonMid + 0.18 * toonLitBand + 0.14 * toonHigh;
   float toonTintK = 0.55 - 0.2 * toonMid - 0.17 * toonLitBand;
   outgoingLight = toonAlbedo * toonBand * mix( vec3( 1.0 ), toonTint, toonTintK ) + totalEmissiveRadiance;
   float toonHatch = step( 0.72, fract( ( gl_FragCoord.x + gl_FragCoord.y ) * 0.22 ) );
   outgoingLight *= 1.0 - 0.3 * toonHatch * ( 1.0 - smoothstep( 0.3, 0.42, toonT ) );
+  // Comic rim light: a soft blue edge so he reads against the dark room (his shirt is black).
+  float toonRim = pow( 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), 3.0 );
+  outgoingLight += vec3( 0.36, 0.58, 1.0 ) * toonRim * 0.5;
   #include <opaque_fragment>`);
   };
   material.toneMapped = false;
+  material.fog = false;
   return material;
 }
 
