@@ -6,6 +6,7 @@ import { useReveal } from '../components/useReveal';
 import { caseStudies, otherWork } from '../data/work';
 import { timeline } from '../data/home';
 import { HeroSwitch, WorkSwitch } from '../lab/switch';
+import { useLab } from '../lab/LabContext';
 
 const img = (name: string) => `${import.meta.env.BASE_URL}images/${name}`;
 const NUMBER_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
@@ -13,14 +14,49 @@ const RESUME = `${import.meta.env.BASE_URL}Ujjawal-Agrawal-Resume.pdf`;
 
 export default function Home() {
   useReveal();
+  // The tunnel hero already walks through every case study, so its page skips the repeat list (Ujjawal, Dec 13).
+  const tunnel = useLab().sel.hero === 'gallery';
   useHead('Ujjawal Agrawal · Designer who builds', `Product designer in Seattle who writes the front-end. ${caseStudies.length} case studies: ${caseStudies.map(c => c.title).join(', ')}.`);
+
+  const also = (
+    <div className="hm-other rv">
+      <h3>Also</h3>
+      <ul>
+        {otherWork.map((w) => (
+          <li key={w.name} className={w.link ? 'hm-other-linked' : 'hm-other-note'}>
+            <span className="hm-other-name">{w.name}</span>
+            <span className="hm-other-cat">{w.cat}</span>
+            <span className="hm-other-desc">
+              {w.desc}
+              {w.link && (
+                <>
+                  {' '}
+                  <a href={w.link} target="_blank" rel="noopener noreferrer" className="other-link">
+                    Prototype<span className="sr-only"> for {w.name}</span> <span aria-hidden="true">↗</span>
+                  </a>
+                </>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 
   return (
     <>
-      <HeroSwitch />
+      {tunnel ? (
+        <div className="hm-hero-wrap">
+          <HeroSwitch />
+          {/* Lands the Work link, the skip link and the case pages' back links on the gallery act. */}
+          <span id="work" className="hm-work-anchor" aria-hidden="true" />
+        </div>
+      ) : (
+        <HeroSwitch />
+      )}
 
-      {/* ---------- work ---------- */}
-      <section id="work" className="hm-work gutter" aria-labelledby="work-h">
+      {/* ---------- work (other heroes in the lab) ---------- */}
+      {!tunnel && <section id="work" className="hm-work gutter" aria-labelledby="work-h">
         <div className="hm-sec-head">
           <h2 id="work-h">Selected work</h2>
           <p>{NUMBER_WORDS[caseStudies.length] ?? caseStudies.length} case studies. The question, the decisions, and what I made.</p>
@@ -28,29 +64,14 @@ export default function Home() {
 
         <WorkSwitch />
 
-        <div className="hm-other rv">
-          <h3>Also</h3>
-          <ul>
-            {otherWork.map((w) => (
-              <li key={w.name} className={w.link ? 'hm-other-linked' : 'hm-other-note'}>
-                <span className="hm-other-name">{w.name}</span>
-                <span className="hm-other-cat">{w.cat}</span>
-                <span className="hm-other-desc">
-                  {w.desc}
-                  {w.link && (
-                    <>
-                      {' '}
-                      <a href={w.link} target="_blank" rel="noopener noreferrer" className="other-link">
-                        Prototype<span className="sr-only"> for {w.name}</span> <span aria-hidden="true">↗</span>
-                      </a>
-                    </>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+        {also}
+      </section>}
+
+      {tunnel && (
+        <section className="hm-also gutter" aria-label="Other projects">
+          {also}
+        </section>
+      )}
 
       {/* ---------- about ---------- */}
       <section id="about" className="hm-about gutter" aria-labelledby="about-h">

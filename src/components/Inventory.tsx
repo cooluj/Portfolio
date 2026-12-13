@@ -42,8 +42,8 @@ const GLYPHS: Record<string, ReactNode> = {
   ),
   anime: (
     <>
-      <circle cx="16" cy="8" r="2.5" />
-      <path d="M14.2 10.4 5 19.6M15.9 11.2l-5.2 5.2M12.8 8.7l-5 5" />
+      <circle cx="16.5" cy="7.5" r="3" />
+      <path d="M14.4 9.6 4 20M17.6 10.3 12 15.9M13.7 6.4 9 11.1" />
     </>
   ),
   music: (

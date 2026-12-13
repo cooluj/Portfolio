@@ -1,7 +1,7 @@
 """Sculpted manga hair: a scalp shell for the mass plus big curled clumps.
 
-Each clump is a flattened, tapered blade whose spine turns into a C-curl
-with a sharp tip, in the manner of inked comic hair. The layout follows the
+Each clump is a soft, rounded lock whose spine turns into a loose C-curl
+with a rounded end (softer than inked comic hair, closer to the reference). The layout follows the
 approved design: a fringe of curls on the forehead, volume on the crown,
 hooked curls flaring out over the ears and a curled nape. Everything is
 skinned to the head bone.
@@ -63,6 +63,10 @@ class Clumps:
         curl: total turn (radians) about curl_axis (default: d0 x nn, so a
         positive curl rolls the tip outward, away from the head)."""
         mb = self.mb
+        # softer, fuller locks: looser curls, a little wider, rounded ends
+        curl *= 0.74
+        width *= 1.12
+        thick *= 1.1
         d0 = np.asarray(d0, float) / np.linalg.norm(d0)
         nn = np.asarray(nn, float) / np.linalg.norm(nn)
         if curl_axis is None:
@@ -98,12 +102,12 @@ class Clumps:
             if twist:
                 R = geom.rot_matrix(tg, twist * s)
                 side, up = R @ side, R @ up
-            w = width * (0.75 + 0.25 * math.sin(min(s * 2.2, 1.0) * math.pi / 2)) * (1 - s ** 1.7)
-            t = thick * (1 - s) ** 0.9
-            w = max(w, 0.0008)
-            t = max(t, 0.0006)
-            # lens section: sharp at both sides, bulged in the middle
-            shape = [(1.0, 0.0), (0.45, 1.0), (-0.45, 1.0), (-1.0, 0.0), (-0.45, -0.85), (0.45, -0.85)]
+            w = width * (0.75 + 0.25 * math.sin(min(s * 2.2, 1.0) * math.pi / 2)) * (0.3 + 0.7 * (1 - s ** 2.2))
+            t = thick * (0.35 + 0.65 * (1 - s ** 2.0))
+            w = max(w, 0.006)
+            t = max(t, 0.004)
+            # rounded section, so the locks read as soft hair rather than blades
+            shape = [(1.0, 0.0), (0.58, 0.96), (-0.58, 0.96), (-1.0, 0.0), (-0.58, -0.9), (0.58, -0.9)]
             ids = [mb.v(pts[i] + side * a * w * 0.5 + up * b * t * 0.5) for a, b in shape]
             rings.append(ids)
         for i in range(segs):
@@ -114,7 +118,7 @@ class Clumps:
                       (HAIR_U0 + (HAIR_U1 - HAIR_U0) * ((k + 1) / sides), 0.02 + 0.96 * (i + 1) / segs),
                       (HAIR_U0 + (HAIR_U1 - HAIR_U0) * (k / sides), 0.02 + 0.96 * (i + 1) / segs)]
                 mb.f([rings[i][k], rings[i][k2], rings[i + 1][k2], rings[i + 1][k]], uv)
-        tip = mb.v(pts[-1] + (pts[-1] - pts[-2]) * 0.6)
+        tip = mb.v(pts[-1] + (pts[-1] - pts[-2]) * 0.18)
         for k in range(sides):
             k2 = (k + 1) % sides
             mb.f([rings[segs][k], rings[segs][k2], tip],

@@ -159,3 +159,8 @@ footer.hm-foot a:hover { color: var(--fg); }
 html[data-l-copy="numbers"] .hm-hero .hm-h1, html[data-l-copy="manifesto"] .hm-hero .hm-h1 { font-size: clamp(2.5rem, 7vw, 6rem); }
 html[data-l-copy="numbers"] .hm-h1-line { overflow-wrap: anywhere; }
 html[data-l-copy="manifesto"] .hm-h1-line:nth-child(4) { color: var(--muted-fg); }
+
+/* Tunnel hero: the Work anchor sits where the gallery act begins (acts.ts gallery starts at 0.38; first stop about 0.44). */
+.hm-hero-wrap { position: relative; }
+.hm-work-anchor { position: absolute; left: 0; top: max(0px, calc(0.44 * (100% - 100svh))); width: 1px; height: 1px; pointer-events: none; }
+.hm-also { padding-block: 3rem 1rem; }

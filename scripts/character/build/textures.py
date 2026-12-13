@@ -27,12 +27,12 @@ EYE_BOX = (0.0, 0.0, 0.25, 0.25)
 # outfit atlas
 CELL = 64
 PALETTE = {
-    "Shirt": (40, 37, 46), "ShirtDark": (22, 20, 26), "Button": (150, 104, 50),
+    "Shirt": (54, 51, 62), "ShirtDark": (32, 30, 38), "Button": (150, 104, 50),
     "Trousers": (214, 202, 178), "Belt": (34, 31, 33), "Brass": (204, 156, 64),
     "Loop": (206, 44, 124), "Zip": (70, 64, 58), "ShoeUpper": (240, 236, 228),
     "ShoeSole": (214, 214, 222), "Outsole": (52, 52, 60), "Lace": (232, 230, 224),
     "WatchBand": (26, 26, 30), "WatchCase": (48, 48, 54), "WatchFace": (16, 16, 20),
-    "Ink": (10, 8, 12), "Collar": (46, 43, 54),
+    "Ink": (10, 8, 12), "Collar": (62, 58, 72),
 }
 TRIM_U0, TRIM_U1 = 0.75, 1.0
 
@@ -62,8 +62,8 @@ def outfit_atlas(path):
         P.rect(cv, cx * CELL, cy * CELL, (cx + 1) * CELL, (cy + 1) * CELL, col)
     # hair strip (u .5-.75): ink black with a cool sheen band on the outer faces
     x0, x1 = int(0.5 * S), int(0.75 * S)
-    P.rect(cv, x0, 0, x1, S, (26, 25, 32))
-    P.rect(cv, x0, 0, x1, int(0.12 * S), (16, 15, 20))
+    P.rect(cv, x0, 0, x1, S, (34, 32, 40))
+    P.rect(cv, x0, 0, x1, int(0.12 * S), (22, 21, 27))
     fw = (x1 - x0) / 6.0
     rng = np.random.default_rng(3)
     # sheen: jagged band across faces 0..2 (the outward side) around 35-55 % of the length
@@ -73,9 +73,9 @@ def outfit_atlas(path):
         top.append((xx, (0.56 if k % 2 else 0.47) * S + rng.uniform(-8, 8)))
     top.append((x0 + 2.8 * fw, 0.5 * S))
     bot = [(x0 + 2.8 * fw, 0.40 * S), (x0 + 1.5 * fw, 0.33 * S), (x0 + 0.2 * fw, 0.40 * S)]
-    P.polygon(cv, top + bot, (92, 100, 134))
+    P.polygon(cv, top + bot, (72, 76, 98))
     P.polygon(cv, [(x0 + 1.0 * fw, 0.45 * S), (x0 + 1.5 * fw, 0.50 * S), (x0 + 2.0 * fw, 0.45 * S),
-                   (x0 + 1.5 * fw, 0.38 * S)], (150, 160, 196))
+                   (x0 + 1.5 * fw, 0.38 * S)], (104, 110, 138))
     # trim strip (u .75-1): woven diamond ribbon, 4 repeats over the height
     x0, x1 = int(TRIM_U0 * S), S
     w = x1 - x0
@@ -142,7 +142,7 @@ def eye_sheet(cv, S):
     P.rect(cv, 0, 0, box, box, (232, 226, 216))
     for (u, v) in ((0.293, 0.297), (0.703, 0.707)):
         cx, cy = u * box, v * box
-        r = 0.165 * box
+        r = 0.19 * box
         P.disc(cv, cx, cy, r + 3, INK)
         P.disc(cv, cx, cy, r, (78, 42, 20))
         P.disc(cv, cx, cy - r * 0.18, r * 0.74, (126, 72, 34))

@@ -78,7 +78,7 @@ export const aboutItems: AboutItem[] = [
     photos: [
       { src: 'portrait-kerry-park.webp', cap: 'Kerry Park', pos: '60% 30%' },
       { src: 'skyline-night.webp', cap: 'Lake Union' },
-      { src: 'rainier-vista.webp', cap: 'Rainier Vista, UW' },
+      { src: 'rainier-vista.webp', cap: 'Rainier Vista, UW', pos: '50% 85%' },
     ],
   },
   {

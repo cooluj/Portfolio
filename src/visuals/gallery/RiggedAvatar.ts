@@ -13,6 +13,9 @@ type VectorSkin = { source: T.SkinnedMesh; display: T.Mesh; positions: T.BufferA
  */
 const FIGURE_LIGHT = /* glsl */`
   vec3 avAlbedo = max( diffuseColor.rgb, vec3( 0.002 ) );
+  #if defined( FIGURE_SKIN ) && ! defined( FIGURE_EYES )
+    avAlbedo = mix( avAlbedo, vec3( dot( avAlbedo, vec3( 0.3, 0.59, 0.11 ) ) ), 0.14 ) * 0.94;
+  #endif
   vec3 avN = normalize( normal );
   vec3 avV = normalize( vViewPosition );
   #ifdef FIGURE_EYES

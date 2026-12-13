@@ -256,7 +256,7 @@ def pose_walk(arm, legs, ph):
     a = 2 * math.pi * ph
     sw = math.cos(a)                                 # + : left leg forward (at its heel strike)
     move(arm, "pelvis", (0.016 * math.cos(2 * math.pi * (ph - 0.3)), 0.0,
-                         -0.034 + 0.014 * math.cos(4 * math.pi * (ph - 0.3))))
+                         -0.022 + 0.012 * math.cos(4 * math.pi * (ph - 0.3))))
     rot(arm, "pelvis", Z, -5 * sw)
     rot(arm, "pelvis", Y, -2.5 * math.cos(2 * math.pi * (ph - 0.3)))
     rot(arm, "pelvis", X, -2.0)
