@@ -64,8 +64,9 @@ zooms onto those fields, and shows "Report template from the prototype; sample v
 during the report.
 
 ```sh
-node scripts/film/render.mjs --scene scripts/film/painsights/film.html --out public/videos/painsights-film --duration 46.5 --poster 31.25
-node scripts/film/render.mjs --scene scripts/film/painsights/loop.html --out public/videos/painsights-loop --duration 10 --poster 2.6
+node scripts/film/render.mjs --scene scripts/film/painsights/film.html --out public/videos/painsights-film --duration 46.5 --poster 31.25 --workers 2 --crf 19 --crf-mobile 15 --max-mb 9 --max-mb-mobile 6  # 960 at about 940 kbps
+# Tunnel pop-up loop: pain map, Generate report, the report, queue, profile, ready to scan; Start scan cuts to the first frame.
+node scripts/film/render.mjs --scene scripts/film/painsights/loop.html --out public/videos/painsights-loop --duration 10 --poster 1.6 --workers 2 --crf 18 --crf-mobile 18 --max-mb 3 --max-mb-mobile 1.5
 node scripts/film/sheet.mjs public/videos/painsights-film.mp4 /tmp/painsights-film-sheet.png
 ```
 
@@ -74,10 +75,11 @@ node scripts/film/sheet.mjs public/videos/painsights-film.mp4 /tmp/painsights-fi
 A motion explainer. The recorded test session is on YouTube and cannot be downloaded here, so the film
 uses the team's three photos of the behavioral prototype (`public/images/ebook-*.webp`) and drawn
 diagrams. All copy comes from `src/pages/HandsFreeReading.tsx`. `diagram.js` is the Wizard of Oz diagram
-(reader, hidden teammate, projection) shared by the film and the loop.
+(reader, hidden teammate, projection) used by the film; the loop is built from the three photos alone.
 
 ```sh
-node scripts/film/render.mjs --scene scripts/film/hands-free-reading/film.html --out public/videos/hands-free-reading-film --duration 44.6 --poster 15.8
-node scripts/film/render.mjs --scene scripts/film/hands-free-reading/loop.html --out public/videos/hands-free-reading-loop --duration 10 --poster 2.2
+node scripts/film/render.mjs --scene scripts/film/hands-free-reading/film.html --out public/videos/hands-free-reading-film --duration 44.6 --poster 15.8 --workers 2 --crf 17 --crf-mobile 13 --max-mb 12 --max-mb-mobile 8  # 960 at about 920 kbps
+# Tunnel pop-up loop: the projection, the reader's spot, the iPad tap, a whip to the projector lens, a pan along the covers (straddles the wrap).
+node scripts/film/render.mjs --scene scripts/film/hands-free-reading/loop.html --out public/videos/hands-free-reading-loop --duration 10 --poster 8.75 --workers 2 --crf 20 --crf-mobile 20 --max-mb 3 --max-mb-mobile 1.5
 node scripts/film/sheet.mjs public/videos/hands-free-reading-film.mp4 /tmp/hands-free-reading-film-sheet.png
 ```

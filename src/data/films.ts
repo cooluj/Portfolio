@@ -130,7 +130,7 @@ export const loops: Record<string, Film> = {
     width: 1440,
     height: 900,
     duration: 10,
-    caption: 'From the team’s high-fidelity Figma prototype from FigBuild 2026, after a scan: each glowing region on the body beside its row in the detected pain list. Patient names and readings are prototype content.',
+    caption: 'From the team’s high-fidelity Figma prototype from FigBuild 2026: the pain map after a scan, the generated report, the patient queue, the flagged patient’s profile and the scan screen. Patient names and readings are prototype content.',
     chapters: [],
   },
   'hands-free-reading': {
@@ -141,7 +141,7 @@ export const loops: Record<string, Film> = {
     width: 1440,
     height: 900,
     duration: 10,
-    caption: 'Motion explainer of the Wizard of Oz setup: the reader speaks or gestures, a hidden teammate operates the iPad, the projection responds. The recorded test session is linked on the page.',
+    caption: 'Built from the team’s photos of the behavioral prototype: the eBook projected on the ceiling, the reader’s spot beneath it, and the iPad a hidden teammate operated. The recorded test session is linked on the page.',
     chapters: [],
   },
 };
