@@ -66,6 +66,10 @@ export class GalleryEngine {
   private performanceStart = 0;
   private performanceFrames = 0;
   private lowFps = false;
+  /** How many wall GIF loops may decode at once; tuned live by tuneGifBudget (Ujjawal: as many moving as the machine can take). */
+  private gifBudget = 12;
+  private gifFrames = 0;
+  private gifTime = 0;
   private cssVars = new Map<string, string>();
   /** The room (floor, panels, sculptures, lights, guide) and the entrance tunnel, far apart in one world. */
   private room = new T.Group();
@@ -355,12 +359,14 @@ export class GalleryEngine {
     this.room.visible = inRoom;
     if (this.tunnel) {
       this.tunnel.group.visible = !inRoom;
-      // GIF loops on the walls: up to four near the camera in the tunnel, two on the ring; none in the room, paused or reduced motion.
+      // GIF loops on the walls: none in the room, when paused or with reduced motion.
       // How many wall GIFs decode at once (Ujjawal: far more of them should move). Small 640x400 loops, so a laptop
       // handles many; phones and slow frames get fewer. The rest hold their poster until sprite animation lands.
+      // Loops behind the camera or out of range pause and keep their last frame (GifWalls.update).
       const small = this.host.clientWidth < 600;
-      const gifCap = !animated || !flight || inRoom || !this.visible || document.hidden ? 0
-        : this.lowFps ? (small ? 3 : 6) : small ? 6 : act === 'tunnel' ? 16 : 12;
+      const flying = animated && flight && !inRoom && this.visible && !document.hidden;
+      if (flying) this.tuneGifBudget(dt, small);
+      const gifCap = !flying ? 0 : this.lowFps ? Math.min(this.gifBudget, small ? 3 : 6) : this.gifBudget;
       this.tunnel.update(this.time, this.camera.position.z - this.tunnelOrigin.z, gifCap);
       const gifs = String(this.tunnel.playing); if (this.host.dataset.gifs !== gifs) this.host.dataset.gifs = gifs;
     }
@@ -440,6 +446,20 @@ export class GalleryEngine {
     }
     if (animated || Math.abs(raw - p) > 0.0003 || (!control.paused && gap > 0.03) || Math.abs(this.open - (control.exploded ? 1 : leave * 0.7)) > 0.001 || this.camera.position.distanceTo(this.cameraGoal) > 0.005) this.schedule(); else this.last = 0;
   };
+
+  /**
+   * Adaptive GIF budget: starts at 12 loops, adds 6 every ~1.2 s while frames stay smooth and the budget is in use,
+   * up to every loop in view; drops quickly when frames slow, before the global quality fallback lowers sharpness.
+   */
+  private tuneGifBudget(dt: number, small: boolean) {
+    const max = small ? 12 : 72, min = small ? 3 : 6;
+    this.gifFrames++; this.gifTime += dt;
+    if (this.gifTime < 1.2) return;
+    const fps = this.gifFrames / this.gifTime; this.gifFrames = 0; this.gifTime = 0;
+    const used = this.tunnel ? this.tunnel.playing >= this.gifBudget - 1 : false;
+    if (fps >= 56 && used) this.gifBudget = Math.min(max, this.gifBudget + 6);
+    else if (fps < 50) this.gifBudget = Math.max(min, this.gifBudget - 8);
+  }
 
   /** Ring and tunnel camera: outside the ring with a slow drift, then down the axis toward the core. Returns the field of view. */
   private flyCamera(act: Act, local: number, baseFov: number) {
