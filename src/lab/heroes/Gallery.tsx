@@ -120,7 +120,8 @@ export default function Gallery() {
       s.setProperty('--dom-intro', smooth(ringEnd * 0.3, ringEnd * 0.95, p).toFixed(3));
       s.setProperty('--dom-cue', (1 - smooth(0.005, ringEnd * 0.5, p)).toFixed(3));
       s.setProperty('--dom-tunnel', (smooth(0.08, 0.3, tunnel) * (1 - smooth(0.72, 0.94, tunnel))).toFixed(3));
-      s.setProperty('--dom-card', smooth(ACTS.gallery[0], ACTS.gallery[0] + 0.025, p).toFixed(3));
+      // The card comes in as the veil from the core clears, so its text never sits over the bright bloom.
+      s.setProperty('--dom-card', smooth(ACTS.gallery[0] + 0.012, ACTS.gallery[0] + 0.034, p).toFixed(3));
       const stop = act === 'gallery' ? Math.min(n - 1, Math.floor(local * n)) : 0;
       setView(v => (v.act === act && v.stop === stop ? v : { act, stop }));
       setIntent(i => (i !== null && act === 'gallery' && stop === i ? null : i));

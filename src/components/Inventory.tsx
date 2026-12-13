@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { aboutItems, type AboutItem } from '../data/about';
 import { photos as homePhotos } from '../data/home';
 import { prefersReducedMotion } from './useReveal';
@@ -13,22 +13,28 @@ const COLS = 4;
 const TOTAL = aboutItems.length;
 const EMAIL = 'ujjawal-agrawal@outlook.com';
 const pad = (n: number) => String(n).padStart(2, '0');
+/** Teaser buttons in the About intro send this event; the inventory selects that slot. */
+const PICK_EVENT = 'inv:pick';
 
-/** Line glyphs on a 24 grid: stroke 1.5, round caps and joins, no fill. Generic shapes, no game or brand assets. */
+/**
+ * Line glyphs on a 24 grid: round caps and joins, no fill. Generic shapes, no game or brand assets.
+ * Shapes with className "f" also fill in, softly, once the large drawing in the pane has finished.
+ */
 const GLYPHS: Record<string, ReactNode> = {
   golf: (
     <>
-      <circle cx="12" cy="9" r="6" />
-      <circle cx="10" cy="7.5" r="0.4" />
-      <circle cx="13.6" cy="8" r="0.4" />
-      <circle cx="11.4" cy="10.8" r="0.4" />
-      <path d="M9.5 15.5h5L13 17.5V21h-2v-3.5z" />
+      <path d="M10 20.5V3" />
+      <path className="f" d="M10 3.5l8 3-8 3z" />
+      <ellipse cx="10" cy="20.5" rx="6.5" ry="1.5" />
+      <circle cx="17.5" cy="16.5" r="1.5" />
     </>
   ),
   climbing: (
     <>
-      <path d="M5 14.5c-1.2-3.2 1-7.4 5.2-8.4 3.1-.8 6.2 0 8 1.9 2 2.1 1.6 5.2-.4 7.2-2.1 2.1-5.2 3-8.2 2.6C7.3 17.4 5.6 16.2 5 14.5z" />
-      <circle cx="12.5" cy="11" r="1.5" />
+      <path d="M11 3h3a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-3a3 3 0 0 1-3-3v-8" />
+      <path d="M8 10l2.2-6.4" />
+      <path d="M14 7v5" />
+      <path d="M3 21.5c2.5-.5 3.5-3 5-4.5" />
     </>
   ),
   gym: (
@@ -57,24 +63,24 @@ const GLYPHS: Record<string, ReactNode> = {
     <>
       <path d="M8 21V6.5c0-2.2 1.6-3.5 4-3.5s4 1.3 4 3.5" />
       <path d="M6 21h4" />
-      <path d="M14 10.5h4l-1-3.5h-2z" />
+      <path className="f" d="M14 10.5h4l-1-3.5h-2z" />
     </>
   ),
   cologne: (
     <>
       <rect x="9" y="3" width="6" height="3.5" rx="1" />
       <path d="M10.5 6.5v3M13.5 6.5v3" />
-      <rect x="5.5" y="9.5" width="13" height="11.5" rx="2" />
+      <rect className="f" x="5.5" y="9.5" width="13" height="11.5" rx="2" />
       <path d="M9 15.25h6" />
     </>
   ),
   minecraft: (
     <>
-      <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" />
+      <path className="f" d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" />
       <path d="M4 7.5l8 4.5 8-4.5M12 12v9" />
     </>
   ),
-  zelda: <path d="M3 13V7h2V5h5v2h4V5h5v2h2v6h-2v2h-2v2h-2v2h-2v2h-2v-2H9v-2H7v-2H5v-2z" strokeLinejoin="miter" />,
+  zelda: <path className="f" d="M3 13V7h2V5h5v2h4V5h5v2h2v6h-2v2h-2v2h-2v2h-2v2h-2v-2H9v-2H7v-2H5v-2z" strokeLinejoin="miter" />,
   seattle: (
     <>
       <ellipse cx="12" cy="8" rx="6.5" ry="1.75" />
@@ -84,17 +90,16 @@ const GLYPHS: Record<string, ReactNode> = {
   ),
   travel: (
     <>
-      <path d="M4 20.5h16" />
-      <path d="M6 20.5V15h12v5.5" />
-      <path d="M6 15a6 6 0 0 1 12 0" />
-      <path d="M12 9V5M10.5 5h3" />
+      <path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+      <rect className="f" x="3.5" y="7" width="17" height="13" rx="2" />
+      <path d="M8 7v13M16 7v13" />
     </>
   ),
   tunnel: (
     <>
       <rect x="3" y="3" width="18" height="18" rx="3" />
       <rect x="7" y="7" width="10" height="10" rx="2" />
-      <rect x="10" y="10" width="4" height="4" rx="1" />
+      <rect className="f" x="10" y="10" width="4" height="4" rx="1" />
     </>
   ),
 };
@@ -107,7 +112,36 @@ function Glyph({ id }: { id: string }) {
   );
 }
 
-function Photos({ item, thumb }: { item: AboutItem; thumb?: boolean }) {
+/** A faint construction grid, every two units across the 24 grid the glyphs are drawn on. */
+const GRID_D = Array.from({ length: 13 }, (_, i) => `M${i * 2} 0V24M0 ${i * 2}H24`).join('');
+
+/**
+ * The large version of a glyph, drawn stroke by stroke on a construction grid each time its slot opens.
+ * Under reduced motion it is simply there. CSS animations only: nothing to clean up.
+ */
+function Art({ id }: { id: string }) {
+  const svg = useRef<SVGSVGElement>(null);
+  useLayoutEffect(() => {
+    const el = svg.current;
+    if (!el || prefersReducedMotion()) return;
+    const parts = Array.from(el.querySelector('.inv-art-draw')?.children ?? []) as SVGGeometryElement[];
+    parts.forEach((p, i) => {
+      const len = typeof p.getTotalLength === 'function' ? p.getTotalLength() : 0;
+      p.style.setProperty('--len', `${Math.ceil(len) + 1}`);
+      p.style.setProperty('--i', `${i}`);
+    });
+    el.style.setProperty('--n', `${parts.length}`);
+    el.classList.add('is-drawing');
+  }, []);
+  return (
+    <svg ref={svg} className="inv-art" viewBox="-1 -1 26 26" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path className="inv-art-grid" d={GRID_D} />
+      <g className="inv-art-draw">{GLYPHS[id]}</g>
+    </svg>
+  );
+}
+
+function Photos({ item }: { item: AboutItem }) {
   if (!item.photos) return null;
   const n = item.photos.length;
   return (
@@ -118,7 +152,7 @@ function Photos({ item, thumb }: { item: AboutItem; thumb?: boolean }) {
             <img
               src={variant(p.src, 640)}
               srcSet={`${variant(p.src, 320)} 320w, ${variant(p.src, 640)} 640w`}
-              sizes={thumb ? '8rem' : n > 1 ? '(min-width: 960px) 15rem, 33vw' : '(min-width: 960px) 22rem, 100vw'}
+              sizes={n > 1 ? '(min-width: 960px) 14rem, 33vw' : '(min-width: 960px) 20rem, 100vw'}
               alt={altFor(p.src)}
               loading="lazy"
               decoding="async"
@@ -143,7 +177,7 @@ function Chips({ chips, lit }: { chips: string[]; lit?: string | null }) {
 }
 
 /** The tunnel clip. The video exists only while this slot is shown, never autoplays, and pauses on unmount. */
-function Clip({ clip, onRide }: { clip: NonNullable<AboutItem['clip']>; onRide: () => void }) {
+function Clip({ clip, onRide }: { clip: NonNullable<AboutItem['clip']>; onRide?: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
 
@@ -171,43 +205,84 @@ function Clip({ clip, onRide }: { clip: NonNullable<AboutItem['clip']>; onRide: 
         preload="none"
         aria-label={clip.label}
       />
-      <div className="inv-clip-row">
-        <button type="button" className="ctl" aria-pressed={playing} onClick={() => setPlaying((p) => !p)}>
+      <div className="inv-clip-ctl">
+        <button type="button" className={`ctl${playing ? ' is-on' : ''}`} onClick={() => setPlaying((p) => !p)}>
           {playing ? 'Pause clip' : 'Play clip'}
         </button>
-        <a href="#main" className="inv-ride" onClick={(e) => { e.preventDefault(); onRide(); }}>
-          Ride the tunnel again <span aria-hidden="true">↑</span>
-        </a>
+        {onRide && (
+          <a href="#main" className="inv-ride" onClick={(e) => { e.preventDefault(); onRide(); }}>
+            Ride the tunnel again <span aria-hidden="true">↑</span>
+          </a>
+        )}
       </div>
     </div>
   );
 }
 
-export default function Inventory() {
+/** The About intro's way in: four slots that open the matching item further down. */
+export function InventoryTeaser() {
+  const picks = ['golf', 'anime', 'music', 'zelda'].map((id) => aboutItems.find((it) => it.id === id)!).filter(Boolean);
+  return (
+    <div className="inv-teaser">
+      <p className="inv-teaser-kicker">Off the clock</p>
+      <p className="inv-teaser-line">Twelve things further down that are not on the resume. Open one:</p>
+      <ul className="inv-teaser-row">
+        {picks.map((it) => (
+          <li key={it.id}>
+            <button type="button" className="inv-teaser-btn" data-cursor="Pick" onClick={() => window.dispatchEvent(new CustomEvent(PICK_EVENT, { detail: it.id }))}>
+              <Glyph id={it.id} />
+              <span>{it.label}</span>
+            </button>
+          </li>
+        ))}
+        <li>
+          <a className="inv-teaser-all" href="#off-the-clock">All twelve <span aria-hidden="true">↓</span></a>
+        </li>
+      </ul>
+    </div>
+  );
+}
+
+type Shown = Pick<AboutItem, 'label' | 'title' | 'note'>;
+
+export default function Inventory({ tunnel = true }: { tunnel?: boolean }) {
   const [selected, setSelected] = useState(0);
-  const [seen, setSeen] = useState<Set<string>>(() => new Set([aboutItems[0].id]));
+  // Picked in the grid. The list view does not count: skipping to the end is not finding.
+  const [found, setFound] = useState<Set<string>>(() => new Set([aboutItems[0].id]));
   const [listView, setListView] = useState(false);
   const [announce, setAnnounce] = useState('');
   const [artist, setArtist] = useState<string | null>(null);
   const slots = useRef<(HTMLButtonElement | null)[]>([]);
   const focusNext = useRef<number | null>(null);
+  const bringIntoView = useRef(false);
 
-  // Focus a slot once it is on screen again (after arrows, "See golf" or leaving the list view).
+  const shown = (it: AboutItem): Shown => (!tunnel && it.offTunnel ? it.offTunnel : it);
+  const noteText = (it: AboutItem) => `${shown(it).note}${it.jump ? ` ${it.jump.label}${it.jump.after}` : ''}`;
+
+  // Focus a slot once it is on screen again (after arrows, the Golf link, the intro teaser or leaving the list view).
   useEffect(() => {
     if (focusNext.current === null || listView) return;
-    slots.current[focusNext.current]?.focus();
+    const slot = slots.current[focusNext.current];
     focusNext.current = null;
+    if (!slot) return;
+    if (bringIntoView.current) {
+      bringIntoView.current = false;
+      slot.focus({ preventScroll: true });
+      document.getElementById('off-the-clock')?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    } else {
+      slot.focus();
+    }
   });
 
   const select = (i: number, focus = false) => {
     const item = aboutItems[i];
-    const next = new Set(seen);
+    const next = new Set(found);
     next.add(item.id);
-    setSeen(next);
+    setFound(next);
     setSelected(i);
     if (focus) focusNext.current = i;
-    const done = next.size === TOTAL && seen.size < TOTAL ? ' All twelve found.' : '';
-    setAnnounce(`${item.label}, ${item.tag.toLowerCase()}. ${next.size} of ${TOTAL} found.${done}`);
+    const done = next.size === TOTAL && found.size < TOTAL ? ' All twelve found.' : '';
+    setAnnounce(`${shown(item).title}. ${noteText(item)} ${next.size} of ${TOTAL} found.${done}`);
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -226,19 +301,31 @@ export default function Inventory() {
     if (to !== selected) select(to, true);
   };
 
-  const jumpTo = (id: string) => {
+  const jumpTo = (id: string, scroll = false) => {
     const i = aboutItems.findIndex((it) => it.id === id);
     if (i < 0) return;
     setListView(false);
+    bringIntoView.current = scroll;
     select(i, true);
   };
+
+  // The intro teaser lives in another section; it reaches this one through a window event.
+  const jumpRef = useRef(jumpTo);
+  jumpRef.current = jumpTo;
+  useEffect(() => {
+    const onPick = (e: Event) => {
+      const id = (e as CustomEvent<unknown>).detail;
+      if (typeof id === 'string') jumpRef.current(id, true);
+    };
+    window.addEventListener(PICK_EVENT, onPick);
+    return () => window.removeEventListener(PICK_EVENT, onPick);
+  }, []);
 
   const toggleList = () => {
     if (listView) {
       setListView(false);
       focusNext.current = selected;
     } else {
-      setSeen(new Set(aboutItems.map((it) => it.id)));
       setListView(true);
     }
   };
@@ -248,17 +335,19 @@ export default function Inventory() {
     setArtist(pool[Math.floor(Math.random() * pool.length)]);
   };
 
+  // Straight back to the top: a long smooth scroll on the last click of the page feels slow.
   const ride = () => {
-    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
     document.getElementById('main')?.focus({ preventScroll: true });
   };
 
-  const allFound = seen.size === TOTAL;
+  const allFound = found.size === TOTAL;
   const item = aboutItems[selected];
+  const cur = shown(item);
 
   const note = (it: AboutItem) => (
     <p className="inv-note">
-      {it.note}
+      {shown(it).note}
       {it.jump && (
         <>
           {' '}
@@ -269,12 +358,34 @@ export default function Inventory() {
     </p>
   );
 
+  const media = (it: AboutItem) => {
+    if (it.photos) return <Photos item={it} />;
+    if (it.clip) return <Clip clip={it.clip} onRide={tunnel ? ride : undefined} />;
+    if (it.chips) {
+      return (
+        <div className="inv-chipbox">
+          <div className="inv-art-mini"><Art id={it.id} /></div>
+          <div className="inv-chipbox-in">
+            <Chips chips={it.chips} lit={it.picker ? artist : null} />
+            {it.picker && (
+              <div className="inv-pick">
+                <button type="button" className="ctl" onClick={() => pickArtist(it.chips!)}>Pick one for me</button>
+                <span className="inv-pick-line" aria-live="polite">{artist ? `Put on ${artist}.` : ''}</span>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+    return <div className="inv-art-box"><Art id={it.id} /></div>;
+  };
+
   return (
     <div className="inv">
       <div className="inv-head">
         <div className="inv-head-text">
           <h2 id="inv-h">Off the clock</h2>
-          <p>Twelve things the resume leaves out. Click one, or use the arrow keys.</p>
+          <p>Twelve things that are not on the resume, more or less. Click one, or use the arrow keys.</p>
         </div>
         <div className="inv-status">
           <p className="inv-count">
@@ -283,10 +394,10 @@ export default function Inventory() {
             ) : allFound ? (
               <>All twelve found. You now know more about me than my resume does. Say hi: <a href={`mailto:${EMAIL}`} data-cursor="Mail">{EMAIL}</a></>
             ) : (
-              `Found ${seen.size} of ${TOTAL}`
+              `Found ${found.size} of ${TOTAL}`
             )}
           </p>
-          <button type="button" className="ctl inv-toggle" aria-pressed={listView} onClick={toggleList}>
+          <button type="button" className={`ctl inv-toggle${listView ? ' is-on' : ''}`} onClick={toggleList}>
             {listView ? 'Back to the grid' : 'Show all twelve'}
           </button>
         </div>
@@ -301,10 +412,10 @@ export default function Inventory() {
               <span className="inv-list-glyph"><Glyph id={it.id} /></span>
               <div className="inv-list-body">
                 <p className="inv-kicker">{pad(i + 1)} / {TOTAL} · {it.tag}</p>
-                <h4>{it.title}</h4>
+                <h3>{shown(it).title}</h3>
                 {note(it)}
                 {it.chips && <Chips chips={it.chips} />}
-                <Photos item={it} thumb />
+                <Photos item={it} />
                 {it.clip && (
                   <img className="inv-list-poster" src={`${BASE}${it.clip.poster}`} alt={it.clip.label} loading="lazy" decoding="async" />
                 )}
@@ -314,43 +425,39 @@ export default function Inventory() {
         </ol>
       ) : (
         <div className="inv-body">
-          <div className="inv-grid" role="radiogroup" aria-labelledby="inv-h" onKeyDown={onKeyDown}>
+          <div className="inv-grid" role="tablist" aria-labelledby="inv-h" onKeyDown={onKeyDown}>
             {aboutItems.map((it, i) => {
               const on = i === selected;
               return (
                 <button
                   key={it.id}
+                  id={`inv-tab-${it.id}`}
                   ref={(el) => { slots.current[i] = el; }}
                   type="button"
-                  role="radio"
-                  aria-checked={on}
+                  role="tab"
+                  aria-selected={on}
+                  aria-controls="inv-panel"
                   tabIndex={on ? 0 : -1}
-                  className={`inv-slot${seen.has(it.id) && !on ? ' is-seen' : ''}`}
+                  className={`inv-slot${found.has(it.id) && !on ? ' is-seen' : ''}`}
                   data-cursor="Pick"
                   onClick={() => { if (!on) select(i); }}
                 >
                   <Glyph id={it.id} />
-                  <span className="inv-label">{it.label}</span>
+                  <span className="inv-label">{shown(it).label}</span>
                   <span className="inv-dot" aria-hidden="true" />
                 </button>
               );
             })}
           </div>
 
-          <div className="inv-pane">
+          <div className="inv-pane" role="tabpanel" id="inv-panel" aria-labelledby={`inv-tab-${item.id}`} tabIndex={0}>
             <div className="inv-pane-in" key={item.id}>
-              <p className="inv-kicker">{pad(selected + 1)} / {TOTAL} · {item.tag}</p>
-              <h4>{item.title}</h4>
-              {note(item)}
-              {item.chips && <Chips chips={item.chips} lit={item.picker ? artist : null} />}
-              {item.picker && item.chips && (
-                <div className="inv-pick">
-                  <button type="button" className="ctl" onClick={() => pickArtist(item.chips!)}>Pick one for me</button>
-                  <span className="inv-pick-line" aria-live="polite">{artist ? `Put on ${artist}.` : ''}</span>
-                </div>
-              )}
-              <Photos item={item} />
-              {item.clip && <Clip clip={item.clip} onRide={ride} />}
+              <div className="inv-pane-text">
+                <p className="inv-kicker">{pad(selected + 1)} / {TOTAL} · {item.tag}</p>
+                <h3>{cur.title}</h3>
+                {note(item)}
+              </div>
+              <div className="inv-media">{media(item)}</div>
             </div>
           </div>
         </div>

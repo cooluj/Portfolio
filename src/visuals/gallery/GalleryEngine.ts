@@ -360,7 +360,7 @@ export class GalleryEngine {
       this.tunnel.update(this.time, this.camera.position.z - this.tunnelOrigin.z, gifCap);
       const gifs = String(this.tunnel.playing); if (this.host.dataset.gifs !== gifs) this.host.dataset.gifs = gifs;
     }
-    const veil = !flight ? 0 : act === 'tunnel' ? smooth(0.915, 0.995, local) : act === 'gallery' ? 1 - smooth(0, 0.05, g) : 0;
+    const veil = !flight ? 0 : act === 'tunnel' ? smooth(0.915, 0.995, local) : act === 'gallery' ? 1 - smooth(0, 0.03, g) : 0;
     if (this.flash) {
       this.flash.visible = veil > 0.002;
       // The plane sits 0.5 in front of the lens; at full veil its opaque middle covers the whole frame.
@@ -388,7 +388,7 @@ export class GalleryEngine {
     this.playRoomLoops(inRoom && animated && !mobile && !this.lowFps, index, popActive);
     const activeAngle = (index - 2) * Math.PI / 9;
     // The guide waits where the tunnel opens into the room, then turns and walks to the active stop.
-    // At a stop he stands where the camera sees him just below and left of the window's centre, in front of it and clear of the card.
+    // At a stop he stands to the right of the window, on the floor in front of the wall: beside it, never over it, and clear of the card.
     const spot = this.guideSpot(mobile);
     this.avatarGoal.set(mix(0, spot.x, entered), 0.02, mix(4.4, spot.z, entered));
     const gap = this.avatar.root.position.distanceTo(this.avatarGoal);
@@ -494,7 +494,7 @@ export class GalleryEngine {
           const depth = cam.position.distanceTo(wallPos) * (mobile ? 0.7 : 0.74);
           // Desktop: centred a little right of and above the middle, about 45% of the width, clear of the card (bottom left).
           // Phone: across the top half, about 88% of the width, above the card.
-          const sx = mobile ? 0 : 0.25, sy = mobile ? 0.44 : 0.2, share = mobile ? 0.88 : 0.45;
+          const sx = mobile ? 0 : 0.21, sy = mobile ? 0.44 : 0.21, share = mobile ? 0.88 : 0.46;
           front.copy(cam.position).addScaledVector(fwd, depth).addScaledVector(right, sx * depth * tanH).addScaledVector(up, sy * depth * tanV);
           const t = amount * amount * (3 - 2 * amount);
           pose.position.lerpVectors(wallPos, front, t).addScaledVector(up, Math.sin(t * Math.PI) * 0.35);
@@ -535,12 +535,12 @@ export class GalleryEngine {
     const c = this.goalCam;
     c.fov = mobile ? 56 : 43; c.aspect = this.camera.aspect; c.updateProjectionMatrix();
     c.position.copy(this.cameraGoal); c.lookAt(this.target); c.updateMatrixWorld();
-    this.ray.setFromCamera(new T.Vector2(mobile ? 0.36 : 0.02, mobile ? -0.2 : -0.6), c);
+    this.ray.setFromCamera(new T.Vector2(mobile ? 0.36 : 0.8, mobile ? -0.2 : -0.6), c);
     const { origin, direction } = this.ray.ray;
     const t = direction.y < -0.01 ? -origin.y / direction.y : 6;
     this.spot.copy(origin).addScaledVector(direction, t).setY(0);
     const r = Math.hypot(this.spot.x, this.spot.z);
-    if (r > 4) this.spot.multiplyScalar(4 / r);
+    if (r > 5.4) this.spot.multiplyScalar(5.4 / r);
     return this.spot;
   }
 

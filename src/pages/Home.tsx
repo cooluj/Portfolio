@@ -1,5 +1,5 @@
 import CopyEmail from '../components/CopyEmail';
-import Inventory from '../components/Inventory';
+import Inventory, { InventoryTeaser } from '../components/Inventory';
 import { useHead } from '../components/useHead';
 import Toolkit from '../components/Toolkit';
 import { useReveal } from '../components/useReveal';
@@ -77,7 +77,7 @@ export default function Home() {
       <section id="about" className="hm-about gutter" aria-labelledby="about-h">
         <div className="hm-sec-head">
           <h2 id="about-h">About</h2>
-          <p>You made it through the tunnel.</p>
+          {tunnel && <p>You made it through the tunnel.</p>}
         </div>
         <div className="hm-about-grid">
           <div className="hm-about-text rv">
@@ -107,6 +107,9 @@ export default function Home() {
               loading="lazy"
             />
           </div>
+          <div className="hm-about-teaser rv">
+            <InventoryTeaser />
+          </div>
         </div>
       </section>
 
@@ -120,7 +123,7 @@ export default function Home() {
 
       {/* ---------- off the clock (after tools and methods) ---------- */}
       <section id="off-the-clock" className="hm-offclock gutter" aria-labelledby="inv-h">
-        <Inventory />
+        <Inventory tunnel={tunnel} />
       </section>
 
       {/* ---------- timeline ---------- */}
