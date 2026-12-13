@@ -30,8 +30,9 @@ node scripts/film/eventully/capture.mjs --out /tmp/eventully-capture
 node scripts/film/eventully/stills.mjs /tmp/eventully-capture   # WebP stills + boxes.js
 
 # 2. Film and loop (fast checks first with --preview 12,20.5)
-node scripts/film/render.mjs --scene scripts/film/eventully/film.html --out public/videos/eventully-film --duration 56.9 --poster 17.9
-node scripts/film/render.mjs --scene scripts/film/eventully/loop.html --out public/videos/eventully-loop --duration 10 --poster 3
+node scripts/film/render.mjs --scene scripts/film/eventully/film.html --out public/videos/eventully-film --duration 56.9 --poster 17.9 --workers 2 --crf 20 --crf-mobile 20 --max-mb 14 --max-mb-mobile 8
+# Tunnel pop-up loop: landing, matches, join, RSVP, dashboard; dips back into the landing at the wrap.
+node scripts/film/render.mjs --scene scripts/film/eventully/loop.html --out public/videos/eventully-loop --duration 10 --poster 1.2 --workers 2 --crf 20 --crf-mobile 20 --max-mb 3 --max-mb-mobile 1.5
 node scripts/film/sheet.mjs public/videos/eventully-film.mp4 /tmp/eventully-film-sheet.png
 ```
 

@@ -180,7 +180,7 @@ export default function Gallery() {
   return <section className="gallery-hero" data-mode="story" data-act={intent !== null ? 'gallery' : view.act} data-intent={intent !== null ? '' : undefined} ref={root} aria-labelledby="gallery-name">
     <div className="gallery-sticky">
       <div className="gallery-sky" aria-hidden="true" />
-      <div className="gallery-scene" ref={host} role="img" aria-label={`A three-dimensional scroll sequence: a ring of Ujjawal’s project screens in a starfield, a tunnel through them, and a curved gallery with one stop for each of the ${n} projects.`} />
+      <div className="gallery-scene" ref={host} role="img" aria-label={`A three-dimensional scroll sequence: a ring of Ujjawal’s project screens and GIF loops he picked, in a starfield, a tunnel through them with a preview window for each project, and a curved gallery with one stop for each of the ${n} projects.`} />
       <div className="gallery-vignette" aria-hidden="true" />
       <div className="gallery-scrim gallery-scrim-floor" aria-hidden="true" />
       <div className="gallery-scrim gallery-scrim-card" aria-hidden="true" />
