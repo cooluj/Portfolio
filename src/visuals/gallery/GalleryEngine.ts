@@ -83,7 +83,7 @@ export class GalleryEngine {
   private pop = { pos: new T.Vector3(), quat: new T.Quaternion(), wallPos: new T.Vector3(), front: new T.Vector3(), right: new T.Vector3(), up: new T.Vector3(), fwd: new T.Vector3(), tilt: new T.Quaternion(), pose: { position: new T.Vector3(), quaternion: new T.Quaternion(), width: 1 }, active: -1, amount: 0 };
   private ray = new T.Raycaster();
   private dim = document.createElement('div');
-  private hover = false;
+  private hover: string | null = null;
   private roomPlay = { key: '', set: new Set<Panel>() };
 
   constructor(private host: HTMLElement, private controls: () => GalleryControls, private state: (s: GalleryState) => void, private openCase: (slug: string) => void = () => undefined) {
@@ -271,8 +271,8 @@ export class GalleryEngine {
   };
   private pointerMove = (e: PointerEvent) => {
     const b = this.host.getBoundingClientRect();
-    const over = e.pointerType !== 'touch' && !!this.popAt(e.clientX, e.clientY);
-    if (over !== this.hover) { this.hover = over; if (over) this.host.dataset.pop = 'true'; else delete this.host.dataset.pop; } const q = (v: number) => Math.round(v * 40) / 40; this.pointer.set(q((e.clientX - b.left) / b.width - 0.5), q((e.clientY - b.top) / b.height - 0.5));
+    const over = e.pointerType === 'touch' ? null : this.popAt(e.clientX, e.clientY);
+    if (over !== this.hover) { this.hover = over; if (over) this.host.dataset.pop = over; else delete this.host.dataset.pop; } const q = (v: number) => Math.round(v * 40) / 40; this.pointer.set(q((e.clientX - b.left) / b.width - 0.5), q((e.clientY - b.top) / b.height - 0.5));
     if (this.drag.down) { const delta = (e.clientX - this.drag.x) / Math.max(400, b.width); this.drag.target = clamp(this.drag.offset - delta * 1.6, -0.65, 0.65); if (Math.abs(delta) > 0.006) this.drag.moved = true; }
     this.wake();
   };

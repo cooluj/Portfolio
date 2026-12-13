@@ -13,8 +13,6 @@ const COLS = 4;
 const TOTAL = aboutItems.length;
 const EMAIL = 'ujjawal-agrawal@outlook.com';
 const pad = (n: number) => String(n).padStart(2, '0');
-/** Teaser buttons in the About intro send this event; the inventory selects that slot. */
-const PICK_EVENT = 'inv:pick';
 
 /**
  * Line glyphs on a 24 grid: round caps and joins, no fill. Generic shapes, no game or brand assets.
@@ -221,30 +219,6 @@ function Clip({ clip, onRide }: { clip: NonNullable<AboutItem['clip']>; onRide?:
   );
 }
 
-/** The About intro's way in: four slots that open the matching item further down. */
-export function InventoryTeaser() {
-  const picks = ['golf', 'anime', 'music', 'zelda'].map((id) => aboutItems.find((it) => it.id === id)!).filter(Boolean);
-  return (
-    <div className="inv-teaser">
-      <p className="inv-teaser-kicker">Off the clock</p>
-      <p className="inv-teaser-line">Twelve things further down that are not on the resume. Open one:</p>
-      <ul className="inv-teaser-row">
-        {picks.map((it) => (
-          <li key={it.id}>
-            <button type="button" className="inv-teaser-btn" data-cursor="Pick" onClick={() => window.dispatchEvent(new CustomEvent(PICK_EVENT, { detail: it.id }))}>
-              <Glyph id={it.id} />
-              <span>{it.label}</span>
-            </button>
-          </li>
-        ))}
-        <li>
-          <a className="inv-teaser-all" href="#off-the-clock">All twelve <span aria-hidden="true">↓</span></a>
-        </li>
-      </ul>
-    </div>
-  );
-}
-
 type Shown = Pick<AboutItem, 'label' | 'title' | 'note'>;
 
 export default function Inventory({ tunnel = true }: { tunnel?: boolean }) {
@@ -256,24 +230,17 @@ export default function Inventory({ tunnel = true }: { tunnel?: boolean }) {
   const [artist, setArtist] = useState<string | null>(null);
   const slots = useRef<(HTMLButtonElement | null)[]>([]);
   const focusNext = useRef<number | null>(null);
-  const bringIntoView = useRef(false);
 
   const shown = (it: AboutItem): Shown => (!tunnel && it.offTunnel ? it.offTunnel : it);
   const noteText = (it: AboutItem) => `${shown(it).note}${it.jump ? ` ${it.jump.label}${it.jump.after}` : ''}`;
 
-  // Focus a slot once it is on screen again (after arrows, the Golf link, the intro teaser or leaving the list view).
+  // Focus a slot once it is on screen again (after arrows, the Golf link or leaving the list view).
   useEffect(() => {
     if (focusNext.current === null || listView) return;
     const slot = slots.current[focusNext.current];
     focusNext.current = null;
     if (!slot) return;
-    if (bringIntoView.current) {
-      bringIntoView.current = false;
-      slot.focus({ preventScroll: true });
-      document.getElementById('off-the-clock')?.scrollIntoView({ block: 'start', behavior: 'instant' });
-    } else {
-      slot.focus();
-    }
+    slot.focus();
   });
 
   const select = (i: number, focus = false) => {
@@ -303,25 +270,12 @@ export default function Inventory({ tunnel = true }: { tunnel?: boolean }) {
     if (to !== selected) select(to, true);
   };
 
-  const jumpTo = (id: string, scroll = false) => {
+  const jumpTo = (id: string) => {
     const i = aboutItems.findIndex((it) => it.id === id);
     if (i < 0) return;
     setListView(false);
-    bringIntoView.current = scroll;
     select(i, true);
   };
-
-  // The intro teaser lives in another section; it reaches this one through a window event.
-  const jumpRef = useRef(jumpTo);
-  jumpRef.current = jumpTo;
-  useEffect(() => {
-    const onPick = (e: Event) => {
-      const id = (e as CustomEvent<unknown>).detail;
-      if (typeof id === 'string') jumpRef.current(id, true);
-    };
-    window.addEventListener(PICK_EVENT, onPick);
-    return () => window.removeEventListener(PICK_EVENT, onPick);
-  }, []);
 
   const toggleList = () => {
     if (listView) {

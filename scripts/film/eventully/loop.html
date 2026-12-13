@@ -10,33 +10,92 @@
 </head>
 <body>
 <script>
-/* Hero loop: the real recommendations page from a local Eventully run. The camera reads the
- * match score and reasons on the first three cards, then returns exactly to the opening frame. */
+/* Tunnel pop-up loop, 10 s. Every frame inside the window is a still captured from a local run of the
+ * real Eventully codebase (scripts/film/eventully/capture.mjs). One student's path in five beats:
+ * landing, a match, joining the club, the RSVP, and the dashboard that now shows both. Clicks cut to the
+ * still captured right after the real click; page changes dip. The last beat dips back into the first. */
 const S = Stage;
 S.init({ width: 1440, height: 900 });
-const D = Director({ w: 1240, host: '127.0.0.1:5055' });
-const { cam } = D;
-const m = (k) => BOXES.shots.matches[k];
-const z = (i) => cam.rect(S.union(m('score' + i), m('reasons' + i)), 0.34, 1.9);
-const home = cam.scroll(0);
+const D = Director({ w: 1320, host: '127.0.0.1:5055', dip: 6 / 30 });
+const { B, cam } = D;
+const R = (slug, key) => B[slug][key];
+const mid = (r) => S.center(r);
 const L = 10;
-D.seg({ id: 'm', slug: 'matches', t0: 0, url: '/recommendations', xin: 0,
-  cam: (t) => S.k(t, [[0, home], [0.5, home], [2.3, z(0), 'expoInOut'], [3.5, z(0)], [4.7, z(1), 'expoInOut'], [5.9, z(1)], [7.1, z(2), 'expoInOut'], [7.9, z(2)], [9.5, home, 'expoInOut']]) });
-const rest = [m('card1').x + m('card1').w / 2, m('card1').y - 40];
-const tag = (i) => [m('reasons' + i).x + 70, m('reasons' + i).y + 14];
-D.cursorIn(-1, [0, 0]);
-D.move(0.0, 'm', rest, 'linear', 0.01);
-D.move(0.5, 'm', rest, 'linear', 0.01);
-D.move(2.4, 'm', tag(0), 'expoInOut', 1.7);
-D.move(3.5, 'm', tag(0), 'linear', 0.01);
-D.move(4.8, 'm', tag(1), 'expoInOut', 1.2);
-D.move(5.9, 'm', tag(1), 'linear', 0.01);
-D.move(7.2, 'm', tag(2), 'expoInOut', 1.2);
-D.move(7.9, 'm', tag(2), 'linear', 0.01);
-D.move(9.5, 'm', rest, 'expoInOut', 1.5);
+const T = { landing: 0, matches: 2.05, club: 4.3, event: 6.35, dash: 8.75 };
+
+// ---------- 1 Landing: the hero, pushing in toward Find clubs ----------
+const lHome = cam.at(720, 450, 1.0);
+const lPush = cam.at(640, 520, 1.2);
+D.seg({ id: 'landing', slug: 'landing', t0: T.landing, url: '/', xin: 0,
+  cam: (t) => S.k(t, [[0, lHome], [0.15, lHome], [1.85, lPush, 'cubicInOut']]) });
+const findClubs = mid(R('landing', 'findclubs'));
+D.cursorIn(0.35, [1180, 720]);
+D.move(0.35, 'landing', [980, 700], 'linear', 0.01);
+D.move(1.6, 'landing', findClubs, 'expoInOut', 1.0);
+D.click(1.8, 'landing', findClubs);
+
+// ---------- 2 Matches: the grid, then a push onto the top card's score and reasons ----------
+const m = (k) => R('matches', k);
+const mWide = cam.at(720, 450, 1.2);
+const mCard = cam.rect(m('card0'), 0.07, 2.3);
+const tm = T.matches;
+D.seg({ id: 'matches', slug: 'matches', t0: tm, url: '/recommendations', xin: 0.4,
+  cam: (t) => S.k(t, [[tm, mWide], [tm + 0.45, mWide], [tm + 1.3, mCard, 'expoInOut'], [tm + 2.3, cam.rect(m('card0'), 0.05, 2.4)]]) });
+const view0 = mid(m('view0'));
+D.move(tm + 0.45, 'matches', [m('card1').x + 120, m('card1').y + 60], 'expoInOut', 0.4);
+D.move(tm + 1.4, 'matches', [m('score0').x + 70, m('score0').y + 10], 'expoInOut', 0.9);
+D.move(tm + 1.85, 'matches', view0, 'cubicInOut', 0.4);
+D.click(tm + 2.05, 'matches', view0);
+
+// ---------- 3 The club: Join club, and the page answers ----------
+const tc = T.club;
+// Same camera before and after the click: the success flash pushes the real page down by 64 px.
+const cCam = (t) => S.k(t, [[tc, cam.at(540, 330, 1.55)], [tc + 2.1, cam.at(520, 335, 1.7), 'sineInOut']]);
+D.seg({ id: 'club', slug: 'club', t0: tc, url: BOXES.topClub.href, xin: 0.4, cam: cCam });
+const join = mid(R('club', 'join'));
+D.move(tc + 0.95, 'club', join, 'expoInOut', 0.75);
+D.click(tc + 1.05, 'club', join);
+D.seg({ id: 'joined', slug: 'club-joined', t0: tc + 1.1, url: BOXES.topClub.href, xin: 0.1, cam: cCam });
+D.move(tc + 1.9, 'joined', [mid(R('club-joined', 'leave'))[0] + 30, mid(R('club-joined', 'leave'))[1] + 70], 'cubicInOut', 0.6);
+
+// ---------- 4 An event: push onto the RSVP panel, RSVP, 1/80 going ----------
+const te = T.event;
+const ev = (k) => R('event', k);
+const evR = (k) => R('event-rsvpd', k);
+const eWide = cam.at(720, 470, 1.22);
+const ePanel = cam.rect(ev('panel'), 0.1, 2.3);
+const ePanelR = cam.rect(evR('panel'), 0.1, 2.3);
+D.seg({ id: 'event', slug: 'event', t0: te, url: '/event/4', xin: 0.4,
+  cam: (t) => S.k(t, [[te, eWide], [te + 0.35, eWide], [te + 1.2, ePanel, 'expoInOut']]) });
+const rsvp = mid(ev('rsvp'));
+D.move(te + 0.35, 'event', [ev('facts').x + 420, ev('facts').y + 10], 'linear', 0.01);
+D.move(te + 1.15, 'event', rsvp, 'expoInOut', 0.8);
+D.click(te + 1.3, 'event', rsvp);
+const ePush = { ...ePanelR, s: ePanelR.s * 1.06, cy: ePanelR.cy - 30 };
+D.seg({ id: 'rsvpd', slug: 'event-rsvpd', t0: te + 1.35, url: '/event/4', xin: 0.1,
+  cam: (t) => S.k(t, [[te + 1.35, ePanelR], [te + 2.4, ePush, 'sineInOut']]) });
+D.move(te + 2.0, 'rsvpd', [mid(evR('rsvp'))[0] + 60, mid(evR('rsvp'))[1] + 55], 'cubicInOut', 0.55);
+D.cursorOut(te + 2.1);
+
+// ---------- 5 The dashboard: one joined club, one RSVP ----------
+const td = T.dash;
+D.seg({ id: 'dash', slug: 'dashboard', t0: td, url: '/dashboard', xin: 0.4,
+  cam: (t) => S.k(t, [[td, cam.at(720, 450, 1.0)], [td + 0.15, cam.at(720, 450, 1.0)], [L - 0.1, cam.at(720, 360, 1.25), 'cubicInOut']]) });
 D.end(L + 1);
 
-window.__render = (t) => D.render(t % L);
+// The wrap: the dashboard dips out over the last 3 frames, the landing fades up over the first 3.
+const wrap = S.el('div', null, D.frame.view);
+Object.assign(wrap.style, { position: 'absolute', inset: '0', background: '#121212', zIndex: '11', pointerEvents: 'none', opacity: '0' });
+const HALF = 3 / 30;
+
+window.__render = (t) => {
+  t = ((t % L) + L) % L;
+  D.render(t);
+  let o = 0;
+  if (t > L - HALF) o = S.ease.sineInOut((t - (L - HALF)) / HALF);
+  else if (t < HALF) o = S.ease.sineInOut(1 - t / HALF);
+  wrap.style.opacity = String(o);
+};
 window.__duration = L;
 window.__ready = S.ready();
 </script>

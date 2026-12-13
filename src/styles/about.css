@@ -27,9 +27,7 @@ section#about.hm-about {
 .inv .ctl:focus-visible,
 .inv-jump:focus-visible,
 .inv-ride:focus-visible,
-.inv-count a:focus-visible,
-.inv-teaser-btn:focus-visible,
-.inv-teaser-all:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; box-shadow: none; }
+.inv-count a:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; box-shadow: none; }
 .inv-pane:focus-visible { outline: 2px solid var(--ember); outline-offset: 3px; box-shadow: none; }
 .inv .ctl:hover { border-color: var(--ember); }
 
@@ -83,7 +81,7 @@ section#about.hm-about {
    and the pane's min-height fits the longest note. Picking a slot never moves what is below. */
 .inv-pane {
   --mh: 15rem;
-  display: flex; min-height: 33rem; min-width: 0;
+  display: flex; min-height: 31rem; min-width: 0;
   border: 1px solid var(--line); border-radius: 0.875rem; padding: 2rem;
   background: color-mix(in srgb, var(--fg) 3%, transparent);
 }
@@ -167,25 +165,6 @@ section#about.hm-about {
 .inv-list .inv-photos figcaption { margin-top: 0.5rem; }
 .inv-list-poster { margin-top: 1rem; display: block; width: 8rem; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 0.5rem; border: 1px solid var(--line); }
 
-/* ---------- the way in, from the About intro ---------- */
-.inv-teaser { border-top: 1px solid var(--line-50); padding-top: 1.25rem; }
-.inv-teaser-kicker { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; color: var(--muted-fg); }
-.inv-teaser-line { margin-top: 0.5rem; line-height: 1.55; }
-.inv-teaser-row { margin-top: 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; list-style: none; padding: 0; }
-.inv-teaser-btn {
-  display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem 0.5rem 0.6rem;
-  border: 1px solid var(--line); border-radius: 0.5rem; color: var(--muted-fg);
-  font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.04em; line-height: 1;
-  background: color-mix(in srgb, var(--fg) 2%, transparent);
-}
-.inv-teaser-btn .inv-glyph { width: 1.25rem; height: 1.25rem; color: var(--ember); }
-.inv-teaser-btn:hover { color: var(--fg); border-color: var(--ember); }
-.inv-teaser-all {
-  margin-left: 0.25rem; font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.06em; color: var(--fg);
-  text-decoration: underline; text-decoration-color: var(--ember); text-underline-offset: 0.25em; border-radius: 2px;
-}
-.inv-teaser-all:hover { color: var(--ember); }
-
 /* ---------- 390 and other narrow screens ---------- */
 @media (max-width: 959px) {
   .inv-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 31rem; }
@@ -199,7 +178,7 @@ section#about.hm-about {
   .inv-label { font-size: 0.6875rem; letter-spacing: 0; }
   .inv-slot::before, .inv-slot::after { inset: -3px; --k: 9px; }
   .inv-slot:focus-visible { outline-offset: 4px; }
-  .inv-pane { --mh: 13rem; min-height: 32rem; padding: 1.25rem; }
+  .inv-pane { --mh: 13rem; min-height: 29rem; padding: 1.25rem; }
   .inv-pane h3 { font-size: 1.75rem; }
   .inv-art-mini { display: none; }
   .inv-chipbox { grid-template-columns: minmax(0, 1fr); padding: 1rem; }
@@ -235,12 +214,6 @@ section#about.hm-about {
 
 /* Lab layouts that rearrange About: keep the inventory whole and full width. */
 html[data-l-layout='bento'] .hm-about > .inv { grid-column: 1 / -1; order: 6; }
-html[data-l-layout='bento'] .hm-about-teaser { grid-column: 1 / -1; order: 5; }
 @media (prefers-reduced-motion: reduce) {
   .inv *, .inv *::before, .inv *::after { transition-property: none !important; }
-}
-/* The rules layout stacks the About intro into one column between 1100 and 1399. */
-@media (min-width: 1100px) and (max-width: 1399px) {
-  html[data-l-layout='rules'] .hm-about-text { grid-row: auto; }
-  html[data-l-layout='rules'] .hm-about-teaser { grid-column: auto; }
 }

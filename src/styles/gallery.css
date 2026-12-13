@@ -248,7 +248,7 @@ body:has(.gallery-hero) .ft-progress { --ember: #5b9dff; }
    The wall behind dims a little while a window is up (--pop), and the card scrim stays in the bottom-left
    corner so the window and the guide stay bright. */
 .gallery-dim { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: #05060a; opacity: calc(var(--pop, 0) * 0.42); }
-.gallery-scene[data-pop='true'] { cursor: pointer; }
+.gallery-scene[data-pop] { cursor: pointer; }
 .gallery-hero[data-mode='story'] .gallery-scrim-card { opacity: max(calc(1 - var(--dom-intro)), var(--dom-card)); background: radial-gradient(ellipse 60% 64% at 0% 100%, #05060af2 0%, #05060ae0 38%, #05060a99 64%, #05060a33 84%, transparent 96%); }
 .gallery-hero[data-mode='story'] .gallery-card-story { width: min(34rem, 38vw); }
 .gallery-hero[data-mode='story'] .gallery-card-story :is(.gallery-card-title, .gallery-card-line, .gallery-card-kicker, .gallery-card-index) { text-shadow: 0 0 18px #05060a, 0 0 3px #05060a; }
