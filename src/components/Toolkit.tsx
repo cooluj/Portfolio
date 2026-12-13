@@ -28,7 +28,7 @@ function Tile({ tool, index }: { tool: Tool; index: number }) {
   );
 }
 
-/** Toolkit: brand-logo tiles that colour on hover, plus a plain list of methods. */
+/** Toolkit: brand-logo tiles that take their color on hover, plus a plain list of methods. */
 export default function Toolkit() {
   const [colour, setColour] = useState(false);
 
@@ -43,11 +43,11 @@ export default function Toolkit() {
           onClick={() => setColour((v) => !v)}
         >
           <span className="kit-swatch" aria-hidden="true" />
-          {colour ? 'Colour on' : 'Colour off'}
+          {colour ? 'Color on' : 'Color off'}
         </button>
       </div>
       <p className="kit-hint" aria-live="polite">
-        {colour ? 'Every logo in its own brand colour.' : 'Hover a tile for its brand colour, or switch colour on.'}
+        {colour ? 'Every logo in its own brand color.' : 'Hover a tile for its brand color, or switch color on.'}
       </p>
       <ul className="kit-tiles" aria-label="Tools">
         {tools.map((t, i) => <Tile key={t.name} tool={t} index={i} />)}

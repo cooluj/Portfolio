@@ -33,4 +33,11 @@ Vite + React 18 + TypeScript + react-router 6, plain CSS on tokens. `three` is a
 - Headliner and the HCDE 410 audit are parked for now (Ujjawal, Dec 13): do not add them to the site.
 
 ## Open questions only Ujjawal can answer
+- Hands-free reading: his own role in the three-person team, and the HCDE course and quarter (pages keep neutral team wording until then). Were any participants recruited for motor or vision impairments (assumed no)?
+- Superpowr: was any of the research plan run with candidates, or is it a plan only? Is there a WCAG audit or target level on record (pages say "worked to WCAG guidelines", no compliance claim)?
+- Eventully: is "Earlier: the first full rebuild, July 2026" the right month? Is the work still ongoing while the public site is offline? (A free Render service named eventully still runs at eventully.onrender.com.)
+- PainSights: did the FigBuild team run interviews or synthesis (the lab constellation links it to those methods)?
+- Also entries: public links for Seattle Center, Pathfinder or Autonomous RC, if any.
+- Canonical address: www.ujjawalportfolio.com (where it is served) or ujjawalportfolio.com (what index.html uses)?
+- May the lab hero voices in src/lab/copy.ts be updated to past tense for Eventully and "built with engineering" for Superpowr?
 - Whether the real old Superpowr testing flow exists as a capture (no upload coming; describe it in words).

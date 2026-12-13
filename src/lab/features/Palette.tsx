@@ -7,7 +7,7 @@ import { EMAIL, RESUME, copyText, trapFocus } from './util';
 type Action = { id: string; group: 'Go' | 'Open' | 'Do'; name: string; hint: string; keys: string; run: () => void | Promise<string | void> };
 
 const HOME_SECTIONS: [string, string][] = [['Work', '#work'], ['About', '#about'], ['Timeline', '#journey'], ['Contact', '#contact']];
-const CASES: [string, string][] = [['Eventully', 'eventully'], ['Superpowr.ai', 'superpowr'], ['PainSights', 'painsights']];
+const CASES: [string, string][] = [['Eventully', 'eventully'], ['Superpowr.ai', 'superpowr'], ['PainSights', 'painsights'], ['Hands-free reading', 'hands-free-reading'], ['ArtisanCrafts', 'artisancrafts']];
 
 /** Cmd/Ctrl+K opens a dialog that jumps anywhere on the site, copies the email or grabs the resume. */
 export default function Palette() {

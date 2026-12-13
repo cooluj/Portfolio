@@ -84,11 +84,11 @@ Codex has finished and handed over (Dec 13). Claude (session portfolio-25) now c
 
 ## Open items handed over by Codex (checklist)
 - [x] Five-study count everywhere (home intro, page metadata, `useHead`).
-- [ ] Remove the Superpowr research-plan placeholder participant counts.
-- [ ] Align ArtisanCrafts research claims (fictional persona, unvalidated hypotheses) across home and the case page.
-- [ ] One honest Eventully status everywhere: previously deployed at eventully.org, currently offline.
-- [ ] Hands-free reading: individual role (only if on record; otherwise a question for Ujjawal) and accessibility framing and limits.
-- [ ] PainSights ethics and timeline framing; spelling; card overlaps; the three Also entries.
+- [x] Remove the Superpowr research-plan placeholder participant counts (excerpt without counts; the full plan is not linked).
+- [x] Align ArtisanCrafts research claims (fictional persona, unvalidated hypotheses) across home and the case page.
+- [x] One honest Eventully status everywhere: previously deployed at eventully.org.
+- [x] Hands-free reading: accessibility framing and limits done; his individual role is a question for Ujjawal (CLAUDE.md).
+- [x] PainSights ethics and timeline framing; spelling; card overlaps (Also entries stay plain text until links exist).
 - [ ] Tunnel galaxy as the home entrance, with keyboard route, reduced motion and designed fallback; performance checked.
 - [x] Approved character reconstructed and rigged (live Dec 13 as a JoJo-inspired toon model; improvements to the face and hair still planned).
 - [ ] Exhibition work layout QA (it is the live default now; the content workflow checks overlaps at 390 to 1920).

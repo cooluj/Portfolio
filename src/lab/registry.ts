@@ -28,7 +28,7 @@ export const DIMENSIONS: Dimension[] = [
     ],
   },
   {
-    id: 'theme', name: 'Colour', desc: 'The palette tokens every element reads from.',
+    id: 'theme', name: 'Color', desc: 'The palette tokens every element reads from.',
     options: [
       { id: 'void', name: 'Void', desc: 'Near-black, off-white, one ember accent. Where the site started.' },
       { id: 'paper', name: 'Paper', desc: 'Warm off-white ground, ink text, oxblood accent.' },
@@ -71,7 +71,7 @@ export const DIMENSIONS: Dimension[] = [
       { id: 'spatial', name: 'Constellation', desc: 'The work as a globe of connected ideas: drag it, hover a theme, open a project.' },
       { id: 'orbit', name: 'My universe', desc: 'A live 3D globe, portrait and five orbiting projects. Rotate, pause, or explore the wireframe.' },
       { id: 'gallery', name: 'A world of work', desc: 'Enter a three-dimensional gallery: modeled character, custom project sculptures, image walls and a camera directed by the scroll.' },
-      { id: 'covers', name: 'Covers', desc: 'The three case study screens fan out under the headline.' },
+      { id: 'covers', name: 'Covers', desc: 'The five case study screens fan out under the headline.' },
       { id: 'terminal', name: 'Prompt', desc: 'The hero is a terminal that prints the intro line by line.' },
       { id: 'ledger', name: 'Ledger', desc: 'A compact fact table: role, location, studies, latest, contact.' },
     ],
@@ -81,7 +81,7 @@ export const DIMENSIONS: Dimension[] = [
     options: [
       { id: 'blocks', name: 'Alternating blocks', desc: 'Screenshot one side, problem and call the other. Where the site started.' },
       { id: 'covers', name: 'Full-bleed covers', desc: 'Each project is a full-width image with the title set over it.' },
-      { id: 'strip', name: 'Horizontal strip', desc: 'The three projects side by side; scrolls sideways on small screens.' },
+      { id: 'strip', name: 'Horizontal strip', desc: 'The five projects side by side; scrolls sideways on small screens.' },
       { id: 'stack', name: 'Sticky stack', desc: 'Cards pin and stack as you scroll.' },
       { id: 'exhibit', name: 'The exhibition', desc: 'A camera-like entrance, word-by-word reading, a deliberate hold, and a different visual treatment for every project.' },
       { id: 'list', name: 'Index list', desc: 'A dense list; hovering a row previews its image.' },
@@ -120,7 +120,7 @@ export const DIMENSIONS: Dimension[] = [
       { id: 'plain', name: 'Plain', desc: 'Rounded, thin border. Where the site started.' },
       { id: 'browser', name: 'Browser chrome', desc: 'Screenshots sit in a minimal browser window.' },
       { id: 'sharp', name: 'Sharp', desc: 'No radius, hairline border.' },
-      { id: 'duotone', name: 'Duotone', desc: 'Images in two inks; full colour on hover.' },
+      { id: 'duotone', name: 'Duotone', desc: 'Images in two inks; full color on hover.' },
       { id: 'mono', name: 'Grayscale', desc: 'Black and white until hovered.' },
       { id: 'polaroid', name: 'Polaroid', desc: 'Personal photos get a white frame and a tilt.' },
       { id: 'tilted', name: 'Tilted stack', desc: 'Case study images stack at slight angles.' },
@@ -156,14 +156,14 @@ export const DIMENSIONS: Dimension[] = [
     options: [
       { id: 'current', name: 'Direct', desc: '"Designer who builds." Where the site started.' },
       { id: 'blunt', name: 'Blunt', desc: '"I ship." Three words, then proof.' },
-      { id: 'numbers', name: 'Numbers first', desc: 'Leads with 1,231 organisations, 3 built, 1 designer.' },
+      { id: 'numbers', name: 'Numbers first', desc: 'Leads with 1,231 organizations, 3 built, 1 designer.' },
       { id: 'question', name: 'Question', desc: '"What does a designer who codes look like?"' },
       { id: 'manifesto', name: 'Manifesto', desc: 'Four short lines of belief.' },
       { id: 'third', name: 'Third person', desc: 'Written like a magazine standfirst about him.' },
     ],
   },
   {
-    id: 'case', name: 'Case study pages', desc: 'The layout of the three case studies.',
+    id: 'case', name: 'Case study pages', desc: 'The layout of the five case studies.',
     options: [
       { id: 'default', name: 'Sticky labels', desc: 'Section labels pin to the left. Where the site started.' },
       { id: 'magazine', name: 'Magazine', desc: 'Two-column text with rules and a pull quote.' },
