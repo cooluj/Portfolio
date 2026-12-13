@@ -95,7 +95,13 @@ const FIGURE_LIGHT = /* glsl */`
   #endif
   // the woven trim keeps its colours at the silhouette edge (it runs down the outer seam)
   avRim *= 1.0 - 0.75 * avTrimM;
-  avColor = mix( avColor, vec3( 0.26, 0.5, 1.0 ) * ( 0.55 + avLum ), avRim * ( 1.0 - avEyes ) );
+  #ifdef FIGURE_SKIN
+    // on skin the rim is a warm lit edge, never a cool stripe down the cheek
+    vec3 avRimCol = avAlbedo * vec3( 1.42, 1.26, 1.14 ) + vec3( 0.02, 0.02, 0.03 );
+  #else
+    vec3 avRimCol = vec3( 0.26, 0.5, 1.0 ) * ( 0.55 + avLum );
+  #endif
+  avColor = mix( avColor, avRimCol, avRim * ( 1.0 - avEyes ) );
   avColor = mix( avColor, 0.64 + 0.36 * ( 1.0 - exp( -( avColor - 0.64 ) / 0.36 ) ), step( 0.64, avColor ) );
   outgoingLight = avColor + totalEmissiveRadiance;
 `;
@@ -180,6 +186,34 @@ function outlineMaterial(resolution: T.Vector2) {
   return material;
 }
 
+/**
+ * Normals for the ink hull, averaged over every vertex at the same position, so hard shading
+ * splits (the hair locks' planes, uv seams) never open gaps in the outline. The hull shares every
+ * other attribute with the mesh it outlines.
+ */
+function hullGeometry(source: T.BufferGeometry) {
+  const geometry = new T.BufferGeometry();
+  for (const [name, attribute] of Object.entries(source.attributes)) geometry.setAttribute(name, attribute);
+  geometry.setIndex(source.index);
+  const position = source.attributes.position, normal = source.attributes.normal;
+  if (!normal) return geometry;
+  const sums = new Map<string, number[]>(), keys: string[] = [];
+  for (let i = 0; i < position.count; i++) {
+    const key = `${Math.round(position.getX(i) * 1e5)},${Math.round(position.getY(i) * 1e5)},${Math.round(position.getZ(i) * 1e5)}`;
+    keys.push(key);
+    const sum = sums.get(key) ?? [0, 0, 0];
+    sum[0] += normal.getX(i); sum[1] += normal.getY(i); sum[2] += normal.getZ(i);
+    sums.set(key, sum);
+  }
+  const welded = new Float32Array(position.count * 3);
+  for (let i = 0; i < position.count; i++) {
+    const [x, y, z] = sums.get(keys[i])!, length = Math.hypot(x, y, z) || 1;
+    welded[i * 3] = x / length; welded[i * 3 + 1] = y / length; welded[i * 3 + 2] = z / length;
+  }
+  geometry.setAttribute('normal', new T.BufferAttribute(welded, 3));
+  return geometry;
+}
+
 /** The walk clip's stride (two steps, metres of model) and its length in seconds (see scripts/character/build/anim.py). */
 const WALK_STRIDE = 0.74;
 const WALK_SECONDS = 1.1;
@@ -193,7 +227,7 @@ export class Avatar {
   private walk: T.AnimationAction | null = null;
   private head: T.Object3D | undefined;
   private vectorSkins: VectorSkin[] = [];
-  private owned: (T.Material | T.Texture)[] = [];
+  private owned: (T.Material | T.Texture | T.BufferGeometry)[] = [];
   private inkSize = new T.Vector2(1, 1);
   private last = 0;
   private blend = 0;
@@ -274,7 +308,9 @@ export class Avatar {
       o.castShadow = true; o.receiveShadow = !eyes;
       if (o instanceof T.SkinnedMesh) o.frustumCulled = false;
       if (ink && o instanceof T.SkinnedMesh && !eyes && o.parent) {
-        const hull = new T.SkinnedMesh(o.geometry, ink);
+        const shell = hullGeometry(o.geometry);
+        this.owned.push(shell);
+        const hull = new T.SkinnedMesh(shell, ink);
         hull.name = `${o.name} ink`; hull.userData.ink = true;
         hull.position.copy(o.position); hull.quaternion.copy(o.quaternion); hull.scale.copy(o.scale);
         hull.bind(o.skeleton, o.bindMatrix);
