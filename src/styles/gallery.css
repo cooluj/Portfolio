@@ -111,7 +111,7 @@
 .gallery-still .gallery-sky { z-index: -1; }
 .gallery-still .gallery-hud { position: relative; top: auto; left: auto; right: auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; }
 .gallery-still .gallery-skip { position: static; }
-.gallery-still .gallery-introduction { position: relative; left: auto; bottom: auto; margin-top: clamp(3rem, 12vh, 7.5rem); opacity: 1; transform: none; }
+.gallery-still .gallery-introduction { position: relative; left: auto; right: auto; bottom: auto; margin-top: clamp(3rem, 12vh, 7.5rem); opacity: 1; transform: none; }
 .gallery-still .gallery-letter { transform: none; }
 .gallery-still-label { margin-top: clamp(3rem, 9vh, 5rem); padding-top: 1rem; border-top: 1px solid var(--hero-rule); }
 .gallery-still-list { list-style: none; margin: 1.3rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 2.2rem 1.4rem; }
@@ -180,3 +180,13 @@ body:has(.gallery-hero) #header:not(.scrolled) .wordmark, body:has(.gallery-hero
   .gallery-card-copy, .gallery-loading span, .gallery-cue i::after { animation: none; }
   .gallery-scrim, .gallery-tunnel-line, .gallery-card-story, .gallery-controls button, .gallery-project-nav button, .gallery-project-nav i, .gallery-card-links a { transition: none; }
 }
+
+/* Keep the skip link and the last project stop clear of the fixed lab button (bottom right). */
+.gallery-sticky > .gallery-skip { right: calc(var(--hero-x) + 2.5rem); }
+.gallery-project-nav { right: calc(var(--hero-x) + 14rem); }
+@media (max-width: 650px) {
+  .gallery-sticky > .gallery-skip { right: var(--hero-x); }
+  .gallery-project-nav { right: calc(var(--hero-x) + 4.4rem); }
+}
+/* The site reading bar sits over the hero: blue while this hero is on the page. */
+body:has(.gallery-hero) .ft-progress { --ember: #5b9dff; }
