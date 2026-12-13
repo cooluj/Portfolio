@@ -37,7 +37,7 @@ const themes: Omit<SpatialNode, 'p'>[] = [
   { id: 'a11y', kind: 'craft', label: 'Accessibility', note: 'Keyboard, contrast and screen readers, WCAG in from the start.' },
   { id: 'systems', kind: 'craft', label: 'Design systems', note: 'Tokens and components that keep a product consistent as it grows.' },
   { id: 'react', kind: 'code', label: 'React + TypeScript', note: 'The front-end stack behind the Superpowr.ai redesign and this site.' },
-  { id: 'flask', kind: 'code', label: 'Flask + Python', note: 'What Eventully runs on.' },
+  { id: 'flask', kind: 'code', label: 'Flask + Python', note: 'What Eventully was built on.' },
   { id: 'tailwind', kind: 'code', label: 'Tailwind', note: 'How Eventully is styled.' },
   { id: 'seattle', kind: 'context', label: 'Seattle', note: 'Home, and where the work is made.' },
   { id: 'hcde', kind: 'context', label: 'UW HCDE', note: 'Human Centered Design & Engineering at the University of Washington, class of 2027.' },
@@ -46,7 +46,7 @@ const themes: Omit<SpatialNode, 'p'>[] = [
 /** The themes each project genuinely used. */
 const USED: Record<string, string[]> = {
   eventully: ['interviews', 'usability', 'abtest', 'ia', 'flask', 'tailwind', 'hcde', 'seattle'],
-  superpowr: ['ia', 'motion', 'a11y', 'systems', 'react', 'usability'],
+  superpowr: ['ia', 'motion', 'a11y', 'systems', 'react'],
   painsights: ['interviews', 'synthesis', 'a11y', 'motion', 'seattle'],
   'hands-free-reading': ['behavioral', 'usability', 'hcde'],
 };

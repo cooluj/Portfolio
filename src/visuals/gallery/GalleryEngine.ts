@@ -75,6 +75,7 @@ export class GalleryEngine {
   private dpr = Math.min(devicePixelRatio, 1.75);
   private fly = { pos: new T.Vector3(), look: new T.Vector3() };
   private veilWhite = new T.Color(0xe4ecff);
+  private lastInput = 0;
 
   constructor(private host: HTMLElement, private controls: () => GalleryControls, private state: (s: GalleryState) => void) {
     const canvas = document.createElement('canvas');
@@ -270,11 +271,15 @@ export class GalleryEngine {
     if (this.flash) this.flash.visible = false;
     this.room.visible = true; this.resize();
   }
-  wake = () => { if (!this.frame && !this.disposed && this.visible && !document.hidden) this.frame = requestAnimationFrame(this.draw); };
+  /** Any outside reason to draw (scroll, pointer, resize, controls) counts as activity; the loop's own continuation does not. */
+  wake = () => { this.lastInput = performance.now(); this.schedule(); };
+  private schedule() { if (!this.frame && !this.disposed && this.visible && !document.hidden) this.frame = requestAnimationFrame(this.draw); }
   private draw = (now: number) => {
     this.frame = 0;
     if (this.disposed || !this.visible || document.hidden) { this.last = 0; return; }
-    if (!this.webgl && this.last && now - this.last < 32) { this.wake(); return; }
+    // Vector fallback runs at about 30 fps; after 15 s without input the ambient motion eases to about 20 fps.
+    const idle = now - this.lastInput > 15000;
+    if (this.last && now - this.last < (idle ? 48 : !this.webgl ? 32 : 0)) { this.schedule(); return; }
     const dt = this.last ? Math.min((now - this.last) / 1000, 0.08) : 0.016; this.last = now;
     const still = this.motion.matches, control = this.controls();
     const animated = !still && !control.paused;
@@ -388,7 +393,7 @@ export class GalleryEngine {
         } else if (fps < 38) { this.lowFps = true; this.adaptive = true; }
       }
     }
-    if (animated || Math.abs(raw - p) > 0.0003 || (!control.paused && gap > 0.03) || Math.abs(this.open - (control.exploded ? 1 : leave * 0.7)) > 0.001 || this.camera.position.distanceTo(this.cameraGoal) > 0.005) this.wake(); else this.last = 0;
+    if (animated || Math.abs(raw - p) > 0.0003 || (!control.paused && gap > 0.03) || Math.abs(this.open - (control.exploded ? 1 : leave * 0.7)) > 0.001 || this.camera.position.distanceTo(this.cameraGoal) > 0.005) this.schedule(); else this.last = 0;
   };
 
   /** Ring and tunnel camera: outside the ring with a slow drift, then down the axis toward the core. Returns the field of view. */

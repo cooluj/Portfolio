@@ -86,6 +86,9 @@ function outlineMaterial(resolution: T.Vector2) {
   #else
     vec3 inkNormal = normalize( normalMatrix * normal );
   #endif
+  // sink the hull a little behind the surface so only the silhouette and deep folds ink, not every dimple
+  vec4 inkView = mvPosition; inkView.z -= 0.022;
+  gl_Position = projectionMatrix * inkView;
   vec2 inkDir = ( projectionMatrix * vec4( inkNormal, 0.0 ) ).xy;
   inkDir = normalize( inkDir * inkResolution + 1e-5 );
   float inkPx = clamp( 0.012 * projectionMatrix[ 1 ][ 1 ] * inkResolution.y * 0.5 / gl_Position.w, 1.0, 4.0 );

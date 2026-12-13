@@ -158,7 +158,7 @@ export default function Superpowr() {
               w={730}
               h={352}
               alt="Objectives and four research questions from a Superpowr research plan titled Why candidates stop mid-battery"
-              caption="Objectives and research questions from the research plan in my deliverables file. Its participant counts and timeline were placeholders, so they are left out."
+              caption="Objectives and research questions from the research plan in my deliverables file. The plan marks its content as illustrative, not live data, so its participant counts and timeline are left out."
             />
           </div>
         </div>

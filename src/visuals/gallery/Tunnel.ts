@@ -186,7 +186,7 @@ export class Tunnel {
         atlasRect.set(rect(cell), n * 4);
         spin[n] = (ri % 2 ? -1 : 1) * (0.035 + (ri % 3) * 0.008);
         const h = Math.sin(n * 12.9898) * 43758.5453;
-        shade[n] = 0.8 + (h - Math.floor(h)) * 0.28;
+        shade[n] = (0.8 + (h - Math.floor(h)) * 0.28) * (ring.project < 0 ? 0.55 + ri * 0.12 : 1);
         n++;
       }
     });
@@ -198,7 +198,7 @@ export class Tunnel {
 
     // The core: a deep blue glow at the far end that the last rings pick up.
     const coreTex = glowTexture([[0, '#eef4ff'], [0.08, '#bcd2ff'], [0.22, '#4f86ff'], [0.45, '#1846e0'], [0.72, '#0a228a'], [1, 'rgba(4,10,40,0)']]);
-    const haloTex = glowTexture([[0, 'rgba(70,130,255,0.55)'], [0.35, 'rgba(30,80,230,0.22)'], [1, 'rgba(10,30,120,0)']]);
+    const haloTex = glowTexture([[0, 'rgba(70,130,255,0.5)'], [0.3, 'rgba(30,80,230,0.16)'], [0.65, 'rgba(14,40,150,0.05)'], [1, 'rgba(10,30,120,0)']]);
     const disc = new T.PlaneGeometry(1, 1);
     // Three stacked glows at different depths so the core keeps its volume as the camera closes in.
     const coreMat = new T.MeshBasicMaterial({ map: coreTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, fog: false });
@@ -206,7 +206,7 @@ export class Tunnel {
     [[R * 1.7, -1.8], [R * 1.25, -0.9], [R * 0.85, 0]].forEach(([size, z]) => { const d = new T.Mesh(disc, coreMat); d.scale.setScalar(size); d.position.z = z; core.add(d); });
     core.position.z = this.coreZ;
     const halo = new T.Mesh(disc, new T.MeshBasicMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, fog: false }));
-    halo.scale.setScalar(R * 8); halo.position.z = this.coreZ - 3;
+    halo.scale.setScalar(R * 4.6); halo.position.z = this.coreZ - 3;
     const back = new T.Mesh(new T.CircleGeometry(R * 0.98, 48), new T.MeshBasicMaterial({ color: CORE_DEEP.clone().multiplyScalar(0.25), toneMapped: false, fog: false }));
     back.position.z = this.coreZ - 2.4;
     this.group.add(back, halo, core);
