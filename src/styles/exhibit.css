@@ -38,6 +38,8 @@
 .exhibit-compare:focus-within { outline: 2px solid #e6c66f; outline-offset: 5px; }
 .exhibit-chapter:focus-within .exhibit-story { opacity: 1; transform: none; }
 @media(max-width:1100px) { .exhibit-story h3 { font-size: 3.5rem; } .exhibit-detail { font-size: 0.95rem; } .exhibit-sticky { gap: 4%; grid-template-columns: minmax(0,0.9fr) minmax(0,1.1fr); } }
+/* Small desktop: the gutter is narrower than the fixed LAB pill, so lift the held art about 40px clear of it. */
+@media(min-width:850px) and (max-width:1100px) and (min-height:650px) { .exhibit-art { padding-block: 2rem 7rem; } }
 @media(max-width:849px), (max-height:649px) {
   .exhibit-chapter { height: auto; min-height: 0; padding: 4rem 0; }
   .exhibit-sticky { position: relative; top: auto; grid-template-columns: 1fr; min-height: 0; gap: 2rem; }
