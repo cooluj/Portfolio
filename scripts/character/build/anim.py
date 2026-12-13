@@ -265,9 +265,12 @@ def pose_walk(arm, legs, ph):
         shift, pitch, pivot, toe = foot_track(p)
         shift = (sg * 0.012 + shift[0], shift[1], shift[2])
         if pivot == "swing":
-            r = legs.rest[s]
-            # carry the ankle along the track, pitched about itself
-            ankle = r["ankle"] + Vector(shift) + Vector((0, 0, 0.012 * max(0.0, pitch) / 34))
+            # carry the ankle from where toe-off left it to where the next heel strike wants it
+            half = STRIDE * STANCE / 2
+            e = smoother((p - STANCE) / (1 - STANCE))
+            off = legs.foot_points(s, (shift[0], half, 0.0), 34, "ball")
+            on = legs.foot_points(s, (shift[0], -half, 0.0), -11, "heel")
+            ankle = off.lerp(on, e) + Vector((0, 0, shift[2]))
         else:
             ankle = legs.foot_points(s, shift, pitch, pivot)
         legs.solve(arm, s, ankle, pitch, 0.0, toe=toe, knee_out=0.1)
