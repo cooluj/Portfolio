@@ -1,0 +1,173 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Bioluminescent tide</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c" width="960" height="600"></canvas>
+<script src="lib.js"></script>
+<script>
+// A dark beach where every breaking wave glows electric blue. A new wave starts every 2.5 s and lives 5 s:
+// it rolls in and brightens as it breaks (first half), then washes up the sand and fades (second half).
+// Waves alternate between two shapes, so wave n at t = 5 is wave n - 2 at t = 0. Sparkles light where the
+// wash reaches and decay before the next one. Everything is in ground coordinates projected to the screen.
+const { T, TAU, rng, fbm, noise3, clamp, smooth, mix, mixc, canvas, rgba, bloom, vignette } = L;
+const W = 960, H = 600, HZ = 246, F = 560, CX = W / 2, CAM = 2.1, K = F * CAM;
+const ctx = document.getElementById('c').getContext('2d');
+const R = rng(61);
+const hex = (s) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
+const P = 2.5; // seconds between waves
+
+// Mean waterline (metres from the camera) as a function of lateral position X.
+const shore = (X) => 13 + 0.07 * X + 1.1 * Math.sin(X / 8 + 0.4) + 0.5 * Math.sin(X / 3.1);
+const RUN = [6.2, 5.0];
+function front(age, X, v) {
+  const zs = shore(X);
+  const wig = 1.6 * Math.sin(X / (v ? 6.5 : 9) + v * 2.3) + 0.8 * Math.sin(X / 2.7 + v);
+  if (age < 1) return zs + 1 + (75 + 4 * wig) * Math.pow(1 - age, 1.8) + 0.6 * wig * (1 - age);
+  const b = age - 1, run = RUN[v] + 0.9 * Math.sin(X / 5 + v * 3) + 0.4 * wig;
+  if (b < 0.45) return zs + 1 - (run + 1) * Math.sin((b / 0.45) * Math.PI / 2);
+  return zs - run + (run - 2.2) * smooth(0.45, 1, b);
+}
+function crestI(age) {
+  if (age < 1) return smooth(0, 0.18, age) * (0.1 + 0.9 * Math.pow(smooth(0.45, 0.98, age), 1.4));
+  const b = age - 1;
+  return Math.pow(1 - smooth(0, 1, b), 1.3) * (1 - 0.15 * smooth(0, 0.2, b));
+}
+
+// Sky and headland, painted once.
+const bg = canvas(W, H);
+const headTop = (x) => HZ - 2 - (x < 360 ? 46 * Math.pow(smooth(360, 40, x), 0.8) + 8 * fbm(x / 30, 2, 0, 3) * smooth(360, 200, x) : 0);
+{
+  const g = bg.getContext('2d');
+  const sk = g.createLinearGradient(0, 0, 0, HZ);
+  sk.addColorStop(0, '#02040c'); sk.addColorStop(0.65, '#060d20'); sk.addColorStop(1, '#0d1b38');
+  g.fillStyle = sk; g.fillRect(0, 0, W, HZ + 2);
+  const sr = rng(4);
+  for (let i = 0; i < 300; i++) {
+    const x = sr() * W, y = Math.pow(sr(), 1.2) * (HZ - 20), b = 0.15 + Math.pow(sr(), 3) * 0.5;
+    g.fillStyle = `rgba(200,220,255,${b})`; g.fillRect(x, y, 1.2, 1.2);
+  }
+  // Headland on the left, faintly rimmed by the sky.
+  g.fillStyle = '#04060c'; g.beginPath(); g.moveTo(0, HZ + 3);
+  for (let x = 0; x <= 380; x += 3) g.lineTo(x, headTop(x)); g.lineTo(380, HZ + 3); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(60,90,140,0.35)'; g.lineWidth = 1; g.beginPath();
+  for (let x = 0; x <= 360; x += 3) g.lineTo(x, headTop(x) + 0.5); g.stroke();
+}
+const stars = Array.from({ length: 70 }, () => ({ x: R() * W, y: Math.pow(R(), 1.3) * (HZ - 30), b: 0.4 + R() * 0.6, k: 1 + Math.floor(R() * 3), p: R() * TAU }));
+
+// Ground field (low res).
+const GW = 480, GH = (H - HZ) / 2;
+const gF = canvas(GW, GH), gx = gF.getContext('2d'), gImg = gx.createImageData(GW, GH);
+const GLOW = hex('#22e6ff'), GLOW2 = hex('#5affd8'), HOT = hex('#e8ffff');
+const SEA = hex('#020610'), WET = hex('#0d1220'), DRY = hex('#171c2a');
+const rows = Array.from({ length: GH }, (_, y) => { const sy = HZ + y * 2 + 1; const Z = K / (sy - HZ); return { Z, pxm: (sy - HZ) * (sy - HZ) / K }; });
+
+// Sparkles on the wet sand, with the moment each variant's wash reaches them.
+const sparks = Array.from({ length: 320 }, () => {
+  const X = (R() - 0.5) * 40, zs = shore(X);
+  const Z = zs + 0.8 - Math.pow(R(), 0.8) * 7.5;
+  const reach = [0, 1].map((v) => {
+    if (front(1.45, X, v) > Z) return null;
+    let lo = 1, hi = 1.45;
+    for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (front(m, X, v) > Z) lo = m; else hi = m; }
+    return hi;
+  });
+  return { X, Z, reach, k: 1 + Math.floor(R() * 4), p: R() * TAU, s: 0.6 + R() * 0.8 };
+});
+
+window.__render = (t) => {
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(bg, 0, 0);
+  for (const s of stars) {
+    const a = s.b * (0.5 + 0.5 * Math.sin(TAU * s.k * t / T + s.p));
+    ctx.fillStyle = `rgba(225,235,255,${a})`; ctx.fillRect(s.x - 0.8, s.y - 0.8, 1.8, 1.8);
+  }
+  // Live waves: index n, age in [0, 2), variant n mod 2.
+  const n0 = Math.floor(t / P);
+  const waves = [0, 1].map((j) => { const n = n0 - j; return { age: t / P - n, v: ((n % 2) + 2) % 2 }; });
+  waves.forEach((w) => { w.I = crestI(w.age); });
+  const d = gImg.data;
+  for (let y = 0; y < GH; y++) {
+    const { Z, pxm } = rows[y];
+    const k = y / GH;
+    for (let x = 0; x < GW; x++) {
+      const X = ((x * 2 + 1 - CX) * Z) / F;
+      const zs = shore(X);
+      // Base: sea beyond the waterline, then wet and dry sand.
+      let c;
+      if (Z > zs) {
+        c = mixc(SEA, [10, 22, 48], Math.pow(1 - k, 6) * 0.8);
+        c = mixc(c, [6, 14, 30], 0.5 * Math.pow(0.5 + 0.5 * Math.sin(Z * 2.2 + X * 0.15 + TAU * 2 * t / T), 3) * (1 - k));
+      } else {
+        c = mixc(WET, DRY, smooth(zs - 7, zs - 11, Z));
+        c = mixc(c, [18, 30, 58], 0.35 * smooth(zs - 7, zs - 1, Z));
+      }
+      let gl = 0, hot = 0, teal = 0;
+      for (const w of waves) {
+        if (w.I < 0.002) continue;
+        const zf = front(w.age, X, w.v);
+        const ds = (Z - zf) * pxm; // screen px (full res) behind the front, positive = farther out
+        if (ds < -60 || ds > 160) continue;
+        const nn = noise3(X * 0.5, (Z - zf) * 0.9, w.v * 13.1) * 0.6 + noise3(X * 1.6, (Z - zf) * 2.4, w.v * 7.7 + 3) * 0.4;
+        const brk = 0.55 + 0.6 * nn;
+        const widthC = 1.4 + 4 * k;
+        const crest = Math.exp(-((ds / widthC) ** 2)) * brk;
+        let foam = 0;
+        if (w.age < 1) {
+          // Wave face behind the crest, glowing more as it steepens and breaks.
+          const face = Math.exp(-Math.max(0, ds) / (3 + 18 * k * smooth(0.6, 1, w.age))) * (ds > 0 ? 1 : 0);
+          foam = face * smooth(-0.1, 0.5, nn + 0.1) * 0.55;
+        } else {
+          // Wash: a foam sheet from the front back to the waterline, breaking into lace as it fades.
+          const behind = Z - zf, span = Math.max(0.5, zs + 3 - zf);
+          const sheet = behind > 0 ? Math.exp(-behind / (span * 0.6)) : 0;
+          foam = sheet * smooth(-0.25, 0.45, nn + 0.15 - 0.6 * (w.age - 1)) * 0.75;
+        }
+        const ahead = ds < 0 ? Math.exp(ds / (4 + 10 * k)) * 0.18 : 0;
+        gl += w.I * (crest + foam + ahead);
+        hot += w.I * w.I * crest * (w.age > 0.75 ? 1 : 0.3);
+        teal += w.I * foam;
+        // Wet sand mirrors the glow just above it.
+        if (Z < zs && Z < zf) c = mixc(c, [10, 60, 90], clamp(w.I * Math.exp(-(zf - Z) / 2.2) * 0.4));
+      }
+      gl = clamp(gl, 0, 1.6);
+      let col = mixc(GLOW, GLOW2, clamp(teal / (gl + 1e-3)));
+      const r = c[0] + col[0] * gl + (HOT[0] - col[0]) * clamp(hot) * 0.8;
+      const g = c[1] + col[1] * gl + (HOT[1] - col[1]) * clamp(hot) * 0.8;
+      const b = c[2] + col[2] * gl + (HOT[2] - col[2]) * clamp(hot) * 0.8;
+      const o = (y * GW + x) * 4; d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = 255;
+    }
+  }
+  gx.putImageData(gImg, 0, 0);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(gF, 0, HZ, W, H - HZ);
+  // The headland's foot sits in front of the sea.
+  ctx.fillStyle = '#04060c'; ctx.beginPath(); ctx.moveTo(0, HZ - 4);
+  for (let x = 0; x <= 380; x += 3) ctx.lineTo(x, Math.max(headTop(x), HZ - 4)); ctx.lineTo(380, HZ + 1); ctx.lineTo(0, HZ + 6); ctx.closePath(); ctx.fill();
+  // Horizon haze.
+  const hz = ctx.createLinearGradient(0, HZ - 18, 0, HZ + 14);
+  hz.addColorStop(0, 'rgba(20,40,80,0)'); hz.addColorStop(0.6, 'rgba(20,40,80,0.35)'); hz.addColorStop(1, 'rgba(20,40,80,0)');
+  ctx.fillStyle = hz; ctx.fillRect(0, HZ - 18, W, 32);
+
+  // Sparkles left by the wash.
+  ctx.globalCompositeOperation = 'lighter';
+  for (const s of sparks) {
+    let b = 0;
+    for (const w of waves) {
+      const r = s.reach[w.v];
+      if (r === null || w.age < r) continue;
+      b = Math.max(b, Math.exp(-(w.age - r) / 0.32) * (1 - smooth(1.75, 2, w.age)));
+    }
+    if (b < 0.02) continue;
+    b *= 0.65 + 0.35 * Math.sin(TAU * s.k * t / T + s.p);
+    const sy = HZ + K / s.Z, sx = CX + (s.X * F) / s.Z;
+    if (sx < -10 || sx > W + 10 || sy > H + 10) continue;
+    const rr = (2 + 3.2 * (sy - HZ) / (H - HZ)) * s.s;
+    const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, rr * 2.4);
+    g.addColorStop(0, `rgba(232,255,255,${0.95 * b})`); g.addColorStop(0.25, `rgba(34,230,255,${0.55 * b})`); g.addColorStop(1, 'rgba(34,230,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(sx - rr * 2.4, sy - rr * 2.4, rr * 4.8, rr * 4.8);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  bloom(ctx, 0.85, 7, 'brightness(0.8) contrast(2.4)');
+  vignette(ctx, 0.5, 0.55);
+};
+</script>

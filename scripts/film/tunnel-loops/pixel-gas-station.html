@@ -1,0 +1,237 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Pixel gas station</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c" width="960" height="600"></canvas>
+<script src="lib.js"></script>
+<script>
+// Retro pixel art: a lone desert gas station at night. Drawn on a 240x150 grid of palette indices and scaled up
+// 4x with nearest neighbour, so it lands on whole 2x2 blocks in the 480x300 video. Everything that moves is a
+// function of the frame index f = round(30 t) mod 150: the truck moves 2 px a frame from off-screen to
+// off-screen, moths orbit on integer frequencies, stars swap shades on schedules that divide 150, and the
+// canopy tube flickers on fixed frames, so frame 150 equals frame 0.
+const { T, TAU, rng } = L;
+const W = 960, H = 600, PW = 240, PH = 150, NF = 150;
+const ctx = document.getElementById('c').getContext('2d');
+const R = rng(1977);
+const PAL = [
+  '#120c2a', '#2a1f5a', '#4a3a8a', '#8ff0e0', '#e8fff8', '#ffd27a', '#3a2240', '#5a3a52',
+  '#f0e8ff', '#08051a', '#2e6a72', '#7a5a9a', '#1b1238', '#ff4a6a', '#9a6a5a', '#4fb4ac',
+].map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+const NIGHT = 0, NIGHT2 = 1, NIGHT3 = 2, TEAL = 3, TUBE = 4, WARM = 5, MESA = 6, SAND = 7, STAR = 8, INK = 9,
+  LIT = 10, HAZE = 11, ROAD = 12, RED = 13, WSAND = 14, TEAL2 = 15;
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+const bay = (x, y) => BAYER[(y & 3) * 4 + (x & 3)];
+const buf = new Uint8Array(PW * PH);
+const px = (x, y, c) => { x |= 0; y |= 0; if (x >= 0 && x < PW && y >= 0 && y < PH) buf[y * PW + x] = c; };
+const rect = (x, y, w, h, c) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) px(i, j, c); };
+const low = document.createElement('canvas'); low.width = PW; low.height = PH;
+const lx = low.getContext('2d'), img = lx.createImageData(PW, PH);
+
+const HZ = 92; // horizon row
+// Static backdrop: sky with fixed dither, a milky band, far and near mesas, the highway and the sand.
+const base = new Uint8Array(PW * PH);
+{
+  for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
+    let c;
+    if (y < HZ) {
+      const v = y / HZ;
+      if (v < 0.4) c = NIGHT;
+      else if (v < 0.62) c = bay(x, y) < (v - 0.4) / 0.22 ? NIGHT2 : NIGHT;
+      else if (v < 0.82) c = bay(x, y) < (v - 0.62) / 0.2 ? NIGHT3 : NIGHT2;
+      else c = bay(x, y) < (v - 0.82) / 0.18 * 0.95 ? HAZE : NIGHT3;
+    } else {
+      const v = (y - HZ) / (PH - HZ);
+      c = v < 0.18 ? (bay(x, y) < 0.3 ? MESA : ROAD) : bay(x, y) < (v - 0.12) * 1.6 ? SAND : MESA;
+      if (v > 0.8 && bay(x, y) < (v - 0.8) * 3) c = MESA;
+    }
+    base[y * PW + x] = c;
+  }
+  // Milky band: a soft diagonal of dithered lighter sky.
+  for (let y = 0; y < HZ - 12; y++) for (let x = 0; x < PW; x++) {
+    const d = (x * 0.55 + y - 70) / 26;
+    const a = Math.exp(-d * d) * (0.55 + 0.45 * Math.sin(x * 0.11 + y * 0.07) * Math.sin(x * 0.031 - y * 0.05));
+    if (bay(x, y) < a * 0.8) base[y * PW + x] = base[y * PW + x] === NIGHT ? NIGHT2 : NIGHT3;
+  }
+  // Far mesas, hazed by a checker of mesa and sky, then the near mesas solid.
+  const mesa = (x0, x1, top, steps, col) => {
+    for (let x = x0; x < x1; x++) {
+      const e = Math.min(x - x0, x1 - 1 - x);
+      let y = top;
+      for (const [w, dy] of steps) if (e < w) { y = top + dy; break; }
+      for (let j = y; j < HZ + 1; j++) {
+        if (x < 0 || x >= PW) continue;
+        base[j * PW + x] = col === 'far' ? (((x + j) & 1) ? MESA : NIGHT3) : col;
+      }
+    }
+  };
+  mesa(70, 150, 70, [[2, 12], [4, 8], [7, 5], [9, 2], [10, 1]], 'far');
+  mesa(140, 190, 78, [[2, 8], [4, 4], [6, 2]], 'far');
+  mesa(-12, 50, 56, [[3, 26], [5, 20], [7, 14], [9, 9], [11, 5], [13, 2]], MESA);
+  mesa(36, 92, 74, [[3, 12], [5, 7], [7, 3], [8, 1]], MESA);
+  mesa(184, 252, 62, [[3, 22], [5, 16], [7, 11], [10, 6], [12, 2]], MESA);
+  // Lit rims on the mesa tops, a lavender line from the sky glow.
+  for (let x = 0; x < PW; x++) for (let y = 40; y < HZ; y++) {
+    const c = base[y * PW + x], up = base[(y - 1) * PW + x];
+    if (c === MESA && up !== MESA && up !== INK && !(((x + y) & 1) && up === NIGHT3)) { if (bay(x, y) < 0.5) base[y * PW + x] = HAZE; break; }
+  }
+  // Highway: a dark band with a dashed centre line.
+  for (let x = 0; x < PW; x++) { base[(HZ + 4) * PW + x] = ROAD; base[(HZ + 5) * PW + x] = ROAD; base[(HZ + 6) * PW + x] = ROAD; base[(HZ + 3) * PW + x] = bay(x, 1) < 0.5 ? ROAD : MESA; }
+  for (let x = 0; x < PW; x += 7) { base[(HZ + 5) * PW + x] = HAZE; base[(HZ + 5) * PW + x + 1] = HAZE; base[(HZ + 5) * PW + x + 2] = HAZE; }
+  // Power poles along the highway.
+  for (const x of [58, 108, 158]) { for (let y = HZ - 14; y < HZ + 3; y++) base[y * PW + x] = INK; for (let i = -2; i <= 2; i++) base[(HZ - 13) * PW + x + i] = INK; }
+  for (let x = 58; x < 158; x++) { const k = x < 108 ? (x - 58) / 50 : (x - 108) / 50; const sag = Math.round(3 * Math.sin(Math.PI * k)); const y = HZ - 13 + sag; if (bay(x, y) < 0.6) base[y * PW + x] = INK; }
+}
+// Stars: positions avoid the mesas; each swaps shades on a schedule that divides 150 frames.
+const stars = [];
+for (let i = 0; i < 150; i++) {
+  const x = Math.floor(R() * PW), y = Math.floor(Math.pow(R(), 1.3) * (HZ - 14));
+  if (base[y * PW + x] === MESA) continue;
+  const p = [15, 25, 75, 50][Math.floor(R() * 4)];
+  stars.push({ x, y, p, ph: Math.floor(R() * 150), big: R() < 0.06, hi: R() < 0.5 });
+}
+// Milky band dust: extra faint stars in the band.
+for (let i = 0; i < 140; i++) {
+  const s = R() * 1.6 - 0.3, x = Math.floor(s * 200), y = Math.floor(70 - x * 0.55 + (R() - 0.5) * 30);
+  if (x < 0 || x >= PW || y < 0 || y >= HZ - 14) continue;
+  stars.push({ x, y, p: 75, ph: Math.floor(R() * 150), dust: true });
+}
+
+// The station (canopy, pillars, pumps, slab) and the shop with its window.
+const CX0 = 60, CX1 = 170, CY0 = 55; // canopy span and fascia top
+function station(lv) {
+  // Slab and light pool on the sand under the canopy: dithered teal that falls off with distance.
+  for (let y = HZ + 7; y < PH; y++) for (let x = 0; x < PW; x++) {
+    const dx = (x - 115) / 92, dy = (y - 112) / 22;
+    const d = Math.sqrt(dx * dx + dy * dy);
+    const a = Math.max(0, 1 - d) * lv;
+    const b = bay(x, y);
+    if (a > 0.02) {
+      if (b < a * a * 1.4 - 0.15) px(x, y, TEAL2);
+      else if (b < a * 1.25) px(x, y, LIT);
+    }
+  }
+  // Concrete slab edge.
+  for (let x = 44; x < 192; x++) px(x, 121, lv > 0.5 ? (bay(x, 0) < 0.5 ? HAZE : LIT) : MESA);
+  // Pillars.
+  for (const x of [76, 152]) { rect(x, 66, 3, 52, NIGHT2); for (let y = 66; y < 118; y++) px(x + 2, y, lv > 0.5 ? TEAL2 : NIGHT3); px(x, 117, INK); }
+  // Pump islands and pumps.
+  for (const x of [98, 126]) {
+    rect(x - 3, 116, 15, 3, lv > 0.5 ? HAZE : NIGHT3); rect(x - 3, 118, 15, 1, INK);
+    rect(x, 100, 9, 16, NIGHT2);
+    rect(x, 100, 9, 1, lv > 0.5 ? TEAL : NIGHT3);
+    for (let y = 100; y < 116; y++) px(x + 8, y, lv > 0.5 ? TEAL2 : NIGHT3);
+    rect(x + 2, 103, 5, 3, lv > 0.2 ? TEAL : NIGHT3); // little screen, no text
+    rect(x + 1, 109, 7, 1, RED);
+    rect(x + 3, 111, 2, 3, INK); // nozzle
+    px(x - 1, 106, INK); px(x - 2, 107, INK); px(x - 2, 108, INK); px(x - 2, 109, INK); // hose
+  }
+  // Canopy: dark fascia with a lit bottom edge, a bright underside with tubes.
+  rect(CX0, CY0, CX1 - CX0, 7, NIGHT2);
+  rect(CX0, CY0, CX1 - CX0, 1, NIGHT3);
+  rect(CX0 + 1, CY0 + 3, CX1 - CX0 - 2, 1, lv > 0.5 ? TEAL2 : NIGHT3);
+  rect(CX0, CY0 + 7, CX1 - CX0, 4, lv > 0.5 ? TEAL : lv > 0.2 ? TEAL2 : NIGHT3);
+  if (lv > 0.5) {
+    for (let x = CX0 + 6; x < CX1 - 6; x++) if (((x - CX0 - 6) % 20) < 14) { px(x, CY0 + 8, TUBE); px(x, CY0 + 9, TUBE); }
+  } else if (lv > 0.2) {
+    for (let x = CX0 + 6; x < CX1 - 6; x++) if (((x - CX0 - 6) % 20) < 14 && (x & 1)) px(x, CY0 + 8, TUBE);
+  }
+  rect(CX0, CY0 + 11, CX1 - CX0, 1, INK);
+  // Glow halo under the canopy: dithered teal into the night.
+  if (lv > 0.2) for (let y = CY0 + 12; y < CY0 + 24; y++) for (let x = CX0 - 4; x < CX1 + 4; x++) {
+    const a = (1 - (y - CY0 - 12) / 12) * 0.5 * lv;
+    if (bay(x, y) < a && buf[y * PW + x] !== NIGHT2 && buf[y * PW + x] !== TEAL2) px(x, y, buf[y * PW + x] === INK ? INK : LIT);
+  }
+  // Shop: wall, flat roof, a warm window and a door, light spill on the sand.
+  rect(178, 74, 50, 44, MESA);
+  rect(176, 72, 54, 3, NIGHT2); rect(176, 72, 54, 1, NIGHT3);
+  for (let y = 75; y < 118; y++) for (let x = 178; x < 228; x++) if (bay(x, y) < 0.25) px(x, y, SAND);
+  rect(183, 86, 28, 17, WARM);
+  for (let x = 183; x < 211; x += 9) rect(x, 86, 1, 17, WSAND);
+  rect(183, 95, 28, 1, WSAND);
+  // shelves seen through the window: tiny blocks of colour, no labels
+  for (let x = 185; x < 209; x += 3) { px(x, 98, (x % 2) ? RED : TEAL2); px(x + 1, 98, WSAND); px(x, 92, (x % 3) ? LIT : RED); }
+  rect(216, 92, 8, 26, WSAND); rect(217, 93, 6, 24, WARM); rect(217, 104, 6, 1, WSAND);
+  for (let y = 118; y < 132; y++) for (let x = 176; x < 232; x++) {
+    const a = (1 - (y - 118) / 14) * (1 - Math.abs(x - 202) / 30) * 0.8;
+    if (a > 0 && bay(x, y) < a) px(x, y, WSAND);
+  }
+  // Ice chest by the door.
+  rect(198, 108, 12, 9, NIGHT3); rect(198, 108, 12, 1, HAZE); rect(199, 111, 10, 1, NIGHT2);
+}
+// Saguaro and scrub in the foreground, all ink.
+function foreground() {
+  const sag = [[25, 88, 5, 56]];
+  for (const [x, y, w, h] of sag) {
+    rect(x + 1, y, w - 2, 1, INK); rect(x, y + 1, w, h, INK);
+    // arms
+    rect(x - 7, y + 22, 7, 4, INK); rect(x - 8, y + 10, 4, 14, INK); rect(x - 7, y + 9, 2, 1, INK);
+    rect(x + w, y + 28, 6, 4, INK); rect(x + w + 3, y + 16, 4, 14, INK); rect(x + w + 4, y + 15, 2, 1, INK);
+    for (let j = y + 2; j < y + h; j += 3) px(x + 2, j, NIGHT3 === 0 ? INK : 1);
+  }
+  const bush = (x, y, w) => { for (let i = 0; i < w; i++) { const hh = Math.round(2 + 2 * Math.abs(Math.sin(i * 1.7 + x))); rect(x + i, y - hh, 1, hh, INK); } };
+  bush(4, 146, 12); bush(54, 140, 9); bush(206, 144, 14); bush(150, 148, 10); bush(232, 139, 8);
+  rect(0, 146, PW, 4, INK);
+  for (let x = 0; x < PW; x++) if (bay(x, 145) < 0.5) px(x, 145, INK);
+}
+// A small truck on the highway, two pixels a frame, from off-screen left to off-screen right.
+function truck(f) {
+  const x = -56 + 2 * f, y = HZ + 1;
+  // headlight beam on the road ahead
+  for (let i = 1; i < 30; i++) for (let j = 0; j < 4; j++) {
+    const a = (1 - i / 30) * (j === 2 ? 1 : 0.6);
+    if (bay(x + 18 + i, y + j) < a) px(x + 18 + i, y + 1 + j, i < 6 ? STAR : WARM);
+  }
+  rect(x, y - 3, 12, 6, NIGHT2); rect(x, y - 3, 12, 1, HAZE); // box
+  rect(x + 12, y - 1, 5, 4, NIGHT2); rect(x + 13, y - 2, 3, 1, NIGHT2); px(x + 15, y - 1, NIGHT3); // cab
+  rect(x + 1, y + 3, 16, 1, INK); px(x + 3, y + 4, INK); px(x + 9, y + 4, INK); px(x + 14, y + 4, INK);
+  px(x + 17, y + 1, TUBE); px(x + 17, y + 2, WARM); px(x, y + 1, RED); px(x - 1, y + 1, RED);
+}
+function moths(f, lv) {
+  const M = [[96, 69, 9, 4, 2, 3, 0.1], [128, 68, 12, 3, 3, 2, 2.2], [112, 72, 7, 5, 4, 3, 4.1], [140, 71, 6, 3, 5, 4, 1.4], [84, 70, 5, 4, 3, 5, 3.3]];
+  for (const [cx, cy, rx, ry, kx, ky, p] of M) {
+    const a = TAU * f / NF;
+    const x = Math.round(cx + rx * Math.cos(kx * a + p) + 2 * Math.sin(ky * 2 * a + p));
+    const y = Math.round(cy + ry * Math.sin(ky * a + p * 1.3));
+    const c = lv > 0.5 ? TUBE : STAR;
+    px(x, y, c);
+    if ((f + Math.round(p * 3)) % 2 === 0) { px(x - 1, y - 1, lv > 0.5 ? TEAL : HAZE); px(x + 1, y - 1, lv > 0.5 ? TEAL : HAZE); }
+    else { px(x - 1, y, lv > 0.5 ? TEAL : HAZE); px(x + 1, y, lv > 0.5 ? TEAL : HAZE); }
+  }
+}
+// Flicker: fixed frames where the tube dies or browns out.
+function level(f) {
+  if (f >= 38 && f <= 40) return 0;
+  if (f === 41) return 1;
+  if (f >= 42 && f <= 44) return 0.35;
+  if (f >= 101 && f <= 102) return 0;
+  if (f === 103) return 0.35;
+  return 1;
+}
+
+window.__render = (t) => {
+  const f = ((Math.round(t * 30) % NF) + NF) % NF;
+  buf.set(base);
+  for (const s of stars) {
+    if (s.dust) { if (Math.floor((f + s.ph) / 25) % 3 === 0) px(s.x, s.y, HAZE); continue; }
+    const on = Math.floor((f + s.ph) / s.p) % 2 === 0;
+    const c = on ? STAR : (s.hi ? HAZE : NIGHT3);
+    px(s.x, s.y, c);
+    if (s.big && on) { px(s.x - 1, s.y, HAZE); px(s.x + 1, s.y, HAZE); px(s.x, s.y - 1, HAZE); px(s.x, s.y + 1, HAZE); }
+  }
+  // Radio mast on the left mesa, red light blinks for 10 of every 30 frames.
+  for (let y = 60; y < 76; y++) px(30, y, INK);
+  px(29, 70, INK); px(31, 70, INK); px(29, 65, INK); px(31, 65, INK);
+  if (f % 30 < 10) { px(30, 59, RED); px(29, 59, MESA); px(31, 59, MESA); } else px(30, 59, MESA);
+  truck(f);
+  const lv = level(f);
+  station(lv);
+  moths(f, lv);
+  foreground();
+  const d = img.data;
+  for (let i = 0; i < PW * PH; i++) { const c = PAL[buf[i]]; d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; }
+  lx.putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(low, 0, 0, W, H);
+};
+</script>
