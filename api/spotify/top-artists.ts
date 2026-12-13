@@ -142,7 +142,8 @@ export default async function handler(req: Req, res: Res): Promise<void> {
   const secret = env('SPOTIFY_CLIENT_SECRET');
   const refresh = env('SPOTIFY_REFRESH_TOKEN');
   if (!id || !secret || !refresh) {
-    send(res, 503, NO_STORE, { source: 'unconfigured' });
+    // 200, not 503: a site without the Spotify variables yet should not log a failed request on every visit.
+    send(res, 200, NO_STORE, { source: 'unconfigured' });
     return;
   }
 
