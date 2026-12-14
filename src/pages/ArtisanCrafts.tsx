@@ -1,4 +1,4 @@
-import { Block, CaseHeader, NextCase, Reflection } from '../components/CaseShell';
+import { Beat, CaseHeader, Decision, Lead, NextCase, Note } from '../components/CaseShell';
 import { useHead } from '../components/useHead';
 import '../styles/artisan.css';
 
@@ -18,68 +18,74 @@ function Screen({ file, alt, caption, crop = false }: { file: string; alt: strin
 export default function ArtisanCrafts() {
   useHead('ArtisanCrafts · Ujjawal Agrawal', 'An IBM UX Design Capstone project exploring trust, maker stories and a clear path to checkout for a handmade marketplace.');
   return <article className="cs gutter artisan-case">
-    <CaseHeader slug="artisancrafts" lede="A more human way to shop handmade."
+    <CaseHeader slug="artisancrafts" lede="A handmade marketplace I designed end to end in Figma, built so buying from a maker online still feels personal."
       meta={[
-        { k: 'Context', v: 'IBM UX Design Capstone · Spring 2026' },
-        { k: 'Focus', v: 'Product discovery, trust and checkout' },
-        { k: 'Deliverable', v: 'Interactive Figma marketplace prototype' },
+        { k: 'Role', v: 'Designed it end to end: research, persona, journey map, information architecture, hi-fi prototype' },
+        { k: 'Timeline', v: 'Spring 2026, IBM UX Design Capstone' },
+        { k: 'Tools', v: 'Figma' },
         { k: 'Status', v: 'Course concept · not a launched store' },
-      ]} />
+      ]}>
+      <Screen file="artisan-cover.webp" alt="The ArtisanCrafts homepage, with handmade product categories and maker stories" caption="The homepage, from the Figma prototype." crop />
+    </CaseHeader>
 
-    <div className="artisan-cover rv">
-      <div className="artisan-cover-copy"><span className="artisan-kicker">Crafted with care.</span><h2>Behind every object,<br /><em>a person.</em></h2><p>Bringing the maker, the material and the meaning into the buying experience.</p><a href={prototype} target="_blank" rel="noopener noreferrer">Explore the prototype</a></div>
-      <div className="artisan-cover-screen"><img src={img('artisan-cover.webp')} width={1280} height={1640} alt="The ArtisanCrafts homepage, with handmade product categories and maker stories" /></div>
-      <span className="artisan-cover-label">ArtisanCrafts / A marketplace for meaningful objects</span>
-    </div>
+    <Beat n={1} kicker="The problem" title="Online, a handmade object looks like any other product. The maker and the craft get lost.">
+      <Lead>
+        The IBM brief was a fictional handmade business moving past pop-ups and social media. It needed a store that
+        sells and still keeps the personal connection of buying from a maker.
+      </Lead>
+    </Beat>
 
-    <dl className="case-summary rv" aria-label="Project at a glance">
-      <div><dt>The problem</dt><dd>Buying handmade online can hide the details that make an object worth choosing: its maker, materials and process.</dd></div>
-      <div><dt>My role</dt><dd>I designed it end to end for the course: research, a persona, journey mapping, information architecture and a high-fidelity Figma prototype.</dd></div>
-      <div><dt>The central decision</dt><dd>Put maker and product details on the product page, beside the buy button, rather than on a separate brand page, then carry that clarity through checkout.</dd></div>
-      <div><dt>The result</dt><dd>A connected Figma concept covering discovery, product detail, cart, checkout and supporting information. Usability and business impact remain to be validated.</dd></div>
-    </dl>
+    <Beat n={2} kicker="How I approached it" title="I designed around three buyer questions: what is it, who made it, can I trust it?">
+      <Lead>
+        I ran a competitive analysis and mapped the journey of a gift-buyer persona, then planned the information
+        architecture and built high-fidelity screens.
+      </Lead>
+      <div>
+        <div className="artisan-persona"><div className="artisan-persona-mark" aria-hidden="true">O.</div><div><span className="artisan-kicker">Design persona</span><h3>Olivia Carter</h3><p>34 · Portland, Oregon · Conscious gift buyer</p><blockquote>Meaningful, sustainable, and trustworthy.</blockquote></div></div>
+        <Note>Olivia is a fictional persona, not an interviewed participant.</Note>
+      </div>
+    </Beat>
 
-    <nav className="artisan-nav" aria-label="Case study sections"><a href="#section-01">The brief</a><a href="#section-02">The buyer</a><a href="#section-03">Discovery</a><a href="#section-04">Trust</a><a href="#section-05">Checkout</a><a href="#section-06">Next steps</a></nav>
+    <Beat n={3} kicker="Decision 1" title="I put the maker’s story on the product page, right beside the buy button.">
+      <Decision
+        question="Where should the maker and the materials live?"
+        options={[
+          { name: 'A separate brand page', note: 'The story sits one click away from the decision.' },
+          { name: 'The product page', note: 'Maker, materials and process next to price, shipping and returns.', chosen: true },
+        ]}
+        because="That page is where the buyer decides, so I tried to answer their questions there, before they become reasons to leave."
+      />
+      <div>
+        <Screen file="artisan-product.webp" alt="Ceramic bowl product page showing price, maker Maya Chen, materials, dimensions and craft process" caption="Product page for a ceramic bowl." crop />
+        <p className="beat-note" style={{ marginTop: '1.25rem' }}>Ratings, prices, maker bios and sustainability labels are illustrative. A real store would need to verify them.</p>
+      </div>
+    </Beat>
 
-    <Block n="01" title="Make the craft visible">
-      <div className="prose"><p>The IBM course brief introduced a fictional handmade business moving beyond pop-ups and social media. The challenge was to create a storefront that could support discovery and purchasing while preserving the personal connection of buying directly from a maker.</p><p>The problem I set out to solve: online, a handmade object can look like any other product, because the maker, materials and process are easy to lose. I framed the experience around three questions a buyer asks: What is this object? Who made it? Can I feel confident buying it?</p></div>
-      <div className="artisan-principles"><div><span>01 / Discover</span><h3>Find something meaningful.</h3><p>Let categories and collections offer a starting point.</p></div><div><span>02 / Understand</span><h3>See the hands behind it.</h3><p>Make materials, process and maker information easy to find.</p></div><div><span>03 / Decide</span><h3>Buy with clarity.</h3><p>Keep price, delivery and order details close to the action.</p></div></div>
-      <p className="artisan-note">An independent course project using an IBM learning brief. The store, makers and product data are prototype content.</p>
-    </Block>
+    <Beat n={4} kicker="Decision 2" title="Stories make a page longer, so I put categories first on the homepage.">
+      <Lead>
+        People can shop a category, browse featured objects or meet an artisan. Someone who knows what they want can
+        start shopping without reading every section.
+      </Lead>
+      <Screen file="artisan-home.webp" alt="The full ArtisanCrafts homepage with categories, featured products, artisans and sustainability information" caption="The full homepage." crop />
+    </Beat>
 
-    <Block n="02" title="Design for a thoughtful gift buyer">
-      <div className="artisan-persona"><div className="artisan-persona-mark" aria-hidden="true">O.</div><div><span className="artisan-kicker">Design persona</span><h3>Olivia Carter</h3><p>34 · Portland, Oregon · Conscious gift buyer</p><blockquote>Meaningful, sustainable, and trustworthy.</blockquote><p>The persona in the project focuses on a buyer looking for a thoughtful gift, with enough detail to judge quality and sourcing before committing.</p></div></div>
-      <div className="prose"><p>This persona served as a design lens. It led to a working hypothesis: showing the person and process behind a product could help a buyer evaluate its meaning and value.</p><p>Alongside the persona I ran a competitive analysis and mapped the buyer's journey, then planned the information architecture and built high-fidelity screens in Figma. The next three sections follow that journey in order: finding something, judging it, and buying it.</p></div>
-      <p className="artisan-note">Olivia is a fictional design persona, not an interviewed participant. The hypothesis needs testing with prospective shoppers.</p>
-    </Block>
+    <Beat n={5} kicker="Outcome" title="The result is a clickable journey from homepage to order confirmation.">
+      <Lead>
+        <p>
+          It also covers cart, checkout, shipping, returns, contact, account and sustainability pages. No shoppers have
+          used it yet, so there is no conversion data. <a href={prototype} target="_blank" rel="noopener noreferrer">Walk through the prototype<span aria-hidden="true"> ↗</span><span className="sr-only"> (opens in a new tab)</span></a>
+        </p>
+      </Lead>
+      <Screen file="artisan-checkout.webp" alt="ArtisanCrafts checkout screen with contact details, shipping and order summary" caption="Checkout." crop />
+    </Beat>
 
-    <Block n="03" title="Give discovery more than one doorway">
-      <div className="prose"><p>Finding something comes first. The homepage starts with a clear proposition, then gives people several ways in: shop a category, browse featured objects, or meet an artisan. Someone shopping for a specific item can move directly into products; someone browsing for inspiration can follow a story.</p></div>
-      <Screen file="artisan-home.webp" alt="The full ArtisanCrafts homepage with categories, featured products, artisans and sustainability information" caption="Actual Figma screen. Categories support direct browsing; maker and sourcing sections add context as the visitor explores." crop />
-      <div className="case-decision"><span className="artisan-kicker">The trade-off</span><h3>A story should open a path.</h3><p>Editorial content can create connection, but it also adds page length. Product categories appear early so visitors can start shopping without reading every section.</p></div>
-    </Block>
+    <Beat n={6} kicker="What I learned" title="A persona can point a design in a direction. Only shoppers can confirm it.">
+      <Lead>
+        So my next step is a study, not more screens: ask gift buyers to choose a gift, judge its sourcing, and explain
+        the total before they check out.
+      </Lead>
+    </Beat>
 
-    <Block n="04" title="Put the proof beside the product">
-      <div className="prose"><p>Once a buyer finds something, they need a reason to trust it. This is the central decision of the project. The product page brings the purchase decision and its supporting information together. The ceramic bowl screen includes material and process details, a maker identity, and an artisan section alongside the product imagery.</p><p>Shipping, returns and checkout cues sit close to the primary action. This is a design attempt to answer practical questions before they become reasons to leave.</p></div>
-      <Screen file="artisan-product.webp" alt="Ceramic bowl product page showing price, maker Maya Chen, materials, dimensions and craft process" caption="Actual Figma product detail. Maker identity and product specifications are part of the shopping flow, rather than hidden on a separate brand page." />
-      <div className="artisan-decision-pair"><div><span className="artisan-kicker">Human context</span><h3>Who made this?</h3><p>A named artisan and a dedicated story section connect an item to its maker.</p></div><div><span className="artisan-kicker">Practical context</span><h3>What am I buying?</h3><p>Materials, dimensions, process and purchase policies support comparison.</p></div></div>
-      <p className="artisan-note">Ratings, prices, maker biographies and sustainability labels shown in the prototype are illustrative. A real marketplace would need evidence and verification behind these claims.</p>
-    </Block>
-
-    <Block n="05" title="Keep the last step understandable">
-      <div className="prose"><p>The prototype extends beyond the storefront into cart, checkout and order confirmation. Supporting destinations cover shipping and returns, contact, account and sustainability information, so the purchase journey has somewhere to go when a question comes up.</p><p>One visual system runs from storefront to confirmation: forest and sage greens on warm paper, expressive serif titles and quiet, readable interface text.</p></div>
-      <ol className="artisan-flow" aria-label="Primary purchase path"><li><span>01</span>Discover</li><li><span>02</span>Inspect</li><li><span>03</span>Review cart</li><li><span>04</span>Checkout</li><li><span>05</span>Confirm</li></ol>
-      <Screen file="artisan-checkout.webp" alt="ArtisanCrafts checkout screen with contact details, shipping and order summary" caption="Actual Figma checkout. The next evaluation should check whether shoppers understand the information required and the total cost before placing an order." />
-      <div className="artisan-palette"><div><span style={{ background: '#2d4636' }} /><p>Forest</p></div><div><span style={{ background: '#91a18b' }} /><p>Sage</p></div><div><span style={{ background: '#f6f3ec' }} /><p>Warm paper</p></div><div className="artisan-type"><b>Aa</b><p>Expressive serif titles.<br />Quiet, readable interface text.</p></div></div>
-    </Block>
-
-    <Block n="06" title="A complete concept. Clear next questions.">
-      <div className="prose"><p>The deliverable is a connected marketplace prototype, not evidence of a conversion lift or a launched business. The design makes its main hypothesis tangible: product details and maker stories can work together to support a confident choice.</p><p>The next step is a task-based usability study with prospective handmade-gift buyers. I would ask them to choose a gift, evaluate its sourcing, and explain the order total before checking out.</p></div>
-      <div className="artisan-validation"><div><h3>Can people find a suitable gift?</h3><p>Observe browsing paths, missed categories and points where shoppers need assistance.</p></div><div><h3>Do the trust cues answer real questions?</h3><p>Ask which information influenced their choice and what evidence still feels absent.</p></div><div><h3>Is the purchase flow clear?</h3><p>Check comprehension of shipping, returns and total cost; review form labels, focus order and contrast.</p></div></div>
-      <a className="artisan-prototype-link" href={prototype} target="_blank" rel="noopener noreferrer">Walk through the Figma prototype</a>
-    </Block>
-
-    <Reflection>For a handmade marketplace, the story is part of the product information. The useful design question is where that story helps someone make a decision. This capstone gave me a complete journey to examine, and it showed me the limit of a persona: it can point a design in a direction, but only shoppers can confirm it. That is why the next step is a study, not more screens.</Reflection>
     <NextCase slug="artisancrafts" />
   </article>;
 }
